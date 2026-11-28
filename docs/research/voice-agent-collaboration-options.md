@@ -105,7 +105,7 @@
 
 ### 9.1 协议层：A2A 与 MCP
 
-**A2A（Agent2Agent Protocol）** 是目前最具代表性、已进入 v1.0 稳定版的 Agent 间协作标准：
+**A2A（Agent2Agent Protocol）** 是目前最具代表性、已进入 v1.0 稳定版的 Agent 间协作标准（[规范](https://a2a-protocol.org/latest/specification/)、[GitHub](https://github.com/a2aproject/A2A)）：
 
 - 2025-04 由 Google 发布，2025-06 捐入 Linux 基金会，2026-03 发布 **v1.0.0** 稳定版；
 - 核心数据模型：`AgentCard`（能力/端点/认证声明）、`Task`（有状态的任务）、
@@ -119,7 +119,8 @@
   记忆与工具实现。
 
 **MCP** 解决的是 Agent 与工具/数据源之间的连接，不是 Agent 与 Agent 之间的任务协作；
-官方与社区的共同口径是“MCP inside agents, A2A between agents”。两者是叠加关系，不是替代关系。
+官方与社区的共同口径是“MCP inside agents, A2A between agents”。两者是叠加关系，不是替代关系
+（[MCP 文档](https://modelcontextprotocol.io/)、[规范仓库](https://github.com/modelcontextprotocol/modelcontextprotocol)）。
 
 **对 Jarvis 的意义**：
 
@@ -133,16 +134,16 @@
 
 | 方案 | 核心机制 | 对 Jarvis 有用的部分 | 不适合的点 |
 |---|---|---|---|
-| **OpenAI Agents SDK** | `handoff` 把对话控制权整体交给另一个 Agent（接收方默认看完整历史）；`Agent.as_tool()` 让主管保留控制权、子 Agent 只返回结果 | `as_tool` 语义与“星期五保留会话、贾维斯干活”完全一致；`input_filter` 可裁剪上下文；`on_handoff` 可做审计 | `handoff` 会让贾维斯接管语音会话（不符合前台唯一发声）；handoff 只在单次 run 内生效；服务端托管会话不支持 input filter；guardrails 只作用于链首/终答 |
-| **Microsoft Agent Framework** | Handoff 采用 mesh 拓扑（无中央编排器）；另有 agent-as-tools；Magentic 主管负责规划；支持工具审批（HITL）与 checkpointing | 工具审批、断点续跑、显式工作流，正好对应“语音里要授权”“长任务要恢复” | 体系偏 Azure/企业工作流；handoff 默认接收方拿全量上下文；引入整套框架对桌面单机过重 |
-| **LangGraph / LangChain** | Handoff 用工具更新 `active_agent` / `current_step` 状态，`Command(goto=...)` 路由；Supervisor/Subagents 模式；持久化状态与 HITL | 状态机、interrupt、checkpoint 可借来做任务恢复与授权暂停；subagent 上下文裁剪经验 | 子图 handoff 的上下文工程很重（传错就畸形历史/上下文膨胀）；`langgraph-supervisor` 官方已不再积极维护，推荐用 subagents 模式；依赖 LangChain 生态 |
-| **CrewAI** | 角色化 Agent + Task，`sequential` 默认、`hierarchical` 由 manager 分派；delegation 默认关闭 | manager 分派、任务结果校验的思路可参考 | 面向批处理工作流，不是实时语音；层级流程与“随时插话/打断”的语音交互不匹配 |
-| **Google ADK** | `sub_agents` + LLM 调用 `transfer_to_agent`；Sequential/Parallel/Loop 工作流 Agent；ADK 2.0 引入图工作流；原生 A2A 扩展 | 层级委派、共享 `session.state`、A2A 对接方式 | 生态偏 Gemini/Google Cloud；`transfer_to_agent` 是控制权转移，不适合语音前台常驻 |
-| **AutoGen / AG2** | 对话驱动：AssistantAgent + UserProxyAgent + GroupChat，多 Agent 自由群聊 | 最接近“两个 Agent 直接对话”的实验形态，可用于验证对话协议 | AutoGen 已并入 Microsoft Agent Framework、原项目处于维护/归档状态（第三方资料，需以官方仓库为准）；自由群聊没有硬边界，容易循环与跑题，不适合生产语音 |
+| **[OpenAI Agents SDK](https://github.com/openai/openai-agents-python)** | `handoff` 把对话控制权整体交给另一个 Agent（接收方默认看完整历史）；`Agent.as_tool()` 让主管保留控制权、子 Agent 只返回结果 | `as_tool` 语义与“星期五保留会话、贾维斯干活”完全一致；`input_filter` 可裁剪上下文；`on_handoff` 可做审计 | `handoff` 会让贾维斯接管语音会话（不符合前台唯一发声）；handoff 只在单次 run 内生效；服务端托管会话不支持 input filter；guardrails 只作用于链首/终答 |
+| **[Microsoft Agent Framework](https://learn.microsoft.com/en-us/agent-framework/overview/)** | Handoff 采用 mesh 拓扑（无中央编排器）；另有 agent-as-tools；Magentic 主管负责规划；支持工具审批（HITL）与 checkpointing | 工具审批、断点续跑、显式工作流，正好对应“语音里要授权”“长任务要恢复” | 体系偏 Azure/企业工作流；handoff 默认接收方拿全量上下文；引入整套框架对桌面单机过重 |
+| **[LangGraph / LangChain](https://github.com/langchain-ai/langgraph)** | Handoff 用工具更新 `active_agent` / `current_step` 状态，`Command(goto=...)` 路由；Supervisor/Subagents 模式；持久化状态与 HITL | 状态机、interrupt、checkpoint 可借来做任务恢复与授权暂停；subagent 上下文裁剪经验 | 子图 handoff 的上下文工程很重（传错就畸形历史/上下文膨胀）；`langgraph-supervisor` 官方已不再积极维护，推荐用 subagents 模式；依赖 LangChain 生态 |
+| **[CrewAI](https://github.com/crewAIInc/crewAI)** | 角色化 Agent + Task，`sequential` 默认、`hierarchical` 由 manager 分派；delegation 默认关闭 | manager 分派、任务结果校验的思路可参考 | 面向批处理工作流，不是实时语音；层级流程与“随时插话/打断”的语音交互不匹配 |
+| **[Google ADK](https://github.com/google/adk-python)** | `sub_agents` + LLM 调用 `transfer_to_agent`；Sequential/Parallel/Loop 工作流 Agent；ADK 2.0 引入图工作流；原生 A2A 扩展 | 层级委派、共享 `session.state`、A2A 对接方式 | 生态偏 Gemini/Google Cloud；`transfer_to_agent` 是控制权转移，不适合语音前台常驻 |
+| **[AutoGen](https://github.com/microsoft/autogen) / [AG2](https://github.com/ag2ai/ag2)** | 对话驱动：AssistantAgent + UserProxyAgent + GroupChat，多 Agent 自由群聊 | 最接近“两个 Agent 直接对话”的实验形态，可用于验证对话协议 | AutoGen 已并入 Microsoft Agent Framework、原项目处于维护/归档状态（第三方资料，需以官方仓库为准）；自由群聊没有硬边界，容易循环与跑题，不适合生产语音 |
 
 ### 9.3 实时语音 Agent 框架（最贴近本项目）
 
-**LiveKit Agents** 把语音工作流拆成四种模式，官方对比非常清晰：
+**LiveKit Agents** 把语音工作流拆成四种模式，官方对比非常清晰（[文档](https://docs.livekit.io/agents/build/workflows/)、[GitHub](https://github.com/livekit/agents)）：
 
 | 模式 | 会话控制 | 上下文 | 时延成本 | 适用 |
 |---|---|---|---|---|
@@ -156,7 +157,7 @@
 
 **Pipecat** 的抽象同样贴近：每个 Agent 拥有自己的 LLM、工具与上下文（`LLMWorker`），
 支持 handoff、分布式 Agent / 子 Agent、并行 fan-out、sidecar worker；其官方 PyPI 描述里的
-`LLMWithBackend` 示例明确是“**快速语音模型 + 较慢的后台模型跑工具，语音模型继续说话**”。
+`LLMWithBackend` 示例明确是“**快速语音模型 + 较慢的后台模型跑工具，语音模型继续说话**”（[GitHub](https://github.com/pipecat-ai/pipecat)、[文档](https://docs.pipecat.ai/)）。
 这和“星期五前台 + 贾维斯后台”是同一个模式。
 
 **对 Jarvis 的意义**：LiveKit/Pipecat 是模式参考，不是替换对象——它们的价值在语音管线、
@@ -209,22 +210,59 @@ WebRTC/电话接入与测试框架；Jarvis 已有 DashScope 实时链路、AEC�
 - 长任务跨语音会话结束时，任务应挂起、转后台还是终止？
 - 部分完成的结果如何标记、回滚与补偿？LangGraph 的 checkpoint 与 A2A 的 Artifact 可作参照。
 
-### 9.7 主要来源（2026-11-28 核实）
+### 9.7 项目与文章链接（2026-11-28）
 
-- A2A 规范：https://a2a-protocol.org/latest/specification/
-- OpenAI Agents SDK Handoffs：https://openai.github.io/openai-agents-python/handoffs/
-- Microsoft Agent Framework Handoff：
-  https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff
-- LangChain Handoffs：https://docs.langchain.com/oss/python/langchain/multi-agent/handoffs
-- LiveKit Workflows：https://docs.livekit.io/agents/build/workflows/
-- LiveKit Agents & handoffs：https://docs.livekit.io/agents/logic/agents-handoffs.md
-- CrewAI Hierarchical Process：https://docs.crewai.com/en/learn/hierarchical-process
-- Google ADK Multi-Agent：https://google.github.io/adk-docs/agents/multi-agents/
-- Pipecat（PyPI 描述与文档）：https://pypi.org/project/pipecat-ai/ 、https://docs.pipecat.ai/
-- MCP：https://modelcontextprotocol.io/
+**协议与标准**
 
-> 说明：A2A 版本时间线、ADK/AutoGen 状态等来自官方页面与公开资料交叉核对；
-> AutoGen 的归档状态为第三方资料，接入前需以官方仓库为准。
+| 项目 | 链接 |
+|---|---|
+| A2A 规范 / 官网 | https://a2a-protocol.org/latest/specification/ |
+| A2A GitHub | https://github.com/a2aproject/A2A |
+| A2A 发布公告（Google） | https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/ |
+| A2A 捐入 Linux 基金会 | https://www.linuxfoundation.org/press/linux-foundation-launches-the-agent2agent-protocol-project-to-enable-secure-intelligent-communication-between-ai-agents |
+| MCP 文档 | https://modelcontextprotocol.io/ |
+| MCP 规范仓库 | https://github.com/modelcontextprotocol/modelcontextprotocol |
+
+**通用多 Agent 框架**
+
+| 项目 | 链接 |
+|---|---|
+| OpenAI Agents SDK（Handoffs 文档） | https://openai.github.io/openai-agents-python/handoffs/ |
+| OpenAI Agents SDK GitHub | https://github.com/openai/openai-agents-python |
+| OpenAI Agents SDK 发布公告 | https://openai.com/index/new-tools-for-building-agents/ |
+| Microsoft Agent Framework（Handoff 文档） | https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff |
+| Microsoft Agent Framework 文档总览 | https://learn.microsoft.com/en-us/agent-framework/overview/ |
+| Microsoft Agent Framework 发布公告 | https://devblogs.microsoft.com/foundry/introducing-microsoft-agent-framework-the-open-source-engine-for-agentic-ai-apps/ |
+| LangChain Handoffs 文档 | https://docs.langchain.com/oss/python/langchain/multi-agent/handoffs |
+| LangGraph GitHub | https://github.com/langchain-ai/langgraph |
+| LangGraph Supervisor 迁移说明（已不再积极维护） | https://docs.langchain.com/oss/python/migrate/langgraph-supervisor |
+| CrewAI Hierarchical Process | https://docs.crewai.com/en/learn/hierarchical-process |
+| CrewAI GitHub | https://github.com/crewAIInc/crewAI |
+| Google ADK Multi-Agent 文档 | https://google.github.io/adk-docs/agents/multi-agents/ |
+| Google ADK GitHub | https://github.com/google/adk-python |
+| AutoGen GitHub | https://github.com/microsoft/autogen |
+| AG2（AutoGen 社区分支） | https://github.com/ag2ai/ag2 |
+
+**实时语音 Agent 框架**
+
+| 项目 | 链接 |
+|---|---|
+| LiveKit Workflows（四种模式对比） | https://docs.livekit.io/agents/build/workflows/ |
+| LiveKit Agents & Handoffs | https://docs.livekit.io/agents/logic/agents-handoffs.md |
+| LiveKit Agents GitHub | https://github.com/livekit/agents |
+| Pipecat 文档 | https://docs.pipecat.ai/ |
+| Pipecat PyPI（LLMWithBackend 描述） | https://pypi.org/project/pipecat-ai/ |
+| Pipecat GitHub | https://github.com/pipecat-ai/pipecat |
+
+**延伸阅读（第三方，观点仅供参考）**
+
+| 主题 | 链接 |
+|---|---|
+| A2A v1.0 变化与路线图 | https://www.testmuai.com/blog/a2a-protocol-v1/ |
+| 多 Agent 拓扑：CrewAI / AutoGen / Peer | https://agenticorgchart.com/multi-agent/ |
+| 多 Agent 系统 2026：模式与生产 | https://futureagi.com/blog/multi-agent-systems-2025/ |
+
+> 访问日期 2026-11-28。外链内容可能随版本更新；接入前以官方仓库/规范为准。
 
 ## 十、与现有文档的关系
 
