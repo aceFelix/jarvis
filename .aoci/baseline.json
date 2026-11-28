@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-08T13:08:44Z",
-  "updated_at": "2026-11-28T05:16:10Z",
+  "updated_at": "2026-11-28T07:23:40Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -2516,9 +2516,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "71ef979eecc925eda1df480245541f9db2d4abfaf284bbc24d1e8715b51e7c31",
-      "size": 248768,
-      "normalized_sha256": "71ef979eecc925eda1df480245541f9db2d4abfaf284bbc24d1e8715b51e7c31"
+      "sha256": "509c659b9b9e6c3c03fbe53ceee4c4efca6a155895891a59b84dedb065c6dd96",
+      "size": 248795,
+      "normalized_sha256": "509c659b9b9e6c3c03fbe53ceee4c4efca6a155895891a59b84dedb065c6dd96"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -3012,9 +3012,9 @@
     },
     "docs/research/voice-agent-collaboration-options.md": {
       "role": "index",
-      "sha256": "3b1d4300ced986f981739d7663addbc27a3d16b07930a9d543937bceee94731d",
-      "size": 20425,
-      "normalized_sha256": "3b1d4300ced986f981739d7663addbc27a3d16b07930a9d543937bceee94731d"
+      "sha256": "e1faf67c181b342b662b3cdde247fe96ab57c2a64e9df3b064bbe6d1191b5d3a",
+      "size": 23181,
+      "normalized_sha256": "e1faf67c181b342b662b3cdde247fe96ab57c2a64e9df3b064bbe6d1191b5d3a"
     },
     "docs/research/voice-provider-matrix.md": {
       "role": "index",
