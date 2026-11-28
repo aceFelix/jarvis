@@ -224,6 +224,8 @@ WebRTC/电话接入与测试框架；Jarvis 已有 DashScope 实时链路、AEC�
 
 这与市场方案对照也一致：OpenAI 的 `Agent.as_tool()`、LiveKit 的 supervisor/subagent delegation
 都是“主管保留控制 + 工人返回结果”；A2A 的 Task/`input-required` 可以把 L2 换成远端 Agent。
+完整落地设计（进度/授权/上下文/可听形态）见
+[plans/voice/talk-friday-jarvis-collaboration.md](../plans/voice/talk-friday-jarvis-collaboration.md)。
 
 ### 9.7 后续 POC（低成本验证）
 
