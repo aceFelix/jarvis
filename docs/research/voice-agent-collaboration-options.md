@@ -193,8 +193,39 @@ WebRTC/电话接入与测试框架；Jarvis 已有 DashScope 实时链路、AEC�
    OpenAI handoff 默认全量历史——三者共同说明“默认给简报、需要时再问”更稳。
 6. **语音框架只借模式**：LiveKit 的 subagent delegation 与 Pipecat 的 LLMWithBackend 是最贴近的
    参考；不替换现有 DashScope/PyAudio 链路。
+7. **允许两级嵌套，但 L2 必须是叶子**：星期五 → 贾维斯 → 子 Agent 不矛盾，前提是贾维斯
+   以“主 Agent”形态出现（详见 9.6）；不能把贾维斯实现成 `SubagentRunner`/队友，否则
+   递归保护会把它削成叶子。
 
-### 9.6 后续 POC（低成本验证）
+### 9.6 嵌套委派：星期五 → 贾维斯 → 子 Agent（L0/L1/L2）
+
+补充结论（用户确认：只要不阉割贾维斯的全部功能）：
+
+| 层 | 角色 | 工具范围 | 控制关系 | 备注 |
+|---|---|---|---|---|
+| **L0** | 星期五（实时语音） | 直带工具 + `delegate_task` | 保留语音会话控制权 | 不感知子 Agent，只收 L1 摘要 |
+| **L1** | 贾维斯（后台主 Agent） | 与文本贾维斯同源：默认 + MCP + 宿主 + `Agent/Team/Task` | 保留任务控制权，可并行派生 L2 | 必须是主 Agent 级 QueryLoop |
+| **L2** | 子 Agent（explorer/researcher/coder/general） | 默认只继承内置工具，无 MCP/GUI | 叶子，不再派生 | 结果回给 L1 汇总 |
+
+关键实现约束：
+
+- **L1 不能用 `SubagentRunner`**：它只继承内置 50 工具（不含 MCP/GUI），且 `_build_sub_registry`
+  会剔除 `Subagent`，等于把贾维斯削成叶子；
+- **L1 不能用 `TeammateRunner`**：队友注册表会剔除 `Agent/TeamCreate/TeamDelete`，同样无法
+  再派子 Agent；
+- **L1 必须是主 Agent 级 DelegateRunner**：注册表与文本贾维斯同源，人设/记忆/workdir/权限
+  一致；启动后做“工具集等价”验收（允许差异仅限语音/UI 专属工具）；
+- **L2 可并行，但有界**：默认 3~5 个、总时限 120s；L2 为叶子（复用现有递归保护），
+  超限先汇总已有结果；
+- **取消传播**：用户说退下/ESC → L1 取消 → 级联取消所有 L2；
+- **权限不继承 yolo**：L1/L2 都显式传正常权限模式，`ask` 级统一拒绝并回报；
+- **结果汇聚**：L2 的完整报告留给 L1；L1 只给星期五一句摘要，不把子 Agent 原始输出
+  倒进语音上下文。
+
+这与市场方案对照也一致：OpenAI 的 `Agent.as_tool()`、LiveKit 的 supervisor/subagent delegation
+都是“主管保留控制 + 工人返回结果”；A2A 的 Task/`input-required` 可以把 L2 换成远端 Agent。
+
+### 9.7 后续 POC（低成本验证）
 
 1. **P0 语义验证**：用现有 QueryLoop 跑后台任务，模拟“主管保留控制 + 子 Agent 返回结果”，
    测量委派回执、完成播报与用户打断的时序；不引入任何框架。
@@ -210,7 +241,7 @@ WebRTC/电话接入与测试框架；Jarvis 已有 DashScope 实时链路、AEC�
 - 长任务跨语音会话结束时，任务应挂起、转后台还是终止？
 - 部分完成的结果如何标记、回滚与补偿？LangGraph 的 checkpoint 与 A2A 的 Artifact 可作参照。
 
-### 9.7 项目与文章链接（2026-11-28）
+### 9.8 项目与文章链接（2026-11-28）
 
 **协议与标准**
 
