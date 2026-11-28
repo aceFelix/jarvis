@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-08T13:08:44Z",
-  "updated_at": "2026-11-28T15:21:23Z",
+  "updated_at": "2026-11-28T16:12:04Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -2516,9 +2516,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "c060da6270cc6556ac09937332cfd37bafa15bb65bbc54d6214048c2d714c926",
-      "size": 248811,
-      "normalized_sha256": "c060da6270cc6556ac09937332cfd37bafa15bb65bbc54d6214048c2d714c926"
+      "sha256": "6a7743da5cd2d00b9a1216357edb349394f3801e939b4be1ef495ff635cb982c",
+      "size": 248853,
+      "normalized_sha256": "6a7743da5cd2d00b9a1216357edb349394f3801e939b4be1ef495ff635cb982c"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -2922,9 +2922,9 @@
     },
     "docs/blueprint/BLUEPRINT.md": {
       "role": "index",
-      "sha256": "a24db01a02b59e1b30a518867537ff065e749360e3922de4d2fe20f1f7a319d6",
+      "sha256": "0901e0c6ca3c89bd5221a369747d166060e3b786422fab6f78e89ed115bf1fe0",
       "size": 61236,
-      "normalized_sha256": "a24db01a02b59e1b30a518867537ff065e749360e3922de4d2fe20f1f7a319d6"
+      "normalized_sha256": "0901e0c6ca3c89bd5221a369747d166060e3b786422fab6f78e89ed115bf1fe0"
     },
     "docs/guide/commands.md": {
       "role": "index",
@@ -3012,9 +3012,9 @@
     },
     "docs/research/voice-agent-collaboration-options.md": {
       "role": "index",
-      "sha256": "33a5e453682287c703458e0182a8e51a7923dfd741d22c42b00261a1654cc9d1",
-      "size": 25425,
-      "normalized_sha256": "33a5e453682287c703458e0182a8e51a7923dfd741d22c42b00261a1654cc9d1"
+      "sha256": "c0ee824951d83d0e2e71a1c10179dccfb746c07a0c19cca964ba5fb0836fe1a7",
+      "size": 25594,
+      "normalized_sha256": "c0ee824951d83d0e2e71a1c10179dccfb746c07a0c19cca964ba5fb0836fe1a7"
     },
     "docs/research/voice-provider-matrix.md": {
       "role": "index",
