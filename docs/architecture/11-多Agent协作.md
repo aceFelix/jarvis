@@ -39,6 +39,21 @@ updated_at / iterations / tool_calls / error`。变更最多每 300ms 通知一�
 **重启语义**：团队文件与共享任务台账持久在 `~/.jarvis`；活动台账不落盘。重启后
 团队里仍存在的成员以 `status=offline` 出现在面板（本进程未运行），不是失败。
 
+## 一·六、语音前台委派（L0 → L1 → L2，2026-11-29）
+
+`/talk` 星期五不是“另一个完整贾维斯”，而是轻量 L0 前台：
+
+- **L0 星期五**：4 个直带工具 + 可选 `delegate_task`，只负责实时语音与直带低延迟动作；
+- **L1 贾维斯**：`DelegateRunner` 在独立线程/事件循环里运行**主 Agent 级 QueryLoop**，
+  使用与文本模式相同的全量 Registry、权限规则、system prompt 与 MCP；
+- **L2 子 Agent**：L1 通过 `Agent` 工具并行派生，叶子节点，默认上限 3；
+- **权限**：L1 的 ASK 经 `PermissionBroker` 转成星期五语音二次确认；
+- **上下文**：只传任务描述 + 最近 3 轮快照 + `SessionEventStore` 高层事件，不共享原始对话；
+- **取消**：退下 / ESC / 超时级联取消 L1/L2；
+- **可视化**：`cockpit_collab.py` 以荧光橙驾驶舱展示协作链、工具、权限与结果。
+
+完整架构见 [21-语音Agent协作与委派](21-语音Agent协作与委派.md)。
+
 ## 二、子代理 Subagent
 
 ### 概念

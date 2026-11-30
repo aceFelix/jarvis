@@ -59,7 +59,7 @@ agent/
 │   ├── path_guard.py  # 路径安全守护
 │   ├── shell_classifier.py # Shell 命令危险分级
 │   └── modes.py       # 权限模式（default/plan/accept_edits/yolo）
-├── tools/             # 内置工具（30+）
+├── tools/             # 内置工具（76 个定义，含延迟/可选；MCP、插件、harness 不计）
 │   ├── base.py        # 基础工具执行器
 │   ├── bash.py        # 命令执行
 │   ├── ask_user.py    # 向用户提问

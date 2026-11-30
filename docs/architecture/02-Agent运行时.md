@@ -7,7 +7,7 @@ Agent 运行时是 J.A.R.V.I.S 的"大脑"，负责驱动整个对话循环、�
 | 组件 | 文件 | 职责 |
 |---|---|---|
 | **QueryLoop** | [query_loop.py](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/core/query_loop.py) | Agent 主循环：用户输入→LLM流→工具调用→回灌→再调 |
-| **工具 schema 下发决策** | [tool_dispatch.py](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/core/tool_dispatch.py) | 延迟加载分组 + 纯聊天零工具（纯函数，2026-10 从 query_loop.py 拆出；QueryLoop 保留薄委托） |
+| **工具 schema 下发决策** | [tool_dispatch.py](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/core/tool_dispatch.py) | 延迟加载分组 + 纯聊天仅保留 ToolSearch（纯函数，2026-10 从 query_loop.py 拆出；QueryLoop 保留薄委托） |
 | **ToolOrchestrator** | [orchestrator.py](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/core/orchestrator.py) | 工具编排：权限校验、并发分组、执行、结果收集 |
 | **Tool 协议** | [tool.py](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/core/tool.py) | Tool 基类、ToolRegistry、PermissionMatcher |
 | **Message** | [message.py](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/core/message.py) | 消息/内容块数据结构 |
@@ -309,31 +309,34 @@ registry.all_deferred()  # deferred=True 的延迟工具池（需 ToolSearch 发
 ### 工具注册顺序（延迟加载 + 缓存）
 
 [build_default_registry()](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/core/tool.py#L193-L243) 装配默认工具集（**P-03 缓存**：`@lru_cache` 复用同一 Registry）：
-1. **核心工具**（必装，deferred=False）：Bash/FileRead/FileEdit/FileWrite/Glob/Grep/Todo/AskUser/WebFetch/WebSearch/Location/SendEmail/DevServer
+1. **默认核心工具**（24 个，deferred=False）：Bash / FileRead / FileEdit / FileWrite / Glob / Grep / Location / TodoWrite / TrackGoal / ConfigList / ConfigExplain / ConfigSet / Preference / MemoryUpdate / AskUser / WebFetch / WebSearch / WebExtract / Crawl / SendEmail / EmailBox / DiskReport / SystemHealth / DevServer
 2. **GUI 工具**（可选，pyautogui 缺失则跳过，**deferred=True**）
 3. **浏览器工具**（可选，playwright 缺失则跳过，**deferred=True**）
 4. **摄像头工具**（可选，opencv 缺失则跳过，**deferred=True**）
 
-动态注册（运行时）：
-- `register_dynamic_tools()` — MCP + CLI-Anything harness 工具
-- `register_subagent_tool()` — 子代理工具（deferred）
-- `register_team_tools()` — 团队协作工具（deferred）
-- `register_plan_tools()` — Plan 模式工具（deferred）
-- `register_lsp_tool()` — LSP 代码工具（deferred）
+宿主/运行时额外注册（不计入默认注册表）：
+- `register_dynamic_tools()` — MCP + CLI-Anything harness + LoadSkill
+- `register_subagent_tool()` / `register_team_tools()` — Agent / Team / Task 系列
+- `register_plan_tools()` — Plan 模式
+- `register_schedule_tools()` / `register_deadline_tools()` — 提醒与截止日期
+- `register_lsp_tool()` / `register_vision_tools()` — LSP 与视觉守望
+- `ToolSearchTool` — 工具发现入口（核心）
+
+完整工具定义与数量口径见 [05-工具系统](05-工具系统.md)。
 
 **延迟加载（deferred）**：除核心工具外的工具不随每次请求发送完整 schema，模型需通过
 `ToolSearchTool` 发现后才能调用（通用 Harness 架构的延迟加载思路），减少每次请求的 token 开销。
 
 分组与抑制策略集中在
 [`tool_dispatch.build_tool_defs()`](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/core/tool_dispatch.py)：
-纯聊天（短问句且无动作意图关键词、不含文件名/路径形态、历史里无 `tool_use`）本轮 0 工具下发；判定取保守策略
+纯聊天（短问句且无动作意图关键词、不含文件名/路径形态、历史里无 `tool_use`）本轮**只保留 `ToolSearch`，不加载业务工具**；判定取保守策略
 ——“宁可多发不可漏发”，误判为纯聊天会让模型发的文本态工具调用被全量过滤，表现为
 “思考完就停止”（见
 [`docs/fixlogs/llm/deepseek-dsml-toolcall-leak-fix.md`](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/docs/fixlogs/llm/deepseek-dsml-toolcall-leak-fix.md)）。
 关键词表与上限（`ACTION_KEYWORDS` / `CHAT_ONLY_MAX_CHARS`）均为模块级常量，便于按案例调整；
 但只靠枚举自然语言说法会无限复发误判（2026-10-22 第四次），因此另有结构判据
 `_looks_fileish()`：出现 `名字.扩展名`（`_FILE_TOKEN_RE`，汉字文件名也算）或路径形态
-（`_PATH_TOKEN_RE`，两侧只认 ASCII，避开「今天/明天」）即不得零工具。
+（`_PATH_TOKEN_RE`，两侧只认 ASCII，避开「今天/明天」）即不得判为纯聊天。
 回归测试：`tests/test_tool_dispatch.py`。
 
 **为什么可选依赖静默跳过**：用户可能只装核心包，不应该因为缺 playwright 就无法启动。

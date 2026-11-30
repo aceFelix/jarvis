@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-08T13:08:44Z",
-  "updated_at": "2026-11-30T14:36:28Z",
+  "updated_at": "2026-11-30T15:59:06Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -101,9 +101,15 @@
     },
     "README.md": {
       "role": "index",
-      "sha256": "a152085ae7107273205bc3094f303e2591db0925807096c5bdbd7e2d3d5db1f8",
-      "size": 26758,
-      "normalized_sha256": "a152085ae7107273205bc3094f303e2591db0925807096c5bdbd7e2d3d5db1f8"
+      "sha256": "227b7ef182641ca0eb92c211f3549e64ef7f0c743f83e98d7933db33d91c061e",
+      "size": 29113,
+      "normalized_sha256": "227b7ef182641ca0eb92c211f3549e64ef7f0c743f83e98d7933db33d91c061e"
+    },
+    "README.zh-CN.md": {
+      "role": "index",
+      "sha256": "c505341060a653333cf69aa05624916d9ca004d2671a44c6fef132216b4fddf8",
+      "size": 27484,
+      "normalized_sha256": "d4204fb9c58d1b214f731bbb5957cbd054c0b89113b3a893bad9e68a1c6b65cf"
     },
     "SECURITY.md": {
       "role": "index",
@@ -113,9 +119,9 @@
     },
     "USER_GUIDE.md": {
       "role": "index",
-      "sha256": "d499455d56b93eb291a4c641d6491a6fad7e04b4e51a61888e99a339a6334f03",
-      "size": 39076,
-      "normalized_sha256": "d499455d56b93eb291a4c641d6491a6fad7e04b4e51a61888e99a339a6334f03"
+      "sha256": "ef14b799d872947ec97a9db8ed1cb1daf22a73e876d0ddb937641ca2ff5ff4c9",
+      "size": 39333,
+      "normalized_sha256": "ef14b799d872947ec97a9db8ed1cb1daf22a73e876d0ddb937641ca2ff5ff4c9"
     },
     "agent/__init__.py": {
       "role": "index",
@@ -2540,9 +2546,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "026fa25aed196130592f750c885caebe908d3a27b4a23dba9c59c26f19a8e563",
-      "size": 251076,
-      "normalized_sha256": "026fa25aed196130592f750c885caebe908d3a27b4a23dba9c59c26f19a8e563"
+      "sha256": "e705d53a1885b4351e2e91dfed16688f7f517ca7bbbde97840091eed738cfbce",
+      "size": 251194,
+      "normalized_sha256": "e705d53a1885b4351e2e91dfed16688f7f517ca7bbbde97840091eed738cfbce"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -2820,21 +2826,21 @@
     },
     "docs/architecture/00-索引.md": {
       "role": "index",
-      "sha256": "ed1f8d7f3755bad6167a6e763927df7a52e96c469c3c1f560e593b562d4ae167",
-      "size": 13261,
-      "normalized_sha256": "ed1f8d7f3755bad6167a6e763927df7a52e96c469c3c1f560e593b562d4ae167"
+      "sha256": "ea0dc341299548a4b663221ab94a10cd9b0089ba7b0c097c4db4220a63ce4385",
+      "size": 11551,
+      "normalized_sha256": "ea0dc341299548a4b663221ab94a10cd9b0089ba7b0c097c4db4220a63ce4385"
     },
     "docs/architecture/01-总体架构.md": {
       "role": "index",
-      "sha256": "26fd185905496c4f59271b98ddd9ab70a7e05f1b9c13aa599772f0b85a1af310",
-      "size": 27505,
-      "normalized_sha256": "26fd185905496c4f59271b98ddd9ab70a7e05f1b9c13aa599772f0b85a1af310"
+      "sha256": "1053fcefd6eadf24a3f4ffb7c4dd93fa3972a3135f8e82d432a8549031964bdb",
+      "size": 28075,
+      "normalized_sha256": "1053fcefd6eadf24a3f4ffb7c4dd93fa3972a3135f8e82d432a8549031964bdb"
     },
     "docs/architecture/02-Agent运行时.md": {
       "role": "index",
-      "sha256": "098d33c94ce19970e0214a5033ea1171c75666e4305a24e91d3789358e6ba30d",
-      "size": 26870,
-      "normalized_sha256": "098d33c94ce19970e0214a5033ea1171c75666e4305a24e91d3789358e6ba30d"
+      "sha256": "836c824fa2d49d4d76bb68bc3cc7057bf8df39a112aa863c7488d9bc5b233d9f",
+      "size": 27310,
+      "normalized_sha256": "836c824fa2d49d4d76bb68bc3cc7057bf8df39a112aa863c7488d9bc5b233d9f"
     },
     "docs/architecture/03-LLMProvider层.md": {
       "role": "index",
@@ -2844,27 +2850,27 @@
     },
     "docs/architecture/04-权限系统.md": {
       "role": "index",
-      "sha256": "268400c30e8e7d6d62ff2a12959e262aacd523ed721f02503fe87bd54d1ab8c7",
-      "size": 10788,
-      "normalized_sha256": "268400c30e8e7d6d62ff2a12959e262aacd523ed721f02503fe87bd54d1ab8c7"
+      "sha256": "da91c5ac407ecb89cc68811770304f05a074e10f7453e9861c58b310004f9cfa",
+      "size": 13655,
+      "normalized_sha256": "da91c5ac407ecb89cc68811770304f05a074e10f7453e9861c58b310004f9cfa"
     },
     "docs/architecture/05-工具系统.md": {
       "role": "index",
-      "sha256": "2fd677488ea77c1e9336d5ec72d9a727adbc5d81cbcb26e8d1847135871c1881",
-      "size": 28786,
-      "normalized_sha256": "2fd677488ea77c1e9336d5ec72d9a727adbc5d81cbcb26e8d1847135871c1881"
+      "sha256": "ccb966eca94c32a5d15d8108d436a08d83da85251d26554d76d44d87648a9114",
+      "size": 30238,
+      "normalized_sha256": "ccb966eca94c32a5d15d8108d436a08d83da85251d26554d76d44d87648a9114"
     },
     "docs/architecture/06-语音系统.md": {
       "role": "index",
-      "sha256": "da12175794d494f3f2bd257e7193e2ceb4d4eef07ec84ab7e32856533f01883f",
-      "size": 69170,
-      "normalized_sha256": "da12175794d494f3f2bd257e7193e2ceb4d4eef07ec84ab7e32856533f01883f"
+      "sha256": "4fd1f68eb2be385d07871901d9700d4479fe6849d2d7ed346cb37b03bd01c8fb",
+      "size": 70131,
+      "normalized_sha256": "4fd1f68eb2be385d07871901d9700d4479fe6849d2d7ed346cb37b03bd01c8fb"
     },
     "docs/architecture/07-UI层.md": {
       "role": "index",
-      "sha256": "0d3c0f35a75d6c915b7b3bb0ad0a2d0f20acc94bb7b634a668251a9dff6a0147",
-      "size": 89663,
-      "normalized_sha256": "0d3c0f35a75d6c915b7b3bb0ad0a2d0f20acc94bb7b634a668251a9dff6a0147"
+      "sha256": "a8f02521794f234f8680861acc06f8b3e34d9f560b794e375745b0e10a893aa4",
+      "size": 91402,
+      "normalized_sha256": "a8f02521794f234f8680861acc06f8b3e34d9f560b794e375745b0e10a893aa4"
     },
     "docs/architecture/08-Daemon模式.md": {
       "role": "index",
@@ -2880,21 +2886,21 @@
     },
     "docs/architecture/10-扩展生态.md": {
       "role": "index",
-      "sha256": "97dfd327e5443315da4e24e0f070a84e3295ae2455a196a53be953872e0541c2",
-      "size": 29284,
-      "normalized_sha256": "97dfd327e5443315da4e24e0f070a84e3295ae2455a196a53be953872e0541c2"
+      "sha256": "d6d1f48f4b240c96ddc33cd58f159d8c5595227ba9954a362a7e5c5e19562b21",
+      "size": 30237,
+      "normalized_sha256": "d6d1f48f4b240c96ddc33cd58f159d8c5595227ba9954a362a7e5c5e19562b21"
     },
     "docs/architecture/11-多Agent协作.md": {
       "role": "index",
-      "sha256": "c6f96883444893b8d4966191dfb0df1d1bc164cc0b5ea02cc8c9dc9f6cd137d2",
-      "size": 19032,
-      "normalized_sha256": "c6f96883444893b8d4966191dfb0df1d1bc164cc0b5ea02cc8c9dc9f6cd137d2"
+      "sha256": "8745459d034b85f1b7e889239568f7e48c74c8764df65e588c1ceef7af670373",
+      "size": 20044,
+      "normalized_sha256": "8745459d034b85f1b7e889239568f7e48c74c8764df65e588c1ceef7af670373"
     },
     "docs/architecture/12-配置系统.md": {
       "role": "index",
-      "sha256": "36308cdbd8ba319cb2fe4d218df14bfa1117eac127012dae3496f3c6edf9fe74",
-      "size": 68708,
-      "normalized_sha256": "36308cdbd8ba319cb2fe4d218df14bfa1117eac127012dae3496f3c6edf9fe74"
+      "sha256": "92a2ab03dfde3f1a19239d54c7b99c7fde3a5af5f04514cb11238d5b1e57d035",
+      "size": 69937,
+      "normalized_sha256": "92a2ab03dfde3f1a19239d54c7b99c7fde3a5af5f04514cb11238d5b1e57d035"
     },
     "docs/architecture/13-安全沙箱.md": {
       "role": "index",
@@ -2916,9 +2922,9 @@
     },
     "docs/architecture/16-W1判断层.md": {
       "role": "index",
-      "sha256": "fbc63730e68e383179a270dcd3934d3878db72e1e740be0784efeed828472ee0",
-      "size": 18558,
-      "normalized_sha256": "fbc63730e68e383179a270dcd3934d3878db72e1e740be0784efeed828472ee0"
+      "sha256": "8217b6650d4b9694859aece861fabb071ef0349731b27016243f285666a47f00",
+      "size": 18828,
+      "normalized_sha256": "8217b6650d4b9694859aece861fabb071ef0349731b27016243f285666a47f00"
     },
     "docs/architecture/17-W2感知层.md": {
       "role": "index",
@@ -2944,11 +2950,17 @@
       "size": 24538,
       "normalized_sha256": "a2632d26f4fbb82b0f138c8a5aeca6afd97b951134e39a1cf9ece42bc3df949c"
     },
+    "docs/architecture/21-语音Agent协作与委派.md": {
+      "role": "index",
+      "sha256": "1d890e7ee3ca6b6ca82d503bab9950f6e70e60d5160534faf605188a8f10db00",
+      "size": 13977,
+      "normalized_sha256": "368b27f2eb39a77997db8cc8815f0aad211bc826ca45bbeed6d30330f34dcaea"
+    },
     "docs/blueprint/BLUEPRINT.md": {
       "role": "index",
-      "sha256": "3faaf912ec61f224f7952ed046851a4a7887ea551c7ee651ef795924a2ebc47e",
-      "size": 61236,
-      "normalized_sha256": "3faaf912ec61f224f7952ed046851a4a7887ea551c7ee651ef795924a2ebc47e"
+      "sha256": "412e32277c4f396bd7ca9e6dea484cbdfbad25c2080022205351f6721a5b44ed",
+      "size": 61315,
+      "normalized_sha256": "412e32277c4f396bd7ca9e6dea484cbdfbad25c2080022205351f6721a5b44ed"
     },
     "docs/guide/commands.md": {
       "role": "index",
@@ -2958,9 +2970,9 @@
     },
     "docs/guide/concepts.md": {
       "role": "index",
-      "sha256": "ccb0fede92f6c6d0c8515a3c8f536b5e59dbe0da04450f1c079051924ec97735",
-      "size": 13449,
-      "normalized_sha256": "ccb0fede92f6c6d0c8515a3c8f536b5e59dbe0da04450f1c079051924ec97735"
+      "sha256": "582312adc8e81e54758b2726dc1857c9adbab1ab037d7ad95527a345707f5ac2",
+      "size": 13549,
+      "normalized_sha256": "582312adc8e81e54758b2726dc1857c9adbab1ab037d7ad95527a345707f5ac2"
     },
     "docs/guide/desktop.md": {
       "role": "index",
@@ -2970,9 +2982,9 @@
     },
     "docs/guide/development.md": {
       "role": "index",
-      "sha256": "331b748376fc2ca8811096ac8a3f287af0711590306a8c8bca3f82ae32f4b0a2",
-      "size": 22219,
-      "normalized_sha256": "331b748376fc2ca8811096ac8a3f287af0711590306a8c8bca3f82ae32f4b0a2"
+      "sha256": "4a0dac15f48d94fa956abd881076072fe5649397c616b8e0c20f9ba96c5bb120",
+      "size": 22279,
+      "normalized_sha256": "4a0dac15f48d94fa956abd881076072fe5649397c616b8e0c20f9ba96c5bb120"
     },
     "docs/guide/ecosystem.md": {
       "role": "index",
@@ -3564,9 +3576,9 @@
     },
     "npm/README.md": {
       "role": "index",
-      "sha256": "ddf75ae01c9d361fbabb5ddf59b879a058236c32c734e5b65d9c1737f438385a",
-      "size": 6239,
-      "normalized_sha256": "ddf75ae01c9d361fbabb5ddf59b879a058236c32c734e5b65d9c1737f438385a"
+      "sha256": "317785c32a8ed50d8d3a5dbc5e10a1b766ff3fcf68b7acd3f4c4f3b6a9ed24eb",
+      "size": 6331,
+      "normalized_sha256": "317785c32a8ed50d8d3a5dbc5e10a1b766ff3fcf68b7acd3f4c4f3b6a9ed24eb"
     },
     "npm/install.js": {
       "role": "index",
@@ -3582,9 +3594,9 @@
     },
     "npm/package.json": {
       "role": "index",
-      "sha256": "2f40849439fac1db69689c71e739502a496636f39737340c153ddefd6ee6dcb0",
-      "size": 961,
-      "normalized_sha256": "2f40849439fac1db69689c71e739502a496636f39737340c153ddefd6ee6dcb0"
+      "sha256": "e703b2d76320bfd3e3b664520248db713fd80178bb9f1e2bc96ce9475c26c7c9",
+      "size": 960,
+      "normalized_sha256": "e703b2d76320bfd3e3b664520248db713fd80178bb9f1e2bc96ce9475c26c7c9"
     },
     "npm/run.js": {
       "role": "index",
@@ -3612,9 +3624,9 @@
     },
     "pyproject.toml": {
       "role": "index",
-      "sha256": "0be43dfa39af077fe0ace1f4cb93024544f42286716f8378adc3b905a6c51cd9",
-      "size": 5304,
-      "normalized_sha256": "0be43dfa39af077fe0ace1f4cb93024544f42286716f8378adc3b905a6c51cd9"
+      "sha256": "0167435040302e8778cefdd2428e72a0e72d5048d40573796bcec17668c2e14e",
+      "size": 5303,
+      "normalized_sha256": "0167435040302e8778cefdd2428e72a0e72d5048d40573796bcec17668c2e14e"
     },
     "scripts/check_md_links.py": {
       "role": "index",

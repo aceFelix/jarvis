@@ -158,7 +158,7 @@
 | [01-总体架构](../../architecture/01-总体架构.md) | 目录树补 `tasks/spine_ops.py`、`tools/track_goal.py`；protocol 行 53 → 55 |
 | [05-工具系统](../../architecture/05-工具系统.md) | 核心工具 14 → 15 个、注册顺序、`TrackGoal` 表行 |
 | [00-索引](../../architecture/00-索引.md)、[development.md](../../guide/development.md)、[configuration.md](../../../config-docs/configuration.md) | 摘要行、全量测试计数、`[tasks]` 相关命令行 |
-| [README.md](../../../README.md) / [README.en.md](../../../README.en.md) / [USER_GUIDE.md](../../../USER_GUIDE.md) | 能力行补"一句话就能建目标"；删掉"入口还没做"；阶段 10 行数与入口三件套 |
+| [README.md](../../../README.md) / [README.zh-CN.md](../../../README.zh-CN.md) / [USER_GUIDE.md](../../../USER_GUIDE.md) | 能力行补"一句话就能建目标"；删掉"入口还没做"；阶段 10 行数与入口三件套 |
 | [w3-testing.md](../../test/w3-testing.md) | 新增直观测试场景（自然语言 → TrackGoal、`--wait file:` + `advance`、两条 RPC 手测与两拍确认）；§4 重写为入口三件套 + 附录 A 手工写法；新增阶段五（serve RPC）与 §6.4 拆分护栏行 |
 | [agent-loop-stall-fix.md](../agent-runtime/agent-loop-stall-fix.md) | 待拆清单补进展：`prompts/system.py` 已拆（810 → 247 + 619），`server.py` 已降至 749 |
 | [01-总体架构](../../architecture/01-总体架构.md)、[development.md](../../guide/development.md) | `prompts/` 目录行改写为“system 拼装 / text_blocks 逐字正文”，平台段常量位置标注拆分去向 |
