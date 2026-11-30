@@ -34,7 +34,7 @@ from agent.config.models_config import (
     user_config_paths,
 )
 from agent.config.settings_domains import apply_domain_tables
-from agent.config.workspace import resolve_workdir
+from agent.config.workspace import prefer_launch_workdir, resolve_workdir
 from agent.permissions.modes import PermissionMode, parse_mode
 
 
@@ -81,9 +81,9 @@ class Settings:
     # Provider 故障转移：主模型挂了自动切到备选厂商的模型
     # 留空表示不做故障转移。如设置为 "deepseek" 则主模型失败后尝试 DeepSeek 模型。
     vendor_fallback: str = ""
-
     # 运行时
     workdir: str = ""
+    launch_workdir: str = ""  # 启动目录快照（只读）；工具仍以 workdir 为准
     permission_mode: PermissionMode = PermissionMode.DEFAULT
     max_iterations: int = 25
 
@@ -178,9 +178,16 @@ class Settings:
     # 工具（实测 294 个 schema）——实机验证会导致 DashScope 实时 API 在轮次提交后
     # 迟迟不创建响应：用户说完话半天无回复，且触发「响应救援」反复补发
     # response.create 的死循环（事件链 response.done[cancelled] reason=turn_deleted）。
-    # 2026-10-09 曾误将默认改为 "all" 造成实时语音完全不可用，已回退，详见
-    # docs/fixlogs/voice/realtime-talk-tools-mode-default-fix.md。
+    # 已废弃（2026-11-29）：保留字段仅为兼容旧配置；运行时固定 builtin，
+    # 全量注册表/MCP 已从 /talk 移除，复杂任务走 delegate_task。
     realtime_tools_mode: str = "builtin"
+    # 委派联动（默认关）：开启后 /talk 多注册一个 delegate_task；L1 贾维斯以主 Agent
+    # 级 QueryLoop 在后台执行，权限 ASK 走星期五语音确认桥。关闭时行为与当前完全一致。
+    realtime_delegate_enabled: bool = False
+    realtime_delegate_timeout_s: float = 120.0
+    realtime_delegate_max_l2_agents: int = 3
+    realtime_delegate_summary_chars: int = 400
+    realtime_delegate_permission_ttl_s: float = 60.0
 
     # P3-1 跨设备协同（手机通过 PWA 连接）
     bridge_http_port: int = 8765
@@ -645,10 +652,10 @@ def _read_toml(path: Path) -> dict:
         return {}
 
 
-def load_settings(workdir: str | None = None) -> Settings:
+def load_settings(workdir: str | None = None, *, launch_dir: str | None = None, follow_launch_cwd: bool = False) -> Settings:
     """加载配置，按优先级合并。
 
-    workdir 用于解析相对配置路径，并作为默认工作目录。
+    workdir 用于解析相对配置路径；follow_launch_cwd=True 时安全启动 cwd 覆盖配置 workdir，--workdir 最优先。
 
     项目配置查找策略（按优先级）：
     1. ``<workdir>/configs/settings.toml`` — 先从工作目录找（支持多项目各自配置）
@@ -662,11 +669,12 @@ def load_settings(workdir: str | None = None) -> Settings:
     # 主目录根回退到 ~/.jarvis/workspace（自动创建，2026-11-20）。
     # @author aceFelix
     cwd = resolve_workdir(workdir)
+    # launch_dir 只由 main 首次传入；onboarding 重载时 cwd 已 chdir，不能复用。
+    launch_cwd = str(Path(launch_dir).expanduser().resolve() if launch_dir else Path.cwd().resolve())
     # agent 包所在的项目根目录（用于回退查找配置）
     _pkg_root = Path(__file__).resolve().parent.parent.parent  # settings.py → config → agent → project_root
-
     # 1. 默认值
-    s = Settings(workdir=str(cwd))
+    s = Settings(workdir=str(cwd), launch_workdir=launch_cwd)
 
     # 2. 项目级 configs/settings.toml
     # 发布场景下不打包用户私有的 settings.toml，只提供 settings.example.toml 作为默认模板。
@@ -709,6 +717,8 @@ def load_settings(workdir: str | None = None) -> Settings:
     s = _apply_toml(s, _read_toml(user_cfg))
     # 3b. 用户级 models.toml（同层覆盖 settings.toml，用户级整体覆盖项目级）
     s = _apply_toml(s, _read_toml(user_models_cfg))
+    if follow_launch_cwd and workdir is None:
+        s = s.with_overrides(workdir=prefer_launch_workdir(s.workdir, launch_cwd))
 
     # 4. 环境变量
     from agent.config.env import apply_env_overrides
@@ -824,6 +834,9 @@ def _apply_toml(s: Settings, data: dict) -> Settings:
         "realtime_half_duplex",
         "realtime_rescue",
         "realtime_turn_detection", "realtime_silence_ms", "realtime_tools_mode",
+        "realtime_delegate_enabled", "realtime_delegate_timeout_s",
+        "realtime_delegate_max_l2_agents", "realtime_delegate_summary_chars",
+        "realtime_delegate_permission_ttl_s",
         "bridge_http_port", "bridge_ws_port", "bridge_token",
         "boot_animation",
         "context_compaction",

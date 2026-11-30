@@ -47,13 +47,14 @@ __all__ = [
     "FONT_TITLE",
     "GREEN",
     "GRID",
-    "HudTheme",
     "RED",
     "RULE",
     "TEXT",
+    "THEME_COLLAB",
     "THEME_CRAWL",
     "THEME_IMAGE",
     "THEME_TASK",
+    "HudTheme",
     "clip",
     "display_width",
     "draw_background",
@@ -155,6 +156,25 @@ THEME_IMAGE = HudTheme(
     ok="#a9ffd0",
     fail="#ff4d6a",
     warn="#ffd24a",
+)
+
+#: 协作驾驶舱：荧光橙（#ff6a00 谱系）。
+#: L0/L1/L2 只用橙色明度分层；ok 也保持橙色，避免引入第二主色。
+THEME_COLLAB = HudTheme(
+    name="COLLAB",
+    bg="#050505",
+    bg_panel="#0a0705",
+    grid="#1a0c03",
+    scan="#080402",
+    accent="#ff6a00",
+    accent_dim="#7a2e00",
+    accent_glow="#b34700",
+    rule="#ff8a33",
+    text="#f5e6d8",
+    dim="#c9a88a",
+    ok="#ff8a00",
+    fail="#ff3b30",
+    warn="#ffb000",
 )
 
 

@@ -119,3 +119,22 @@ def test_settings_toml_workdir_is_honored(home, tmp_path, monkeypatch):
 
     s = load_settings(workdir=str(proj))
     assert Path(s.workdir) == target.resolve()
+
+
+def test_launch_cwd_wins_over_config_when_enabled(home, tmp_path, monkeypatch):
+    """2026-11-29：main 启用启动目录优先后，安全 cwd 优先于配置 workdir。"""
+    from agent.config.settings import load_settings
+
+    monkeypatch.setenv("JARVIS_WORKDIR", "")
+    proj = tmp_path / "proj"
+    (proj / "configs").mkdir(parents=True)
+    target = tmp_path / "target"
+    target.mkdir()
+    (proj / "configs" / "settings.toml").write_text(
+        f'workdir = "{target.as_posix()}"\n', encoding="utf-8"
+    )
+    monkeypatch.chdir(proj)
+
+    s = load_settings(launch_dir=str(proj), follow_launch_cwd=True)
+    assert Path(s.workdir) == proj.resolve()
+    assert Path(s.launch_workdir) == proj.resolve()

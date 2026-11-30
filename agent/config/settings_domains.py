@@ -66,6 +66,11 @@ FLAT_DOMAINS: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
         ("turn_detection", "realtime_turn_detection"),
         ("silence_ms", "realtime_silence_ms"),
         ("tools_mode", "realtime_tools_mode"),
+        ("delegate_enabled", "realtime_delegate_enabled"),
+        ("delegate_timeout_s", "realtime_delegate_timeout_s"),
+        ("delegate_max_l2_agents", "realtime_delegate_max_l2_agents"),
+        ("delegate_summary_chars", "realtime_delegate_summary_chars"),
+        ("delegate_permission_ttl_s", "realtime_delegate_permission_ttl_s"),
     )),
     ("bridge", (  # P3-1 跨设备协同
         ("http_port", "bridge_http_port"),

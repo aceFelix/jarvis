@@ -68,3 +68,44 @@ def test_exit_gate_and_farewell_kept(mode: str) -> None:
     assert "停一下" in text
     assert "不要要求用户换一种说法" in text
     assert "告别" in text
+
+
+def test_workdir_and_launch_dir_are_injected() -> None:
+    """2026-11-29：星期五必须知道工作区与用户本次启动目录的区别。"""
+    text = rt_mod.default_instructions(
+        "builtin", workdir=r"E:\J.A.R.V.I.S_Work", launch_workdir=r"E:\J.A.R.V.I.S_Work\jarvis-work"
+    )
+    assert r"E:\J.A.R.V.I.S_Work" in text
+    assert r"E:\J.A.R.V.I.S_Work\jarvis-work" in text
+    assert "启动" in text and "工作区" in text
+    # 身份段仍在第一行，不被上下文注脚改写
+    assert text.startswith("你是星期五Friday")
+
+
+def test_same_workdir_and_launch_dir_single_line() -> None:
+    text = rt_mod.default_instructions(
+        "builtin", workdir=r"E:\J.A.R.V.I.S_Work", launch_workdir=r"E:\J.A.R.V.I.S_Work"
+    )
+    assert text.count(r"E:\J.A.R.V.I.S_Work") == 1
+
+
+def test_all_tools_mode_is_removed() -> None:
+    """2026-11-29：tools_mode=all 不再生效，星期五永远走 builtin。"""
+    rt = rt_mod.RealtimeTalk("sk-test", tools_mode="all")
+    assert rt._tools_mode == "builtin"
+    assert rt_mod.default_instructions("all") == rt_mod.default_instructions("builtin")
+
+
+def test_realtime_talk_injects_launch_dir() -> None:
+    from types import SimpleNamespace
+
+    rt = rt_mod.RealtimeTalk(
+        "sk-test",
+        workdir=r"E:\J.A.R.V.I.S_Work",
+        delegate_settings=SimpleNamespace(
+            workdir=r"E:\J.A.R.V.I.S_Work",
+            launch_workdir=r"E:\J.A.R.V.I.S_Work\jarvis-work",
+        ),
+    )
+    assert "启动" in rt._instructions
+    assert r"E:\J.A.R.V.I.S_Work\jarvis-work" in rt._instructions

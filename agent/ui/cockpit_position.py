@@ -16,8 +16,10 @@ import json
 from pathlib import Path
 
 __all__ = [
+    "load_collab_position",
     "load_image_position",
     "load_position",
+    "save_collab_position",
     "save_image_position",
     "save_position",
     "state_path",
@@ -86,3 +88,13 @@ def load_image_position() -> tuple[int, int] | None:
 def save_image_position(x: int, y: int) -> None:
     """写入图片窗口位置（保留 ``cockpit`` 段）。"""
     _write_section("image", {"x": int(x), "y": int(y)})
+
+
+def load_collab_position() -> tuple[int, int] | None:
+    """读取协作驾驶舱位置（独立段 ``collab``）。"""
+    return _read_section("collab")
+
+
+def save_collab_position(x: int, y: int) -> None:
+    """写入协作驾驶舱位置（保留其它窗口段）。"""
+    _write_section("collab", {"x": int(x), "y": int(y)})

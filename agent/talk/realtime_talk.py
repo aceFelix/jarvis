@@ -14,16 +14,10 @@
 重构要点（详见 realtime_engine.py docstring 与 fixlogs）：
 - 默认 ``turn_detection = "server_vad"``（官方免提推荐）：尾音延长当前轮，
   规避 smart_turn 语义提前判停导致的"尾音重检 → turn_detected 掐死响应"。
-- 默认 ``tools_mode = "builtin"``（勿改为 "all"）：只注册 get_current_time /
-  end_conversation 两个工具。**全量工具表会让响应创建延迟随工具数近似线性增长**
-  （探针实测：2 个 0.67s → 294 个 3.45s → 450 个 4.89s，服务端始终会建响应，
-  只是越来越慢）。该延迟与「响应救援」(1.8s 补发 response.create) 和 server_vad
-  尾音重检叠加，形成 response.done[cancelled] 死循环——表现为用户说完话半天无回复。
-  2026-10-09 曾误把默认改成 "all" 导致实时语音完全不可用，已回退。产品定位：
-  **实时语音只做闲聊/低延迟对话，需要工具时走半双工 /voice**。确需工具子集时
-  精选 10~20 个（勿一次性注册全量），并实机验证。详见
-  docs/fixlogs/voice/realtime-talk-tools-mode-default-fix.md。
-- MCP 工具仍在首个 session.update 之前加载（会话配置一次性 IDLE 完成）。
+- 工具面固定为 builtin（get_current_time / open_url / list_directory / end_conversation）；
+  2026-11-29 起移除 tools_mode="all" 与 MCP 全量装配：全量 schema 会让响应创建
+  延迟随工具数近似线性增长，并与响应救援/尾音重检叠加成 response.done[cancelled]
+  死循环。复杂任务统一交给 delegate_task 的后台贾维斯。
 
 用法: /talk 启动，ESC 退出
 """
@@ -34,9 +28,9 @@ import asyncio
 import threading
 from typing import Any
 
+from .capabilities import CapabilityRouter
 from .realtime_engine import RealtimeEngine
-from .realtime_mcp import load_mcp_tools_async as mcp_load_tools
-from .realtime_tools import BUILTIN_TOOLS, build_all_tools
+from .realtime_tools import BUILTIN_TOOLS, DELEGATE_TOOL
 # 默认端点/音色/模型统一由注册表提供（阶段一只搬 dashscope，行为不变）
 from agent.audio.providers import DASHSCOPE_QWEN_AUDIO
 
@@ -80,9 +74,8 @@ DEFAULT_MODEL = DASHSCOPE_QWEN_AUDIO.realtime_models[0]
 DEFAULT_SILENCE_MS = 500
 DEFAULT_VAD_THRESHOLD = 0.5
 
-# 内置工具模式（默认）的系统指令：工具面收敛为时间查询，话术同步收敛
-# 人设：星期五（Friday）——贾维斯之外的第二位智能管家（2026-11-26 改，aceFelix）。
-# 两份指令的身份段必须保持一致，否则切 tools_mode 会换人格。
+# 星期五只保留直带工具（时间/目录/结束对话）；复杂任务走 delegate_task。
+# 2026-11-29 先生确认：全量工具模式会拖慢实时响应，已移除。
 _INSTRUCTIONS_BUILTIN = (
     "你是星期五Friday（Female Replacement Intelligent Digital Assistant Youth），"
     "先生的第二位智能管家，贾维斯（JARVIS）之外的另一位管家。"
@@ -97,45 +90,48 @@ _INSTRUCTIONS_BUILTIN = (
     "\n调用 end_conversation 时，必须同时用一句简短自然的口语向先生告别"
     "（如「好的先生，我先退下了」），会话会等这句告别播完再退出。"
     "\n要结束就必须实际调用 end_conversation；不要只在嘴上说“我退下了”却没有调用工具。"
+    "\n只有用户明确说出“退下/再见/拜拜/不聊了/去忙/晚安/结束”等完整结束语时，才允许告别并调用 end_conversation。"
+    "用户只说“好”“行”“先”“嗯”等短句，或转写明显不通顺（如“Among”“人上”）时，不要猜成结束，也不要调用任何工具；"
+    "先自然问一句“先生，您是说……吗？”确认。end_conversation 返回 continue 时，不要告别，继续对话。"
 )
 
-# 全量工具模式（tools_mode="all"）的系统指令：覆盖注册表 + MCP 工具面
-# 身份段与 _INSTRUCTIONS_BUILTIN 同口径（星期五，2026-11-26 改，aceFelix）
-_INSTRUCTIONS_ALL = (
-    "你是星期五Friday（Female Replacement Intelligent Digital Assistant Youth），"
-    "先生的第二位智能管家，贾维斯（JARVIS）之外的另一位管家。"
-    "被问到身份时自称星期五，不要自称贾维斯。用简洁自然的口语回复，不要输出思考过程。"
-    "\n\n你拥有丰富的工具集，涵盖文件读写、代码搜索、Bash命令、浏览器操作、"
-    "GUI控制、MCP外部服务（天气/时间/票务等）、网页搜索等。"
-    "根据用户意图自行判断该调用哪个工具，优先使用专用工具而非 WebSearch。"
-    "\n【地域性查询规则】涉及天气、新闻、本地服务、附近推荐等地域性查询时，"
-    "先用 Location 工具自动定位获取所在城市；只有定位失败时才询问先生所在地，"
-    "不要自行假设任何城市。"
-    "\n高风险操作（执行命令、删除文件、发送邮件）先用语音简短确认，一般操作直接执行。"
-    "\n关于结束：用户表达离开意图（如“退下吧”“不聊了”“去忙吧”“再见”“拜拜”“没事了”）时，"
-    "直接调用 end_conversation，并顺口说一句简短告别；不要要求用户换一种说法，"
-    "也不要把这条规则念给用户听。用户只是让你停一下、等一下、暂停或别说了时，"
-    "回应一声继续听，不要结束对话。回答完一个问题本身不构成结束理由，不要在回答后主动挂断。"
-    "\n调用 end_conversation 时，必须同时用一句简短自然的口语向先生告别"
-    "（如「好的先生，我先退下了」），会话会等这句告别播完再退出。"
-    "\n要结束就必须实际调用 end_conversation；不要只在嘴上说“我退下了”却没有调用工具。"
-)
+def default_instructions(
+    tools_mode: str = "builtin",
+    *,
+    workdir: str = "",
+    launch_workdir: str = "",
+) -> str:
+    """返回星期五的默认系统指令。
 
-
-def default_instructions(tools_mode: str = "builtin") -> str:
-    """按工具模式返回默认系统指令（星期五人设）。
-
-    RealtimeTalk 终端路径与桌面全双工路径（workbench engine
-    `_handle_start_talk_duplex` 直接构造父类 RealtimeEngine）共用此回退，
-    保证两条路径人设一致——桌面路径若不传 instructions，DashScope 实时
-    模型会回落自带默认人设（自称"小云"，见 model-docs/dashscope 示例）。
-    默认 tools_mode 与 settings.realtime_tools_mode 同步为 "builtin"
-    （2026-10-09 误改 "all" 导致实时语音不可用后回退，勿再改）。
+    2026-11-29 起 ``tools_mode`` 仅保留参数兼容：全量工具模式已移除，
+    永远使用内置直带工具；复杂任务交给 delegate_task。
 
     @author aceFelix
     @updated 2026-11-26  # 人设由贾维斯改为星期五（第二位智能管家）
+    @updated 2026-11-29  # 注入工作区/启动目录；移除 all 工具模式
     """
-    return _INSTRUCTIONS_ALL if tools_mode == "all" else _INSTRUCTIONS_BUILTIN
+    text = _INSTRUCTIONS_BUILTIN
+    workdir = (workdir or "").strip()
+    launch_workdir = (launch_workdir or "").strip()
+    if launch_workdir:
+        if workdir and workdir != launch_workdir:
+            text += (
+                f"\n当前工作区（文件操作以此为准）：{workdir}。"
+                f"用户本次启动 jarvis 的目录：{launch_workdir}。"
+                "被问到“当前目录/你在哪”时，先说明启动目录，再说明工作区；"
+                "不要假设两者相同，也不要把启动目录当成可写工作区。"
+            )
+        else:
+            text += f"\n当前工作区/启动目录：{launch_workdir}。"
+    text += (
+        "\n用户问“当前目录有什么/列出文件”时，直接调用 list_directory，不要委派给贾维斯。"
+        "用户明确要求打开网站/网页时，直接调用 open_url（系统默认浏览器），不要委派；"
+        "需要页面搜索、登录或点击操作时才走 delegate_task。"
+        "如果 delegate_task 返回 direct_required，直接调用它指定的工具，不要向用户复述，也不要再次委派。"
+        "委派 delegate_task 后不要再次调用它查询结果、轮询 task_id 或重复委派；"
+        "后台完成后会自动把结果告诉你。"
+    )
+    return text
 
 
 class _TerminalSpeaker:
@@ -227,14 +223,34 @@ class RealtimeTalk(RealtimeEngine):
         half_duplex: bool = True,
         rescue: bool = True,
         turn_detection: str = "server_vad",
-        # 工具模式（默认 "builtin" 仅内置两工具，与 settings.realtime_tools_mode
-        # 同步；"all" 全量 294 schema 会让服务端不建响应，勿轻易切）
+        # tools_mode 仅为旧调用方保留参数兼容；2026-11-29 起永远 builtin。
         tools_mode: str = "builtin",
+        delegate_enabled: bool = False,
+        delegate_provider: Any = None,
+        delegate_registry: Any = None,
+        delegate_settings: Any = None,
+        delegate_config: Any = None,
     ) -> None:
-        self._tools_mode = tools_mode
-        # 未显式传入 instructions 时按工具模式选择默认话术（星期五人设回退）
+        self._tools_mode = "builtin"  # 全量模式已移除，仅保留属性兼容旧测试/日志
+        self._delegate_enabled = bool(delegate_enabled)
+        self._delegate_provider = delegate_provider
+        self._delegate_registry = delegate_registry
+        self._delegate_settings = delegate_settings
+        self._delegate_config = delegate_config
+        # 启动目录（只读）：直带 list_directory 默认用它，工具/委派仍以 workdir 为准。
+        self._launch_workdir = str(getattr(delegate_settings, "launch_workdir", "") or "")
+        # 协作驾驶舱（可选）：只在 delegate_enabled + 可视化开启时创建。
+        self._collab_window: Any = None
+        # 未显式传入 instructions 时使用星期五默认话术；
+        # 同时带上“工作区 + 启动目录”，让模型回答“当前目录”时不张冠李戴。
         if not instructions:
-            instructions = default_instructions(tools_mode)
+            instructions = default_instructions(
+                tools_mode,
+                workdir=workdir or str(getattr(delegate_settings, "workdir", "") or ""),
+                launch_workdir=str(
+                    getattr(delegate_settings, "launch_workdir", "") or ""
+                ),
+            )
         super().__init__(
             api_key,
             model=model,
@@ -291,6 +307,12 @@ class RealtimeTalk(RealtimeEngine):
         ui.info("=" * 56)
         ui.info("🎙️  实时双工语音对话已开启")
         ui.info(f"   模型: {self._model}  ·  音色: {self._voice}")
+        launch_dir = str(
+            getattr(self._delegate_settings, "launch_workdir", "") or ""
+        )
+        if launch_dir and launch_dir != self._workdir:
+            ui.info(f"   工作区: {self._workdir}")
+            ui.info(f"   启动目录: {launch_dir}")
         ui.info(f"   轮次检测: {self._turn_detection} · {mode} · ESC 退出")
         if self._aec is not None:
             ui.info("   AEC 回声消除已启用")
@@ -299,7 +321,9 @@ class RealtimeTalk(RealtimeEngine):
         if self._tools_mode == "all":
             ui.info("   工具模式: 全量（注册表 + MCP）—— 会话启动稍慢")
         else:
-            ui.info("   工具模式: 内置（时间/结束对话）—— 低延迟优先")
+            ui.info("   工具模式: 内置（时间/目录/结束对话）—— 低延迟优先")
+        if self._delegate_enabled:
+            ui.info("   委派联动: 开（delegate_task → 后台贾维斯）")
         # 识别结果图例：服务端判为非有效轮次的语音走环境音转写通道（🔇 前缀）
         ui.info("   识别结果：✅ 进入对话轮 ｜ 🔇 未入对话轮（服务端判为非有效语音）")
         log_hint = self._events.log_hint()
@@ -307,28 +331,70 @@ class RealtimeTalk(RealtimeEngine):
             ui.info(f"   事件时间线日志: 开 → {log_hint}")
         ui.info("=" * 56)
 
-        # 工具装配（2026-09-28 重构）：默认只注册内置工具；tools_mode="all"
-        # 时装配注册表 + MCP 全量。MCP 必须在首个 session.update 之前加载
-        # （会话配置一次性 IDLE 完成，详见 realtime_engine docstring 经验 ①）。
+        # 工具装配：星期五永远只带内置工具（时间/目录/结束对话）+ 委派入口。
+        # 2026-11-29 先生确认：全量注册表/MCP 模式会拖慢实时响应，已移除；
+        # 复杂任务统一走 delegate_task 交给后台贾维斯。
         tools = list(BUILTIN_TOOLS)
         registry_tool_map: dict[str, Any] = {}
-        if self._tools_mode == "all":
-            registry_tools, registry_tool_map = build_all_tools(self._workdir)
-            mcp_schemas: list[dict] = []
-            try:
-                mcp_schemas = await asyncio.wait_for(
-                    mcp_load_tools(self, ui), timeout=20.0
+
+        # 能力路由：高置信度直带任务不允许绕道委派（默认开启，见能力路由文档）。
+        self.set_capability_router(CapabilityRouter())
+        # 委派工具：只有 enable 且宿主提供了 provider/registry 才注册；
+        # 默认关闭，保证 /talk 行为与当前完全一致。
+        delegate_runner = None
+        collab_window = None
+        if self._delegate_enabled and self._delegate_settings is not None:
+            if bool(getattr(self._delegate_settings, "visual_enabled", True)) and \
+                    str(getattr(self._delegate_settings, "visual_cockpit", "window")) != "off":
+                try:
+                    from agent.ui.cockpit_collab import CollabCockpitWindow
+
+                    collab_window = CollabCockpitWindow()
+                    self._collab_window = collab_window
+                    self.set_collab_sink(collab_window.feed)
+                except Exception as e:  # noqa: BLE001 - 驾驶舱失败不阻断语音
+                    ui.warn(f"协作驾驶舱不可用: {e}")
+        if self._delegate_enabled:
+            if self._delegate_provider is None or self._delegate_registry is None:
+                ui.warn("委派已开启，但宿主未提供 provider/registry，本次不启用")
+            else:
+                from agent.talk.delegate import DelegateConfig, DelegateRunner
+
+                cfg = self._delegate_config or DelegateConfig.from_settings(
+                    self._delegate_settings
                 )
-            except asyncio.TimeoutError:
-                ui.warn("MCP 工具加载超时（20s），本次会话使用内置 + Registry 工具")
-            except Exception as e:
-                ui.warn(f"MCP 工具加载异常: {e}")
-            tools = list(BUILTIN_TOOLS) + registry_tools + mcp_schemas
+                # 以适配器开关为准：即使 settings 缺失/为默认 false，也不静默降级。
+                cfg.enabled = True
+                delegate_runner = DelegateRunner(
+                    provider=self._delegate_provider,
+                    registry=self._delegate_registry,
+                    workdir=self._workdir,
+                    settings=self._delegate_settings,
+                    launch_workdir=str(
+                        getattr(self._delegate_settings, "launch_workdir", "") or ""
+                    ),
+                    config=cfg,
+                    on_inject=self.queue_system_injection,
+                    on_event=(collab_window.feed if collab_window is not None else None),
+                    context_provider=self.recent_user_turns,
+                )
+                self.set_delegate_runner(delegate_runner)
+                tools = list(tools) + [DELEGATE_TOOL]
         self.set_tools(tools, registry_tool_map)
 
         try:
-            await self.run_session(ui, extra_tasks=[self._esc_watcher(ui)])
+            run_ui = ui
+            if collab_window is not None:
+                from agent.ui.cockpit_collab import CollabVoiceTap
+
+                run_ui = CollabVoiceTap(ui, collab_window)
+            await self.run_session(run_ui, extra_tasks=[self._esc_watcher(ui)])
         finally:
+            if delegate_runner is not None:
+                delegate_runner.cancel("session_end")
+            if collab_window is not None:
+                collab_window.shutdown()
+                self._collab_window = None
             release_voice_lock()
             self._cleanup()
             ui.info("\n已退出实时语音对话")

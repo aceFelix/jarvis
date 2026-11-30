@@ -114,7 +114,14 @@ half_duplex = true                                  # 半双工：AI 说话期�
 rescue = true                                       # 响应救援：吞轮时补发 response.create（默认开）
 turn_detection = "server_vad"                       # 轮次检测：server_vad（默认）/ smart_turn
 silence_ms = 500                                    # server_vad 判停静音时长 ms（200~6000）
-tools_mode = "builtin"                              # 工具面：builtin（默认 2 工具低延迟）/ all（Registry+MCP）
+tools_mode = "builtin"                              # 已废弃：星期五固定 builtin；all 不再生效
+# 委派联动（默认关）：开启后多注册一个 delegate_task，由后台贾维斯（主 Agent 级
+# QueryLoop，全量工具 + 子 Agent）执行，完成后星期五单音色播报；权限 ASK 走语音确认。
+delegate_enabled = false
+delegate_timeout_s = 120            # 单次委派总时限（秒）
+delegate_max_l2_agents = 3          # 贾维斯可并行的子 Agent 上限（叶子）
+delegate_summary_chars = 400         # 回传语音摘要上限（完整结果落日志）
+delegate_permission_ttl_s = 60       # 语音确认 token 有效期（秒，超时拒绝）
 
 # ── 语音打断 + 词表（注意：这些键必须在 [voice] 表内，写顶层无效）──
 [voice]
@@ -146,9 +153,9 @@ silence_seconds = 1.5    # 服务端 VAD 连续静音多少秒视为说完
 ```
 
 > **人设不在配置里**：`/talk` 的角色是「星期五（Friday）」——贾维斯之外的第二位智能管家
-> （2026-11-26 起），硬编码在 `agent/talk/realtime_talk.py` 的 `_INSTRUCTIONS_BUILTIN` /
-> `_INSTRUCTIONS_ALL`，由 `default_instructions()` 按 `tools_mode` 选择，终端与桌面同口径。
-> 要改称呼/性格只能改这两份常量（身份段保持一致）；`[realtime_talk]` 没有 instructions 字段。
+> （2026-11-26 起），硬编码在 `agent/talk/realtime_talk.py` 的 `_INSTRUCTIONS_BUILTIN`；
+> `default_instructions()` 的 `tools_mode` 参数仅为兼容保留，始终返回内置版。
+> 要改称呼/性格只能改这份常量；`[realtime_talk]` 没有 instructions 字段。
 > `/voice` 的称呼另由 `[voice] wake_words` 决定（默认仍是贾维斯）。
 
 ---
@@ -251,12 +258,12 @@ silence_ms = 500                # 判停静音时长：说话节奏慢/多人环
 单字/回声轮不武装、两次救援最小间隔 2s）。遇到“它确实没答”时屏幕会提示
 `🛟 响应救援`。排查阶段可用 `rescue = false` 关闭验证。
 
-### 工具面瘦身（tools_mode）
+### 工具面（固定 builtin）
 
-实测 299 个工具 schema 的全量会话会让服务端“轮次提交后迟迟不创建响应”。默认
-`builtin` 只给语音会话 2 个内置工具（时间查询/结束对话）；需要文件/命令/MCP 等
-全量能力时设 `tools_mode = "all"`（会话启动稍慢，需自行验证稳定性）。MCP 工具
-会在首个 `session.update` 之前一次性加载完毕——中途补发会毒化会话（历史故障根因）。
+实测数百个工具 schema 的全量会话会让服务端“轮次提交后迟迟不创建响应”。
+2026-11-29 起星期五固定只带四个内置工具（时间/打开网址/目录/结束对话），
+`tools_mode = "all"` 不再生效；需要文件/命令/MCP 等能力时，开启
+`delegate_enabled` 交给后台贾维斯执行。MCP 全量加载已从实时链路移除。
 
 ### 桌面端真全双工（jarvis-desktop）
 

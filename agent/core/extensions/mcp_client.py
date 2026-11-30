@@ -291,6 +291,10 @@ class MCPClient:
     def __init__(self) -> None:
         self._connections: dict[str, McpConnection] = {}
         self._available = _is_mcp_available()
+        # 建立连接的 owner loop：委派 L1 在独立线程/事件循环里调用 MCP 工具时，
+        # 必须把协程桥回这里执行；否则 anyio 流/session 跨 loop 使用会挂到委派
+        # 超时（2026-11-29 实机：天气工具直查 200ms，委派后挂 120s）。
+        self._owner_loop: asyncio.AbstractEventLoop | None = None
         # 熔断器：{server_name: (fail_count, first_fail_time)}
         self._breaker: dict[str, tuple[int, float]] = {}
         self._BREAKER_MAX_FAILS = 3
@@ -305,6 +309,11 @@ class MCPClient:
         """连接单个 MCP server。失败返回 None（不抛异常，调用方按需处理）。"""
         if not self._available:
             return None
+        if self._owner_loop is None:
+            try:
+                self._owner_loop = asyncio.get_running_loop()
+            except RuntimeError:
+                pass
 
         command = config.get("command")
         if not command:
@@ -426,15 +435,28 @@ class MCPClient:
         return fail_count, int(remaining) + 1
 
     async def call_tool(self, server_name: str, tool_name: str, args: dict[str, Any]) -> str:
-        """调用某个 server 的某个工具。返回结果文本。
+        """调用某个 server 的某个工具；自动桥回建立连接的 owner loop。
 
-        熔断器：同一 server 连续失败 3 次后暂停 5 分钟，避免每次都卡超时。
-        成功调用后重置计数器。
-
-        Raises:
-            KeyError: server 未连接或已熔断
-            RuntimeError: 调用失败
+        委派 L1 在自己的线程/事件循环里运行，但 MCP session 由主循环建立；
+        直接在 worker loop 调用会让 anyio 流跨 loop 挂起。这里用
+        run_coroutine_threadsafe 回到 owner loop，避免等 120s 委派超时。
         """
+        owner = self._owner_loop
+        try:
+            current = asyncio.get_running_loop()
+        except RuntimeError:
+            current = None
+        if owner is not None and current is not owner:
+            if not owner.is_running():
+                raise RuntimeError("MCP owner loop 已停止，无法调用工具")
+            future = asyncio.run_coroutine_threadsafe(
+                self._call_tool_on_owner(server_name, tool_name, args), owner
+            )
+            return await asyncio.wrap_future(future)
+        return await self._call_tool_on_owner(server_name, tool_name, args)
+
+    async def _call_tool_on_owner(self, server_name: str, tool_name: str, args: dict[str, Any]) -> str:
+        """实际调用逻辑；必须在 owner loop 上执行。"""
         # 熔断器检查
         import time as _time
         now = _time.time()

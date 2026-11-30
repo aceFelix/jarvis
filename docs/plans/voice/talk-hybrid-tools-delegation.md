@@ -1,8 +1,9 @@
 # /talk 工具混合方案：少量直带 + 委派后台全量 Agent（草案）
 
-> 状态：**待审核，未实施**（2026-11-26）
+> 状态：**待审核，未实施**（2026-11-26；2026-11-28 补嵌套委派与全能力约束）
 > 作者：aceFelix　审阅：用户
 > 关联：[talk-voice-layering.md](talk-voice-layering.md)、
+> [talk-friday-jarvis-collaboration.md](talk-friday-jarvis-collaboration.md)、
 > [roadmap/voice/PLAN-future-realtime-voice-upgrade.md](../../roadmap/voice/PLAN-future-realtime-voice-upgrade.md)、
 > 方案对比调研 [research/voice-agent-collaboration-options.md](../../research/voice-agent-collaboration-options.md)
 
@@ -11,8 +12,8 @@
 `/talk` 的实时模型本身支持 Function Calling。问题不在“能不能调”，而在**把多少
 schema 塞进实时会话**：
 
-- 默认 `tools_mode="builtin"` 只注册 2 个工具（时间、退出），延迟最低；
-- `tools_mode="all"` 会把默认注册表 50 个 + MCP 工具全量注册；
+- 默认/固定 `tools_mode="builtin"` 只注册 3 个工具（时间/目录/退出），延迟最低；
+- `tools_mode="all"` 已于 2026-11-29 停用；全量注册表 + MCP 只在 L1 贾维斯侧使用；
 - 2026-10 实机探针：2 个 schema 建响应 0.67s，294 个 3.45s，450 个 4.89s；
   该延迟与响应救援（1.8s 补发）、server_vad 尾音重检叠加，会形成
   `response.done[cancelled]` 死循环（“说完话半天不回复”）；
@@ -21,7 +22,9 @@ schema 塞进实时会话**：
 
 **本方案结论**：不做全量注入。改为
 
-1. **少量直带工具**：只读、低风险、结果短、一次调用能答完（≤5 个 schema）；
+1. **少量直带工具**：只读、低风险、结果短、一次调用能答完（≤8 个 schema）；
+   当前为 `get_current_time` / `open_url` / `list_directory` / `end_conversation`；
+   直带/委派路由规则见 [talk-capability-routing.md](talk-capability-routing.md)；
 2. **一个委派入口** `delegate_task`：把多步/重工具任务交给后台全职 Agent
    （QueryLoop + 全量 ToolRegistry + MCP + 正常权限策略），结果再回到语音播报。
 
@@ -59,10 +62,11 @@ RealtimeEngine（/talk 会话，DashScope WS）
   └─ delegate_task（1 schema）
        │  立即回执：「收到，我交给后台去办」
        ▼
-  DelegateRunner（后台，单飞）
-       ├─ QueryLoop + ToolRegistry（默认 50 + MCP）
+  DelegateRunner（后台，单飞；L1 贾维斯主 Agent）
+       ├─ QueryLoop + 全量 ToolRegistry（默认 + MCP + 宿主工具 + Agent 协作工具）
+       ├─ Agent 工具 → L2 子 Agent（explorer/researcher/coder/general，可并行，叶子）
        ├─ ToolContext：workdir / 正常 permission_mode / ui 捕获
-       ├─ abort_event（用户打断/退出可取消）
+       ├─ abort_event（用户打断/退出可取消，级联取消 L2）
        └─ 超时 120s
             │ 完成后
             ▼
@@ -127,13 +131,33 @@ RealtimeEngine（/talk 会话，DashScope WS）
 
 ## 6. 后台执行器（DelegateRunner）
 
+### 6.0 全能力约束（不阉割贾维斯）
+
+L1 的“贾维斯”必须是**主 Agent 级 QueryLoop**，不能直接拿现成的子 Agent 容器：
+
+- **不能用 `SubagentRunner`**：它只继承 `build_default_registry()` 内置工具（不含 MCP/GUI），
+  且 `_build_sub_registry` 会剔除 `Subagent` 工具，等于把贾维斯削成叶子；
+- **不能用 `TeammateRunner`**：它的注册表会剔除 `Agent/TeamCreate/TeamDelete`，
+  贾维斯同样无法再派子 Agent；
+- **正确做法**：`DelegateRunner` 自己创建 QueryLoop，注册表与文本模式贾维斯**同源**：
+  默认注册表 + 启动时加载的 MCP + 宿主注册工具 + `Agent/Team/Task` 协作工具；
+  deferred 工具照常走 `ToolSearch`；
+- **人设与上下文同源**：L1 用贾维斯的 system prompt（含画像/记忆注入），不是星期五人设；
+  workdir、权限规则、记忆读取与文本模式一致；
+- **L2 是叶子**：L1 通过 `Agent` 工具派生多个子 Agent（可并行），L2 默认只继承内置工具，
+  且当前代码禁止 L2 再派生（防无限递归）；需要 MCP/GUI 的步骤由 L1 自己做；
+- **验收等价性**：启动后对比 L1 registry 与主 REPL registry 的工具名集合，
+  允许的差异仅限语音/UI 专属工具；必须断言 `Agent`、MCP 工具、宿主工具都存在。
+
 ### 6.1 组成
 
 | 组件 | 职责 |
 |---|---|
 | 任务队列 | 单飞；记录 `task_id`、开始时间、状态 |
 | QueryLoop | 复用 `agent/core/query_loop.py`；provider 取当前 LLM 配置 |
-| ToolRegistry | `build_default_registry()` + 启动时加载的 MCP 工具 |
+| ToolRegistry | 与主 REPL 同源的全量注册表：默认 + MCP + 宿主 + `Agent/Team/Task`；**不是** `build_default_registry()` 的子集 |
+| 子 Agent | L1 通过 `Agent` 工具派生 L2（explorer/researcher/coder/general），可并行；L2 为叶子；默认上限 3~5 个，结果由 L1 汇总 |
+| 深度 | 固定 L0 星期五 → L1 贾维斯 → L2 子 Agent；禁止 L3，复用现有递归保护 |
 | ToolContext | `workdir` 取会话 workdir；权限用正常策略，**不是 yolo** |
 | UI 适配器 | 捕获中间输出，不直接写终端；只保留最终回答 |
 | 超时/取消 | `asyncio.wait_for` + `abort_event`；默认 120s |
@@ -158,6 +182,8 @@ RealtimeEngine（/talk 会话，DashScope WS）
   在**独立后台线程**中运行（该线程自己 `asyncio.run` 持有独立事件循环），
   不阻塞音频收发；
 - 结果经 `queue.Queue` 交回引擎协程，由发送协程按门控注入；
+- **取消传播**：用户说“退下/结束”、ESC 或会话结束时，L1 的 `abort_event` 置位后必须
+  级联到所有 L2 子 Agent（复用 `SubagentRunner` 的 abort 传播）；部分结果丢弃，不后台静默跑；
 - 同一任务内工具调用沿用 QueryLoop 的并行/串行策略，不在本方案改动。
 
 ## 7. 结果注入与播报状态机
@@ -249,6 +275,7 @@ Friday：改好了，关流现在先 join 再 close，测试全过。
 | 引擎 | 结果队列在 response 进行中不发送；用户说话时不发送；30s 过期丢弃；取消后不播报 |
 | 协议（人工） | P0：手工注入 system item + response.create，确认不毒化、不重复响应、不打断用户 |
 | 端到端（终端） | 报时直答；委派查文件并播报；委派改文件被 ask 拒绝并如实说明 |
+| 嵌套委派 | L1 能并行派生 2 个 L2 并汇总；L2 调 `Agent` 被拒；取消 L1 后 L2 全部停止；L1 registry 与主 REPL 的工具集等价 |
 | 桌面 | 同口径跑一遍，确认 `talk_status` 与气泡正常 |
 | 回归 | 关闭 `delegate_enabled` 时行为与当前 builtin 完全一致（全量 pytest） |
 
@@ -274,6 +301,9 @@ Friday：改好了，关流现在先 join 再 close，测试全过。
 | R5 | MCP 工具未复用启动时注册表，导致“全量”名不副实 | Runner 复用同一 registry 实例 |
 | R6 | `response.create` 与 server_vad 自动响应竞态 | P0 专项验证；必要时在注入前等一个 `response.done` |
 | R7 | 长任务期间用户退出语音 | 取消任务并记录，不后台静默跑 |
+| R8 | L2 子 Agent 数量/嵌套失控，成本与延迟爆炸 | 固定 L2 为叶子；默认上限 3~5 个；总时限与 token 预算；超限先汇总已有结果 |
+| R9 | L2 默认只继承内置工具，需要 MCP 的步骤办不了 | 由 L1 自己执行 MCP/GUI 步骤；首版不向 L2 开放自定义 registry |
+| R10 | 子 Agent 默认 YOLO，嵌套后权限失控 | L1/L2 都显式传正常权限模式；ask 级统一拒绝并回报，绝不继承 yolo |
 
 ## 13. 待审核问题（请拍板）
 
@@ -286,3 +316,5 @@ Friday：改好了，关流现在先 join 再 close，测试全过。
 - **Q5 会话清理**：注入的 system 结果留在上下文，还是下一轮删除？
 - **Q6 任务范围**：默认模式下写操作（FileWrite/Bash）会因 `ask` 被拒；
   首版就接受这个限制，还是为委派提供“语音二次确认/写操作白名单”？
+- **Q7 嵌套预算**：L2 默认上限 3~5 个、总时限 120s 是否合适？
+  还是首版先把 L2 上限压到 2 个、只读类型（explorer/researcher）？

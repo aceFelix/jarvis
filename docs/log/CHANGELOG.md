@@ -19,6 +19,44 @@
 
 ## [Unreleased]
 
+### 新增（/talk 委派联动 P1：星期五 → 贾维斯 → 子 Agent，2026-11-29）
+
+- `[realtime_talk] delegate_enabled` 默认 **false**：开启后只多注册一个 `delegate_task`，
+  由后台贾维斯（L1 主 Agent 级 QueryLoop，全量注册表 + `Agent` 工具）执行；
+  关闭时工具面仍是两个内置工具，行为与当前完全一致。
+- 结果注入用 user 消息承载“摘要 + 播报指令”后触发 `response.create`；
+  P0 实测只发 system item 会被服务端拒绝（`no user message`）。
+- L2 子 Agent 通过现有 `Agent` 工具并行派生，叶子、默认上限 3 个；结果由 L1 汇总，
+  星期五单音色播报摘要（完整结果写任务日志）。
+- 新增协作驾驶舱（可选）：委派开启且可视化开启时，首次委派弹出独立荧光橙 HUD，
+  展示协作链、时间线、工具、权限、结果、指标、语音状态与原始事件流；窗口只读。
+  默认贴屏幕左侧；旧版右半屏位置自动迁回左侧。
+  代码：`agent/ui/cockpit_collab.py`、`hud_theme.THEME_COLLAB`。
+- 修复外放回声被 ASR 当用户输入：AI 说完 6s 内的短句/高重合转写按回声拦截，
+  不进入用户轮次、不喂权限桥、不触发模型回答；真实短指令白名单保留。
+- 新增内置 `open_url`（系统默认浏览器）：打开网站直接由星期五完成，不再委派；
+  避免 `firefox.exe` 不在 PATH 时 `start` 仍返回 0 的假成功。
+- 委派打开网站/应用后不再用 Get-Process/sleep 轮询窗口标题：启动命令成功即汇总，
+  避免浏览器已打开但结果晚 20 秒级。
+- 修复委派 L1 调用 MCP 工具挂起：MCP session 绑定主事件循环，后台线程直接调用会等到
+  `realtime_delegate_timeout_s`（120s）；`MCPClient.call_tool` 现桥回 owner loop。
+- 移除 `/talk` 的 `tools_mode="all"` 与 MCP 全量装配：星期五固定 builtin（时间/目录/结束），
+  复杂任务统一走 `delegate_task`；`realtime_tools_mode` 仅保留旧配置兼容，运行时不再生效。
+- 工作目录优先级调整（2026-11-29）：`--workdir` > 安全启动目录 > 配置 `workdir`（兜底）
+  > `~/.jarvis/workspace`；从 D 盘项目启动就用 D 盘，系统目录才回退默认工作区。
+  文本模式环境段与 `/talk` 均注入只读启动目录，工具仍以 `workdir` 为会话根。
+- `/talk` 人设注入工作区与“用户本次启动目录”：启动目录只用于回答“当前目录”，
+  工具仍以 `workdir` 为唯一工作区；L1 贾维斯的系统提示同步带上两者。
+- 修复 `/talk` 委派自我轮询：`delegate_task` 不再把 `task_id` 返回给实时模型，
+  并拒绝“获取任务ID/执行结果”类伪任务；`busy` 明确要求等待自动播报。
+- 新增内置 `list_directory`（只读，限制在工作区/启动目录内）：查当前目录直接由
+  星期五完成，不再委派；“当前目录有什么”不再触发后台搜索。
+- 权限 ASK 走语音二次确认桥：`permission_request` → 星期五问用户 → 一次性 token（TTL 60s）
+  → 继续/拒绝；高风险仍按 deny 规则拒绝。
+- S2 共享事件流：`task/progress/permission/artifact/cancel` append-only；退下/ESC 级联取消。
+- 新增 `agent/talk/collab_store.py`、`agent/talk/delegate.py` 与 5 组测试；纯开关关闭时
+  全量回归不改变现有行为。
+
 ## [2.6.3] — 2026-11-27
 
 ### 修复（npm 安装器被 PATH 中的坏 Python shim 带偏，2026-11-27）

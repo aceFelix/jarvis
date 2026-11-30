@@ -41,6 +41,30 @@ class TestEndIntentGate:
             rt._last_user_text = text
             assert rt._allow_end_conversation() is True, text
 
+    def test_engine_denies_ambiguous_short_utterance(self):
+        """2026-11-30：短句/误转写不能当成退下（实机“好的，先。”“Among.”）。"""
+        rt = rt_mod.RealtimeTalk("sk-test")
+        for text in ("好的，先。", "Among.", "人上。", "嗯。", "行。"):
+            rt._last_user_text = text
+            assert rt._allow_end_conversation() is False, text
+
+    def test_echo_transcript_guard(self):
+        """外放回声被 ASR 转成用户语音时，必须在该入口拦下。"""
+        import time as _t
+
+        rt = rt_mod.RealtimeTalk("sk-test")
+        rt._last_ai_transcript = "好的先生，已交给后台处理，稍后会有结果。"
+        rt._ai_speaking = True
+        for text in ("好的，先。", "Among.", "人上。"):
+            assert rt._is_echo_transcript(text) is True, text
+        # 真实短指令不能被吞。
+        for text in ("停一下", "打开B站", "帮我查天气"):
+            assert rt._is_echo_transcript(text) is False, text
+        # 回声窗口结束后，短句恢复正常。
+        rt._ai_speaking = False
+        rt._last_response_done_ts = _t.monotonic() - 10
+        assert rt._is_echo_transcript("人上。") is False
+
     def test_engine_denies_question_not_leave(self):
         """回答完一个问题不等于结束：模型在报时后自发调工具应被拦下。"""
         rt = rt_mod.RealtimeTalk("sk-test")

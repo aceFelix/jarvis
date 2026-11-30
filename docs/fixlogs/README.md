@@ -10,18 +10,18 @@
 
 | # | 分类 | 篇数 | 目录 |
 |---|---|---:|---|
-| 1 | 语音系统 | 26 | [voice/](voice/README.md) |
+| 1 | 语音系统 | 29 | [voice/](voice/README.md) |
 | 2 | 模型与 Provider | 13 | [llm/](llm/README.md) |
 | 3 | Agent 运行时与工具调用 | 15 | [agent-runtime/](agent-runtime/README.md) |
 | 4 | 权限 · 撤销 · 任务脊柱 · 多 Agent | 10 | [w1-w3/](w1-w3/README.md) |
 | 5 | W2 感知与打扰预算 | 5 | [percept/](percept/README.md) |
-| 6 | 配置与自配置层 | 4 | [config/](config/README.md) |
+| 6 | 配置与自配置层 | 5 | [config/](config/README.md) |
 | 7 | 会话 · 记忆 · 上下文 | 10 | [session-memory/](session-memory/README.md) |
 | 8 | 桌面壳与 serve 桥接 | 12 | [desktop-serve/](desktop-serve/README.md) |
 | 9 | 终端 · 驾驶舱 · 爬虫窗 | 16 | [ui/](ui/README.md) |
 | 10 | 扩展生态 | 5 | [ecosystem/](ecosystem/README.md) |
 | 11 | CI · 测试 · 发布与文档门禁 | 11 | [ci-release/](ci-release/README.md) |
-| | **合计** | **127** | |
+| | **合计** | **131** | |
 
 ---
 

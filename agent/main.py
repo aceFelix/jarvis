@@ -779,7 +779,12 @@ def main(argv: list[str] | None = None) -> int:
         from agent.doctor import run_doctor
         return run_doctor()
 
-    settings = load_settings(workdir=args.workdir)
+    _launch_cwd = os.getcwd()
+    settings = load_settings(
+        workdir=args.workdir,
+        launch_dir=_launch_cwd,
+        follow_launch_cwd=True,
+    )
 
     # CLI 参数覆盖配置（最高优先级）
     overrides: dict[str, object] = {}
@@ -864,7 +869,11 @@ def main(argv: list[str] | None = None) -> int:
                 asyncio.run(onboarding.run_quick_setup(_ui, settings))
             except KeyboardInterrupt:
                 pass
-            settings = load_settings(workdir=args.workdir or settings.workdir)
+            settings = load_settings(
+                workdir=args.workdir,
+                launch_dir=_launch_cwd,
+                follow_launch_cwd=True,
+            )
             settings = settings.with_overrides(**overrides)
 
     # 查看当前生效配置

@@ -44,7 +44,7 @@ LLM 可以是任何一家）。选 DeepSeek / OpenAI 的用户不配它就只能
 （`未提供 API Key，未发起在线查询` / 具体异常），你一看就知道该补 key 还是查网络；
 任何时候都可以手动输入型号。
 
-工作目录不单独问：默认当前目录，要换就 `jarvis --workdir <路径>`。
+工作目录不单独问：优先级为 `--workdir` > 安全启动目录 > 配置 `workdir`（兜底）> `~/.jarvis/workspace`。
 
 厂商 → 默认接入地址只维护**一张表**（`agent/config/vendors.py`，代码内）：
 `/init` 的首启表、`/models` 添加模型时 base_url 留空的推断都从它取。

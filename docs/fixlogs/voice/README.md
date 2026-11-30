@@ -1,6 +1,6 @@
 # 语音系统
 
-> [修复与复盘日志索引](../README.md) 的第 1 类，共 26 篇。
+> [修复与复盘日志索引](../README.md) 的第 1 类，共 29 篇。
 > 新增一篇时在本表补一行；文件名与路径保持 `<主题>-<简短描述>-fix.md`。
 
 | 文件 | 主题 |
@@ -31,3 +31,6 @@
 | [stt-session-updated-never-arrives-fix.md](stt-session-updated-never-arrives-fix.md) | 死等 `session.updated`，每轮录音前失败 |
 | [tts-stream-lifecycle-fix.md](tts-stream-lifecycle-fix.md) | 流式 TTS：语音会断、尾音被截、新旧混播 |
 | [standby-display-and-mcp-health-fix.md](standby-display-and-mcp-health-fix.md) | `<standby/>` 泄漏上屏 + MCP 就绪后健康不刷新 |
+| [mcp-cross-loop-delegate-fix.md](mcp-cross-loop-delegate-fix.md) | 委派 L1 调 MCP 挂 120s：跨事件循环桥回 owner loop |
+| [delegate-open-app-verification-fix.md](delegate-open-app-verification-fix.md) | 打开网站后多跑 3 次自查，结果晚 22s |
+| [echo-transcript-self-talk-fix.md](echo-transcript-self-talk-fix.md) | 外放回声被 ASR 当用户语音，星期五自问自答 |

@@ -80,6 +80,11 @@ class EngineTalkMixin:
             turn_detection=getattr(s, "realtime_turn_detection", "server_vad"),
             silence_duration_ms=int(getattr(s, "realtime_silence_ms", 500)),
             tools_mode=getattr(s, "realtime_tools_mode", "builtin"),
+            # 委派联动（默认关）：桌面路径复用主会话 provider/registry；未就绪时自动降级。
+            delegate_enabled=bool(getattr(s, "realtime_delegate_enabled", False)),
+            delegate_provider=getattr(self, "_provider", None),
+            delegate_registry=getattr(self, "_registry", None),
+            delegate_settings=s,
         )
         self._talk_instance = rt
 
@@ -115,9 +120,9 @@ class EngineTalkMixin:
         from agent.serve import protocol
         from agent.talk.realtime_bridge_audio import BridgeMic, BridgeSpk
         from agent.talk.realtime_engine import RealtimeEngine
-        from agent.talk.realtime_mcp import load_mcp_tools_async as mcp_load_tools
         from agent.talk.realtime_talk import default_instructions
-        from agent.talk.realtime_tools import BUILTIN_TOOLS, build_all_tools
+        from agent.talk.capabilities import CapabilityRouter
+        from agent.talk.realtime_tools import BUILTIN_TOOLS, DELEGATE_TOOL
 
         s = self._settings
         from agent.config import voice_key as vk
@@ -157,7 +162,9 @@ class EngineTalkMixin:
             # 此路径直接构造父类 RealtimeEngine，无子类的默认话术回退，不传会得到空
             # instructions → DashScope 实时模型回落自带默认人设（自称"小云"）。
             instructions=default_instructions(
-                getattr(s, "realtime_tools_mode", "builtin")
+                getattr(s, "realtime_tools_mode", "builtin"),
+                workdir=getattr(s, "workdir", "") or os.getcwd(),
+                launch_workdir=str(getattr(s, "launch_workdir", "") or ""),
             ),
             ws_url=getattr(s, "realtime_ws_url", "") or meta.ws_url,
             turn_detection=getattr(s, "realtime_turn_detection", "server_vad"),
@@ -172,21 +179,37 @@ class EngineTalkMixin:
             rescue=bool(getattr(s, "realtime_rescue", True)),
         )
         engine.attach_audio(mic, spk)
+        # 桌面全双工同样启用能力路由：直带任务不绕道委派。
+        engine.set_capability_router(CapabilityRouter())
+        # list_directory 的默认目录：桌面全双工也让星期五知道“从哪启动”。
+        engine._launch_workdir = str(getattr(s, "launch_workdir", "") or "")
         self._talk_mic = mic  # feed_talk_audio 的投递点
 
-        # 工具装配（对齐 /talk 终端适配器的 tools_mode 口径）
+        # 工具装配：星期五永远只带内置工具 + 委派入口；全量模式已移除。
         tools = list(BUILTIN_TOOLS)
         registry_tool_map: dict = {}
-        if getattr(s, "realtime_tools_mode", "builtin") == "all":
-            registry_tools, registry_tool_map = build_all_tools(engine._workdir)
-            mcp_schemas: list = []
-            try:
-                mcp_schemas = await asyncio.wait_for(
-                    mcp_load_tools(engine, self._realtime_ui), timeout=20.0
+
+        # 委派联动：全双工桌面路径同样复用主会话 provider/registry；关闭时零影响。
+        delegate_runner = None
+        if bool(getattr(s, "realtime_delegate_enabled", False)):
+            provider = getattr(self, "_provider", None)
+            registry = getattr(self, "_registry", None)
+            if provider is None or registry is None:
+                self._emitter.emit("warn", "委派已开启，但桌面会话 provider/registry 未就绪，本次不启用")
+            else:
+                from agent.talk.delegate import DelegateConfig, DelegateRunner
+
+                delegate_runner = DelegateRunner(
+                    provider=provider,
+                    registry=registry,
+                    workdir=engine._workdir,
+                    settings=s,
+                    config=DelegateConfig.from_settings(s),
+                    on_inject=engine.queue_system_injection,
+                    context_provider=engine.recent_user_turns,
                 )
-            except Exception as e:
-                self._emitter.emit("warn", f"MCP 工具加载异常: {e}")
-            tools = list(BUILTIN_TOOLS) + registry_tools + mcp_schemas
+                engine.set_delegate_runner(delegate_runner)
+                tools = list(tools) + [DELEGATE_TOOL]
         engine.set_tools(tools, registry_tool_map)
         self._talk_instance = engine
 
@@ -196,6 +219,8 @@ class EngineTalkMixin:
             except Exception as e:
                 self._emitter.emit("error", f"实时对话异常: {type(e).__name__}: {e}")
             finally:
+                if delegate_runner is not None:
+                    delegate_runner.cancel("session_end")
                 mic.close()
                 spk.close()
                 self._talk_mic = None
