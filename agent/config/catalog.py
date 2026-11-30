@@ -97,7 +97,8 @@ SECTION_DOCS: dict[str, str] = {
 # 这些字段是"整体行为"而非"某个功能的参数"，TOML 里直接写在文件顶端（模型域
 # 则在 models.toml）。段名一律记 `"（顶层）"`，让检索与渲染能如实指路。
 TOP_LEVEL_DOCS: dict[str, str] = {
-    "workdir": "默认工作目录：文件操作、开发、项目管理都在它下面进行",
+    "workdir": "默认/兜底工作目录：安全启动目录优先，系统目录/盘根时回退到这里；--workdir 强制覆盖",
+    "launch_workdir": "本次启动 jarvis 时所在目录的只读快照；仅用于回答“当前目录”，工具仍以 workdir 为准",
     "permission_mode": "权限模式：default / plan / accept_edits / yolo，决定哪些操作要问你",
     "max_iterations": "单轮对话最多跑多少步工具（防止原地打转烧 token）",
     "permissions_file": "额外的权限规则文件路径（YAML）",
@@ -196,7 +197,12 @@ FIELD_DOCS: dict[str, str] = {
     "realtime_rescue": "响应救援：服务端迟迟不答时客户端补发一次请求，防「永远不回复」",
     "realtime_silence_ms": "服务端判停静音时长（毫秒）；越短响应越快、但短停顿会误触发，对话建议 400~800",
     "realtime_turn_detection": "断句方式：server_vad 按静音判停（免提稳）；smart_turn 按语义判停（耳机用）",
-    "realtime_tools_mode": "语音会话工具模式：builtin 只带两个工具求低延迟——改成 all 会让实时语音完全没响应",
+    "realtime_tools_mode": "已废弃：星期五固定 builtin（时间/打开网址/目录/结束）；all 不再生效，复杂任务走 delegate_task",
+    "realtime_delegate_enabled": "委派联动开关：开启后 /talk 可把复杂任务交给后台贾维斯（默认关，关闭时行为不变）",
+    "realtime_delegate_timeout_s": "单次委派总时限（秒），超时停止并如实播报",
+    "realtime_delegate_max_l2_agents": "贾维斯可并行的子 Agent 上限（叶子节点）",
+    "realtime_delegate_summary_chars": "回传语音摘要上限（字符），完整结果写任务日志",
+    "realtime_delegate_permission_ttl_s": "语音二次确认 token 有效期（秒），超时默认拒绝",
     # [tools] / [tts] / [stt] / [ui] / [voice]
     "tools_deferred_loading": "工具延迟加载：可选工具只发名字，模型需要时用 ToolSearch 取回来（省大量 token）",
     "tools_chat_detection": "纯聊天检测：短消息且无动作意图时一个工具都不发",

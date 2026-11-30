@@ -72,6 +72,18 @@ def unsafe_reason(path: Path | str) -> str:
     return ""
 
 
+def prefer_launch_workdir(current: str, launch_dir: str) -> str:
+    """启动目录优先（2026-11-29）：安全 launch cwd 覆盖配置 workdir。
+
+    配置 workdir 从“显式硬覆盖”降级为兜底；--workdir 仍由 main 的
+    with_overrides 保持在最前。启动目录不安全时原样返回 current。
+    """
+    launch = Path(launch_dir).expanduser().resolve()
+    if unsafe_reason(launch):
+        return current
+    return str(launch)
+
+
 def resolve_workdir(requested: str | None = None) -> Path:
     """解析本次运行的 workdir；需要回退时记下一条提示语。
 

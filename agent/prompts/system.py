@@ -37,17 +37,24 @@ from agent.prompts.text_blocks import (
 )
 
 
-def _env_section(workdir: str) -> str:
+def _env_section(workdir: str, launch_workdir: str = "") -> str:
     """环境信息小节。
 
     时间戳精度降到日期级别，避免每秒变化破坏跨会话的 system prompt 前缀缓存。
+    2026-11-29：同时告诉模型“启动目录”与“工作目录”的区别——启动目录只读，
+    文件操作仍以 workdir 为准。
     """
-    return (
-        f"# 环境\n\n"
-        f"- 操作系统: {platform.system()} {platform.release()} ({platform.machine()})\n"
-        f"- 工作目录: {Path(workdir).resolve()}\n"
-        f"- 当前日期: {datetime.now().strftime('%Y-%m-%d')}\n"
-    )
+    lines = [
+        "# 环境",
+        "",
+        f"- 操作系统: {platform.system()} {platform.release()} ({platform.machine()})",
+        f"- 工作目录: {Path(workdir).resolve()}",
+    ]
+    launch = str(launch_workdir or "").strip()
+    if launch and Path(launch).resolve() != Path(workdir).resolve():
+        lines.append(f"- 用户本次启动目录: {Path(launch).resolve()}（只读位置；文件操作仍以工作目录为准）")
+    lines.append(f"- 当前日期: {datetime.now().strftime('%Y-%m-%d')}")
+    return "\n".join(lines) + "\n"
 
 
 def _platform_section() -> str:
@@ -300,7 +307,7 @@ def build_system_prompt(
                 f"{session_mem}"
             ) if session_mem else "",
             skills_section(workdir),
-            _env_section(workdir),
+            _env_section(workdir, str(getattr(settings, "launch_workdir", "") or "")),
             _platform_section(),
             _schedule_section(registry),
             _goal_spine_section(registry),

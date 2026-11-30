@@ -11,7 +11,6 @@ from __future__ import annotations
 import pytest
 
 from agent.talk import realtime_events as ev
-from agent.talk import realtime_talk as rt_mod
 from tests.talk._fakes import FakeDiag
 
 
@@ -24,6 +23,5 @@ def fake_diag(monkeypatch) -> FakeDiag:
 
 
 @pytest.fixture()
-def _stub_tools(monkeypatch):
-    """构造 RealtimeTalk 时不必真建 ToolRegistry（只验证契约与参数）。"""
-    monkeypatch.setattr(rt_mod, "build_all_tools", lambda workdir: ([], {}))
+def _stub_tools():
+    """兼容旧用例：全量工具装配已移除，无需再替换 build_all_tools。"""

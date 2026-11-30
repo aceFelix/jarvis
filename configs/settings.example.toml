@@ -11,10 +11,10 @@
 # 未拆分前写在 settings.toml 里的模型键仍会被加载（向后兼容）。
 
 # ---- 运行时 ----
-# workdir: 显式指定工作目录（绝对路径，或 ~ 开头）。留空/注释时：
-#   - 从普通项目目录启动（cd 到项目）→ 用当前目录；
-#   - 从系统目录/盘根/用户主目录根启动 → 自动用 ~/.jarvis/workspace。
-# 优先级：--workdir > 本键 > 当前目录 > 默认工作区（2026-11-20）。
+# workdir: 默认/兜底工作目录（绝对路径，或 ~ 开头）。
+#   优先级（2026-11-29）：--workdir > 安全启动目录 > 本键 > ~/.jarvis/workspace。
+#   - 从普通项目目录启动 → 用启动目录；从系统目录/盘根/主目录根启动 → 用本键兜底；
+#   - 想强制固定目录 → 用 --workdir，或把这个键当作兜底而不是固定值。
 # workdir = "E:\\my-project"
 # permission_mode: default / plan / accept_edits / yolo
 permission_mode = "default"
@@ -120,10 +120,18 @@ rescue = true
 turn_detection = "server_vad"
 # silence_ms: server_vad 判停静音时长（毫秒，200~6000，默认 500；对话场景推荐 400~800）。
 silence_ms = 500
-# tools_mode: 语音会话工具模式（默认 "builtin"）——只注册 get_current_time /
-# end_conversation，低延迟优先。"all" 装配 ToolRegistry + MCP 全量（约 300 个 schema，
-# 会话启动慢，且实测大工具表可能拖慢服务端响应触发）。
+# tools_mode: 已废弃（2026-11-29）。星期五固定只带 get_current_time /
+# open_url / list_directory / end_conversation；全量注册表/MCP 会拖慢实时响应，
+# 复杂任务走 delegate_enabled 委派给后台贾维斯。保留本键仅为兼容旧配置。
 tools_mode = "builtin"
+# delegate_enabled: 委派联动（默认 false）——开启后 /talk 多注册一个 delegate_task，
+# 由后台贾维斯（主 Agent 级 QueryLoop，全量工具 + 子 Agent）执行，完成后星期五播报。
+# 关闭时工具面仍是 get_current_time / end_conversation，行为与当前完全一致。
+delegate_enabled = false
+delegate_timeout_s = 120            # 单次委派总时限（秒）
+delegate_max_l2_agents = 3          # 贾维斯可并行的子 Agent 上限（叶子）
+delegate_summary_chars = 400         # 回传语音摘要上限（完整结果落日志）
+delegate_permission_ttl_s = 60       # 语音确认 token 有效期（秒）
 
 [ui]
 # 启动动画：JARVIS 蓝色方舟反应炉粒子动效（致敬 钢铁侠）。

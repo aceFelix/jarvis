@@ -12,8 +12,8 @@
 `/talk` 的实时模型本身支持 Function Calling。问题不在“能不能调”，而在**把多少
 schema 塞进实时会话**：
 
-- 默认 `tools_mode="builtin"` 只注册 2 个工具（时间、退出），延迟最低；
-- `tools_mode="all"` 会把默认注册表 50 个 + MCP 工具全量注册；
+- 默认/固定 `tools_mode="builtin"` 只注册 3 个工具（时间/目录/退出），延迟最低；
+- `tools_mode="all"` 已于 2026-11-29 停用；全量注册表 + MCP 只在 L1 贾维斯侧使用；
 - 2026-10 实机探针：2 个 schema 建响应 0.67s，294 个 3.45s，450 个 4.89s；
   该延迟与响应救援（1.8s 补发）、server_vad 尾音重检叠加，会形成
   `response.done[cancelled]` 死循环（“说完话半天不回复”）；
@@ -22,7 +22,9 @@ schema 塞进实时会话**：
 
 **本方案结论**：不做全量注入。改为
 
-1. **少量直带工具**：只读、低风险、结果短、一次调用能答完（≤5 个 schema）；
+1. **少量直带工具**：只读、低风险、结果短、一次调用能答完（≤8 个 schema）；
+   当前为 `get_current_time` / `open_url` / `list_directory` / `end_conversation`；
+   直带/委派路由规则见 [talk-capability-routing.md](talk-capability-routing.md)；
 2. **一个委派入口** `delegate_task`：把多步/重工具任务交给后台全职 Agent
    （QueryLoop + 全量 ToolRegistry + MCP + 正常权限策略），结果再回到语音播报。
 

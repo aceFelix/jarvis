@@ -258,9 +258,13 @@ async def _realtime_talk(ui, settings, cmd_ctx=None) -> None:
             meta, getattr(settings, "realtime_turn_detection", "server_vad")
         ),
         "silence_duration_ms": int(getattr(settings, "realtime_silence_ms", 500)),
-        # 工具模式（默认 builtin 仅内置两工具，低延迟优先；all 为注册表+MCP
-        # 全量，实测 294 schema 会导致服务端不建响应，勿轻易切）
+        # 工具模式已废弃：星期五固定 builtin（时间/目录/结束），全量任务走委派。
         "tools_mode": getattr(settings, "realtime_tools_mode", "builtin"),
+        # 委派联动（默认关）：只有开关打开且宿主有 provider/registry 才注册 delegate_task。
+        "delegate_enabled": bool(getattr(settings, "realtime_delegate_enabled", False)),
+        "delegate_provider": getattr(cmd_ctx, "provider", None) if cmd_ctx else None,
+        "delegate_registry": getattr(cmd_ctx, "registry", None) if cmd_ctx else None,
+        "delegate_settings": settings,
     }
 
     # ---- 转写落库（2026-11-09）----

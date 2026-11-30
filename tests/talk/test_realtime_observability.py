@@ -418,7 +418,7 @@ class TestRealtimeTools:
     def test_builtin_tool_names(self) -> None:
         """内置工具集合（session.update 注册给模型）。"""
         names = [t["function"]["name"] for t in tools_mod.BUILTIN_TOOLS]
-        assert names == ["get_current_time", "end_conversation"]
+        assert names == ["get_current_time", "open_url", "list_directory", "end_conversation"]
 
     def test_get_current_time_returns_json(self) -> None:
         """时间工具返回可解析的 JSON，字段齐全。"""

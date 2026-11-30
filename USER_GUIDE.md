@@ -681,7 +681,7 @@ max_tokens = 20480
 enable_thinking = true
 
 # 运行时
-workdir = "./workspace"           # 工作目录
+workdir = "./workspace"           # 默认/兜底工作目录（安全启动目录优先；--workdir 强制覆盖）
 permission_mode = "default"       # 权限模式
 max_iterations = 50               # 单轮最大工具调用
 

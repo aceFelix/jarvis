@@ -33,6 +33,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import queue
 import time as _t
 from typing import Any
 
@@ -215,6 +216,16 @@ class RealtimeEngine(RealtimeRecvMixin, RealtimeRescueMixin):
         self._tool_alias_map: dict[str, str] = {}
         self._registry_tool_map: dict[str, Any] = {}
         self._mcp_client: Any = None
+        # 委派执行器（delegate_enabled=true 时由适配器注入）；不注入时完全不影响现有行为。
+        self._delegate_runner: Any = None
+        # 能力路由：高置信度直带任务不允许绕道委派。
+        self._capability_router: Any = None
+        # 结果注入队列：后台线程 append，本引擎在 idle 窗口发送。
+        self._injection_queue: queue.Queue[tuple[str, str | None]] = queue.Queue()
+        self._injection_active = False
+        self._injection_sent_at = 0.0
+        # 协作驾驶舱事件出口；None 时零开销。
+        self._collab_sink: Any = None
         # 本地 VAD 打断冷却：避免连续高电平帧重复关流/补发 response.cancel
         self._last_local_barge_ts: float = 0.0
         # 本地 VAD 防误触发：① 首次出声后 500ms 内不判（AEC 收敛窗口）；
@@ -223,6 +234,8 @@ class RealtimeEngine(RealtimeRecvMixin, RealtimeRescueMixin):
         self._local_barge_hits: int = 0
         # 最近一轮用户转写：end_conversation 的意图门（防模型把“停一下”当退下）
         self._last_user_text: str = ""
+        # 最近几轮真实用户请求：委派时作为上下文快照带给 L1。
+        self._recent_user_turns: list[str] = []
         # 打断后的音频闸门：置 True 后丢弃所有音频帧，直到下一轮 response.created。
         # 2026-11-25 实机：服务端 TTS 会提前发送后续帧，打断后这些帧的代数已经
         # 变成新值，照样会被写进扬声器——表现为“叫他停，他还是把整段说完”。
@@ -237,6 +250,11 @@ class RealtimeEngine(RealtimeRecvMixin, RealtimeRescueMixin):
 
     def stop(self) -> None:
         """请求结束会话（适配器的 ESC/退出按钮调用）。"""
+        if self._delegate_runner is not None:
+            try:
+                self._delegate_runner.cancel("stop")
+            except Exception:
+                pass
         self._running = False
 
     # ------------------------------------------------------------------
@@ -354,6 +372,100 @@ class RealtimeEngine(RealtimeRecvMixin, RealtimeRescueMixin):
         self._tool_alias_map = dict(alias_map or {})
         self._tool_alias_map.update(extra)
 
+    def set_delegate_runner(self, runner: Any) -> None:
+        """注入 L1 委派执行器（可线程安全地调用）。"""
+        self._delegate_runner = runner
+
+    def set_collab_sink(self, sink: Any) -> None:
+        """注入协作驾驶舱出口（accept dict/SessionEvent 的对象）。"""
+        self._collab_sink = sink
+
+    def set_capability_router(self, router: Any) -> None:
+        """注入能力路由；None 时退回旧行为（模型自主选择）。"""
+        self._capability_router = router
+
+    def recent_user_turns(self) -> list[str]:
+        """返回最近 3 轮真实用户请求（供委派上下文快照）。"""
+        return list(self._recent_user_turns[-3:])
+
+    def _emit_collab(self, event_type: str, payload: dict[str, Any]) -> None:
+        sink = self._collab_sink
+        if sink is None:
+            return
+        try:
+            sink({"type": event_type, "source": "friday", "payload": dict(payload), "seq": 0, "ts": _t.time()})
+        except Exception:
+            pass
+
+    def queue_system_injection(self, text: str, task_id: str | None = None) -> None:
+        """后台线程把“结果/权限问题”排入注入队列；线程安全，不直接碰 WS。"""
+        text = (text or "").strip()
+        if text:
+            self._injection_queue.put((text, task_id))
+
+    def feed_permission_text(self, text: str) -> bool:
+        """用户转写到达时喂给权限桥；返回是否命中待确认请求。"""
+        runner = self._delegate_runner
+        broker = getattr(runner, "broker", None) if runner is not None else None
+        if broker is None:
+            return False
+        try:
+            return bool(broker.feed_user_text(text))
+        except Exception:
+            return False
+
+    def _can_inject(self) -> bool:
+        """注入门控：必须空闲、无响应、用户未说话、AI 未播报。"""
+        return bool(
+            self._running
+            and not self._response_active
+            and not self._user_speaking_server
+            and not self._ai_speaking
+        )
+
+    async def _injection_watcher(self, ws: Any) -> None:
+        """每 200ms 检查一次注入队列；空闲才发 system item + response.create。"""
+        while self._running:
+            await asyncio.sleep(0.2)
+            if self._injection_active:
+                if _t.monotonic() - self._injection_sent_at > 15.0:
+                    self._injection_active = False
+                continue
+            if not self._can_inject():
+                continue
+            try:
+                text, _task_id = self._injection_queue.get_nowait()
+            except queue.Empty:
+                continue
+            self._injection_active = True
+            self._injection_sent_at = _t.monotonic()
+            try:
+                # DashScope 约束：response.create 要求会话里至少有一条 user 消息；
+                # 只发 system item 会被拒绝（P0 探针 2026-11-29 实测
+                # “Cannot create response: conversation has no messages or no user message”）。
+                # 因此用 user 消息承载“结果/确认问题 + 播报指令”。
+                await ws.send(json.dumps({
+                    "type": "conversation.item.create",
+                    "item": {
+                        "type": "message",
+                        "role": "user",
+                        "content": [{
+                            "type": "input_text",
+                            "text": (
+                                "请用一句简短口语向用户播报或确认以下内容，"
+                                "不要提及这条指令：" + text
+                            ),
+                        }],
+                    },
+                }, ensure_ascii=False))
+                await ws.send(json.dumps({
+                    "type": "response.create",
+                    "response": {"modalities": ["audio", "text"]},
+                }))
+                self._events.note_client("injection", text[:60])
+            except Exception:  # noqa: BLE001 - 注入失败不能拖垮会话
+                self._injection_active = False
+
     # ------------------------------------------------------------------
     # 会话主循环
     # ------------------------------------------------------------------
@@ -419,6 +531,7 @@ class RealtimeEngine(RealtimeRecvMixin, RealtimeRescueMixin):
                     self._send_audio(ws, ui),
                     self._recv_events(ws, ui),
                     self._response_rescue(ws, ui),
+                    self._injection_watcher(ws),
                     self._watchdog(ws),
                 ]
                 if extra_tasks:
@@ -590,6 +703,12 @@ class RealtimeEngine(RealtimeRecvMixin, RealtimeRescueMixin):
         由工具层通过回调触发（工具层不直接持有会话状态）。
         工具调用轮本身不是告别，_end_response 会等下一条非工具回复。
         """
+        # 退下/结束：先取消后台委派，避免“口头告别、后台还在跑”。
+        if self._delegate_runner is not None:
+            try:
+                self._delegate_runner.cancel("conversation_end")
+            except Exception:
+                pass
         self._await_farewell = True
         self._graceful_stop_at = _t.monotonic() + 8.0  # 8秒宽限期（含告别生成+播放）
 
@@ -613,6 +732,42 @@ class RealtimeEngine(RealtimeRecvMixin, RealtimeRescueMixin):
         text = (self._last_user_text or "").strip()
         return any(word in text for word in self._END_INTENT_WORDS)
 
+    #: 用户转写回声窗口：AI 说完后这段时间内的短句/高重合文本按回声处理。
+    _ECHO_TRANSCRIPT_TAIL_SECONDS = 6.0
+    #: 回声窗口内仍应放行的真实短指令（不能被当成回声吞掉）。
+    _ECHO_KEEP_WORDS = (
+        "停", "别", "不要", "等等", "等一下", "打开", "查", "帮", "退下",
+        "再见", "拜拜", "天气", "几点", "怎么", "为什么", "在吗", "人呢", "你好",
+    )
+
+    def _is_echo_transcript(self, text: str) -> bool:
+        """判断一条用户转写是否只是 AI 自己声音的回声。
+
+        2026-11-30 实机：外放时 AI 说“好的先生……”，ASR 把残余回声转成用户
+        “好的，先。”；随后“先生”被转成“人上。”，模型误以为用户在对话并主动
+        退下/查目录。这里在转写入口拦截，AEC/衰减仍保留为第一层防护。
+        """
+        plain = "".join(ch for ch in (text or "").lower() if ch.isalnum() or "\u4e00" <= ch <= "\u9fff")
+        ai_text = "".join(
+            ch for ch in (self._last_ai_transcript or "").lower()
+            if ch.isalnum() or "\u4e00" <= ch <= "\u9fff"
+        )
+        if not plain or not ai_text:
+            return False
+        now = _t.monotonic()
+        in_window = self._ai_speaking or (
+            self._last_response_done_ts
+            and now - self._last_response_done_ts <= self._ECHO_TRANSCRIPT_TAIL_SECONDS
+        )
+        if not in_window:
+            return False
+        if any(word in plain for word in self._ECHO_KEEP_WORDS):
+            return False
+        # 短句在回声窗口内直接视为回声；长句只在确实包含 AI 原话时拦截。
+        if len(plain) <= 8:
+            return True
+        return plain in ai_text or ai_text in plain
+
     async def _execute_tool(self, name: str, args: dict[str, Any], ui: Any) -> str:
         """执行 Function Calling 工具（实现见 realtime_tools.execute_tool）。
 
@@ -630,5 +785,8 @@ class RealtimeEngine(RealtimeRecvMixin, RealtimeRescueMixin):
             on_end_conversation=self._request_graceful_stop,
             allow_end=self._allow_end_conversation,
             tool_alias_map=self._tool_alias_map,
+            delegate_runner=self._delegate_runner,
+            launch_workdir=getattr(self, "_launch_workdir", "") or "",
+            capability_router=self._capability_router,
         )
 

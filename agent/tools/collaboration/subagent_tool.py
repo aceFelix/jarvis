@@ -162,27 +162,42 @@ class SubagentTool(Tool):
         if self._provider is None:
             return ToolResult.error("Agent 工具未注入 provider，无法派生")
 
-        # 批量同步子代理模式
+        # L2 预算门：只有委派执行器显式设置 max_l2_agents 时才生效；
+        # 文本模式不设置，行为不变（2026-11-29，aceFelix）。
+        limit = int(ctx.extra.get("max_l2_agents", 0) or 0)
         tasks = args.get("tasks")
-        if isinstance(tasks, list) and tasks:
-            return await self._run_batch(tasks, ctx)
+        count = len(tasks) if isinstance(tasks, list) and tasks else 1
+        used = int(ctx.extra.get("_l2_subagents_started", 0) or 0)
+        if limit and used + count > limit:
+            return ToolResult.error(
+                f"子 Agent 预算已用尽（上限 {limit}，已启动 {used}），请先汇总已有结果"
+            )
+        if limit:
+            ctx.extra["_l2_subagents_started"] = used + count
+        try:
+            # 批量同步子代理模式
+            if isinstance(tasks, list) and tasks:
+                return await self._run_batch(tasks, ctx)
 
-        prompt = args.get("prompt", "").strip()
-        if not prompt:
-            return ToolResult.error("prompt 不能为空")
+            prompt = args.get("prompt", "").strip()
+            if not prompt:
+                return ToolResult.error("prompt 不能为空")
 
-        agent_type = args.get("agent_type", "general")
-        agent_def = BUILTIN_AGENTS.get(agent_type)
-        if agent_def is None:
-            available = ", ".join(BUILTIN_AGENTS.keys())
-            return ToolResult.error(f"未知 agent_type: {agent_type}（可选: {available}）")
+            agent_type = args.get("agent_type", "general")
+            agent_def = BUILTIN_AGENTS.get(agent_type)
+            if agent_def is None:
+                available = ", ".join(BUILTIN_AGENTS.keys())
+                return ToolResult.error(f"未知 agent_type: {agent_type}（可选: {available}）")
 
-        run_bg = args.get("run_in_background", False)
-
-        if run_bg:
-            return await self._spawn_teammate(prompt, agent_def, agent_type, args, ctx)
-        else:
+            run_bg = args.get("run_in_background", False)
+            if run_bg:
+                return await self._spawn_teammate(prompt, agent_def, agent_type, args, ctx)
             return await self._run_sync(prompt, agent_def, agent_type, args, ctx)
+        finally:
+            if limit:
+                ctx.extra["_l2_subagents_started"] = max(
+                    0, int(ctx.extra.get("_l2_subagents_started", 0) or 0) - count
+                )
 
     # ---- 同步子代理 ----
 

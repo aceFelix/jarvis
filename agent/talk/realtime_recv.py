@@ -129,6 +129,7 @@ class RealtimeRecvMixin:
             elif t == "response.created":
                 # 一次新的服务端响应开始 → 标记为活动响应，供打断判定使用
                 self._response_active = True
+                self._emit_collab("speak", {"state": "speaking"})
                 # 新一轮开始：解除打断后的音频闸门
                 self._discard_audio = False
                 # 响应已创建：撤销救援并释放救援保持
@@ -163,6 +164,7 @@ class RealtimeRecvMixin:
                     ) if cancel_reason else ""
                 if status == "cancelled":
                     self._events.note_cancelled()
+                    self._emit_collab("speak", {"state": "interrupted", "reason": cancel_reason or "cancelled"})
                     reason_text = f"（原因: {cancel_reason}）" if cancel_reason else ""
                     # 客户端主动打断（本地 VAD / 用户插话）不是回声故障，
                     # 按良性事件提示，不展开回声建议与事件链。
@@ -198,6 +200,8 @@ class RealtimeRecvMixin:
                     for it in output
                 )
                 self._end_response(ui, is_tool_turn=is_tool_turn)
+                # 本轮响应已结束：允许下一轮后台结果注入（若有排队）。
+                self._injection_active = False
                 # turn_detected 取消的救援（见 _response_rescue）：服务端检测到
                 # "新轮次"后可能再无下文（尾音被判无效），已提交的用户问题悬在
                 # 上下文里无人应答——1.2s 后由救援协程补发 response.create。
@@ -213,6 +217,8 @@ class RealtimeRecvMixin:
                     self._rescue_armed_at = _t.monotonic()
 
             elif t == "input_audio_buffer.speech_started":
+                # 服务端确认用户正在说话
+                self._emit_collab("speak", {"state": "listening"})
                 # 服务端确认用户正在说话：更新权威状态并撤掉待执行的响应救援
                 # （用户真在说话时绝不补发 response.create，避免与轮次冲突）
                 self._user_speaking_server = True
@@ -280,9 +286,28 @@ class RealtimeRecvMixin:
                 ui.on_user_speaking(False)
                 transcript = event.get("transcript", "")
                 stripped = transcript.strip()
+                if stripped and self._is_echo_transcript(stripped):
+                    # 外放回声被服务端转成“用户语音”：它可能已经触发了一轮响应，
+                    # 这里同时撤销该响应，避免星期五回答自己的话（2026-11-30 实机）。
+                    self._events.note_echo_guard()
+                    if self._response_active:
+                        try:
+                            await ws.send(json.dumps({"type": "response.cancel"}))
+                        except Exception:
+                            pass
+                        self._response_active = False
+                        self._ai_speaking = False
+                        self._response_gen += 1
+                        self._abort_playback()
+                        ui.on_ai_speaking(False)
+                    continue
                 if stripped:
                     # 记下最近一轮用户话：end_conversation 的意图门用它判断
                     self._last_user_text = stripped
+                    self._recent_user_turns.append(stripped)
+                    self._recent_user_turns = self._recent_user_turns[-5:]
+                    # 权限二次确认：用户本轮话先喂给权限桥，命中则视为对后台请求的回答。
+                    self.feed_permission_text(stripped)
                     self._events.note_user_turn()
                     # 统一交给 UI 协议中的 on_user_transcript 显示，
                     # 不再额外调用 info()，避免 Webview 实现中气泡重复。

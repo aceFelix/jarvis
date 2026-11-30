@@ -74,15 +74,23 @@ Jarvis 提供两套独立的语音系统：
   `response.create` 兜底，防"说了话永远不回复"
 - **AEC 回声消除（终端可选）**：基于 WebRTC AEC3（`aec-audio-processing`），未安装时靠
   回声保护与增益衰减兜底（外放不稳可切半双工）
-- **Function Calling**：默认 `tools_mode = "builtin"`——只注册 get_current_time /
-  end_conversation 两个工具，低延迟优先。
-  **注意**：`"all"`（装配 ToolRegistry 全部 + MCP，实测 294 个 schema）会让响应创建
-  延迟随工具数近似线性增长（探针实测 2 个 0.67s → 294 个 3.45s → 450 个 4.89s），
-  该延迟与响应救援、server_vad 尾音重检叠加会造成响应被取消的死循环——用户说完话
-  半天无回复（2026-10-09 曾误把默认改为 `"all"` 造成实时语音完全不可用，已回退）。
-  **需要调用工具时请走半双工语音 `/voice`**（走标准 LLM API，天然支持全量工具）。
-  若确要在实时语音里用工具，精选 10~20 个常用工具子集（勿一次性注册全量）并实机验证。
-  高风险操作先语音确认再执行
+- **Function Calling**：星期五固定 `builtin`——只注册 get_current_time /
+  open_url / list_directory / end_conversation 四个工具，低延迟优先。
+  `tools_mode = "all"` 已于 2026-11-29 停用：全量注册表/MCP 会拖慢响应，
+  并与响应救援、server_vad 尾音重检叠加造成取消死循环。需要文件/命令/MCP 能力时
+  开启 `delegate_enabled`，由后台贾维斯执行；高风险操作仍先语音确认。
+- **委派联动（可选，默认关）**：`[realtime_talk] delegate_enabled = true` 时额外注册
+  一个 `delegate_task`，复杂任务交给后台贾维斯（L1 主 Agent + L2 子 Agent）执行，
+  完成后星期五用单音色播报摘要；权限 ASK 走语音二次确认，退下/ESC 会级联取消。
+  关闭时工具面仍是三个内置工具，行为与当前完全一致。详见
+  [plans/voice/talk-friday-jarvis-collaboration.md](../plans/voice/talk-friday-jarvis-collaboration.md)。
+- **协作驾驶舱（可选）**：委派开启且 `[visualization] enabled=true` 时，首次委派会弹
+  独立的荧光橙 HUD，展示协作链、时间线、工具、权限、结果、指标、语音状态与原始事件流；
+  窗口只读，权限仍用语音确认。详见
+  [plans/voice/talk-collab-cockpit.md](../plans/voice/talk-collab-cockpit.md)。
+- **工作区与启动目录（2026-11-29）**：`workdir` 仍是文件操作的工作区；`/talk` 的人设
+  会额外注入“用户本次启动 jarvis 的目录”。被问到“当前目录”时，星期五先说明启动目录，
+  再说明工作区，不会把子目录误当成可写工作区。启动目录不改变工具权限与落盘位置。
 - **纯终端 UI**：转录文字流实时显示（2026-09 起不再弹出 pywebview 独立窗口）
 - **会话落库与标题（2026-11-09）**：终端 `/talk` 的 user/ai 转写按轮配对后写入会话
   历史，并与文本、`/voice` 共用 `advance_session`（每轮保存 + 15 字标题）。
@@ -114,7 +122,7 @@ half_duplex = false     # 默认全双工：AI 说话时也能插话打断；外
 rescue = true           # 响应救援：吞轮时补发 response.create（默认开）
 turn_detection = "server_vad"   # 轮次检测：server_vad（默认）/ smart_turn
 silence_ms = 500        # server_vad 判停静音时长（毫秒，200~6000）
-tools_mode = "builtin"  # 工具面：builtin（默认，2 工具低延迟）/ all（全量，延迟致死循环，勿用）
+tools_mode = "builtin"  # 已废弃：固定 builtin；all 不再生效
 ```
 
 > `api_key` 用于 `/talk` 实时双工语音鉴权（映射到 `dashscope_api_key`）。不配置时回退到 `DASHSCOPE_API_KEY` 环境变量；当前 LLM 厂商就是 dashscope 时也可直接复用主 `api_key`。**不会借用 deepseek/openai 等其它厂商的 key**（2026-09 起防呆 fail-fast：缺配置时直接给出中文配置指引，不发起注定被 1007 Access denied 拒绝的连接）。

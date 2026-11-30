@@ -328,3 +328,13 @@ class TestMailSection:
         assert reg.get("EmailBox") is not None
         assert "# 邮件" in build_system_prompt(".", reg)
 
+
+def test_env_section_includes_launch_workdir() -> None:
+    """2026-11-29：环境段必须区分启动目录与工作目录。"""
+    from agent.prompts.system import _env_section
+
+    text = _env_section(r"E:\J.A.R.V.I.S_Work", r"E:\J.A.R.V.I.S_Work\jarvis-work")
+    assert "工作目录" in text
+    assert "启动目录" in text
+    assert r"E:\J.A.R.V.I.S_Work\jarvis-work" in text
+
