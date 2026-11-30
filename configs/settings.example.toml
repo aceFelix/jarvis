@@ -126,7 +126,7 @@ silence_ms = 500
 tools_mode = "builtin"
 # delegate_enabled: 委派联动（默认 false）——开启后 /talk 多注册一个 delegate_task，
 # 由后台贾维斯（主 Agent 级 QueryLoop，全量工具 + 子 Agent）执行，完成后星期五播报。
-# 关闭时工具面仍是 get_current_time / end_conversation，行为与当前完全一致。
+# 关闭时工具面仍是 get_current_time / open_url / list_directory / end_conversation，行为与当前完全一致。
 delegate_enabled = false
 delegate_timeout_s = 120            # 单次委派总时限（秒）
 delegate_max_l2_agents = 3          # 贾维斯可并行的子 Agent 上限（叶子）

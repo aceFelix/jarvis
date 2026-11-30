@@ -82,7 +82,7 @@ Jarvis 提供两套独立的语音系统：
 - **委派联动（可选，默认关）**：`[realtime_talk] delegate_enabled = true` 时额外注册
   一个 `delegate_task`，复杂任务交给后台贾维斯（L1 主 Agent + L2 子 Agent）执行，
   完成后星期五用单音色播报摘要；权限 ASK 走语音二次确认，退下/ESC 会级联取消。
-  关闭时工具面仍是三个内置工具，行为与当前完全一致。详见
+  关闭时工具面仍是四个内置工具，行为与当前完全一致。详见
   [plans/voice/talk-friday-jarvis-collaboration.md](../plans/voice/talk-friday-jarvis-collaboration.md)。
 - **协作驾驶舱（可选）**：委派开启且 `[visualization] enabled=true` 时，首次委派会弹
   独立的荧光橙 HUD，展示协作链、时间线、工具、权限、结果、指标、语音状态与原始事件流；

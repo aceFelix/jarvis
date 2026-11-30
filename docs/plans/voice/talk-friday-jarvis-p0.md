@@ -1,6 +1,6 @@
 # P0：结果注入协议验证（实施文档）
 
-> 状态：**idle 路径已通过；active/speaking 门控由引擎保证（探针待补）**（2026-11-29）　作者：aceFelix
+> 状态：**idle 真机复测通过；active/speaking 门控已实现并由测试覆盖**（2026-11-30）　作者：aceFelix
 > 上位方案：[talk-friday-jarvis-collaboration.md](talk-friday-jarvis-collaboration.md)
 > 目标：在不改正式行为的前提下，验证 DashScope 实时会话能否安全地把后台结果注入并触发播报。
 
@@ -61,3 +61,10 @@ python scripts/probe_talk_injection.py --text "后台任务完成：..."
 ## 5. 结论去向
 
 探针结果写入 fixlog；若与文档假设不一致，先改 P1 的门控设计，再进入 P1 编码。
+
+## 6. 收尾状态（2026-11-30）
+
+- idle：user 消息注入复测通过，完成事件与播报时序符合预期；
+- active/speaking：由 RealtimeEngine 门控排队，不直接向服务端并发创建响应；
+- 结果注入、结束门控与事件序列已纳入自动化回归；
+- P0 完成，后续以 P1 的生产实现与测试为准。

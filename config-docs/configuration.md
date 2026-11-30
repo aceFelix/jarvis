@@ -299,7 +299,12 @@ enable_thinking = true
 | `realtime_rescue`（`[realtime_talk].rescue`） | `true` | 响应救援：服务端吞轮时补发一次 `response.create`（三闸门防重复回答） |
 | `realtime_turn_detection`（`[realtime_talk].turn_detection`） | `"server_vad"` | 轮次检测：`server_vad`（默认，尾音延长当前轮）/ `smart_turn`（语义判停，尾音易被重检） |
 | `realtime_silence_ms`（`[realtime_talk].silence_ms`） | `500` | server_vad 判停静音时长（毫秒，200~6000） |
-| `realtime_tools_mode`（`[realtime_talk].tools_mode`） | `"builtin"` | 语音会话工具面：`builtin` 2 内置工具低延迟 / `all` Registry+MCP 全量 |
+| `realtime_tools_mode`（`[realtime_talk].tools_mode`） | `"builtin"` | 兼容字段，运行时固定使用内置工具面（时间/目录/打开网址/结束）；`all` 已不再生效 |
+| `realtime_delegate_enabled`（`[realtime_talk].delegate_enabled`） | `false` | 开启后追加 `delegate_task`，由后台贾维斯执行复杂任务；关闭时工具面不变 |
+| `realtime_delegate_timeout_s`（`[realtime_talk].delegate_timeout_s`） | `120` | 单个委派任务总时限（秒），超时停止并回报 |
+| `realtime_delegate_max_l2_agents`（`[realtime_talk].delegate_max_l2_agents`） | `3` | 贾维斯可派生的 L2 子 Agent 上限 |
+| `realtime_delegate_summary_chars`（`[realtime_talk].delegate_summary_chars`） | `400` | 回传给星期五的摘要最大字符数 |
+| `realtime_delegate_permission_ttl_s`（`[realtime_talk].delegate_permission_ttl_s`） | `60` | 语音二次确认窗口（秒），超时默认拒绝 |
 | `voice_barge_in` | `false` | 麦克风语音打断（默认关：watcher 会开第二个 PyAudio 实例，与 TTS 并发有崩溃风险） |
 | `voice_barge_in_key` | `true` | 键盘打断（ESC 键） |
 | `voice_wake_words`（`[voice].wake_words`） | 内置词表 | 唤醒词。空格 = 用 `voice_config.py` 内置默认；配了就完全覆盖。除字面匹配外还参与**拼音同音**匹配（「贾维斯」能叫醒「加维思」「贾伟斯」等近音写法），同时作为 ASR 热词下发。拼音层只对 ≥3 个汉字的词生效（避免「贾维」命中「甲维集团」）。依赖 `pypinyin`（`[voice]` 可选依赖），缺失时自动退化为字面匹配。第一项显示在待机横幅 |

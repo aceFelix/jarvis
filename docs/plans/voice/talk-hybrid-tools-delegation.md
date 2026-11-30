@@ -1,6 +1,6 @@
 # /talk 工具混合方案：少量直带 + 委派后台全量 Agent（草案）
 
-> 状态：**待审核，未实施**（2026-11-26；2026-11-28 补嵌套委派与全能力约束）
+> 状态：**P1 已实现并随 v2.6.4 发布；本文保留为工具混合与嵌套委派设计依据**（2026-11-30）
 > 作者：aceFelix　审阅：用户
 > 关联：[talk-voice-layering.md](talk-voice-layering.md)、
 > [talk-friday-jarvis-collaboration.md](talk-friday-jarvis-collaboration.md)、

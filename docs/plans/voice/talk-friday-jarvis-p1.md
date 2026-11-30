@@ -1,6 +1,6 @@
 # P1：星期五 × 贾维斯稳定联动（实施文档）
 
-> 状态：**实施中**（2026-11-29）　作者：aceFelix
+> 状态：**已实现并随 v2.6.4 发布；终端/桌面全自动回归通过，真机体验待人工验收**（2026-11-30）　作者：aceFelix
 > 上位方案：[talk-friday-jarvis-collaboration.md](talk-friday-jarvis-collaboration.md)
 > 默认档位：**A 单音色 + S2 快照/高层事件 + 4B 语音确认 + 5A 同进程线程**
 
@@ -13,7 +13,7 @@
 - L2 子 Agent：通过 `Agent` 工具并行派生，叶子、3~5 个上限；
 - S2 共享事件流：`task/progress/permission/artifact/cancel`；
 - 权限二次确认桥：`permission_request → 星期五问用户 → 一次性 token → 继续/拒绝`；
-- 结果注入：等 idle 后 `conversation.item.create(system)` + `response.create`，星期五单音色播报；
+- 结果注入：等 idle 后用 user 消息承载摘要与播报指令，再触发 `response.create`，星期五单音色播报；
 - 取消：退下/ESC/超时级联到 L1/L2；
 - `delegate_enabled=false` 时行为与当前完全一致。
 
@@ -107,7 +107,7 @@ delegate_task(task)
        → Agent 工具 → L2 子 Agent（并行，叶子）
        → 完成/失败/取消 → 写 artifact 事件
   → engine.queue_system_injection("后台任务完成：<摘要>")
-  → 等 idle → conversation.item.create(system) + response.create
+  → 等 idle → conversation.item.create(role=user, 摘要与播报指令) + response.create
   → 星期五单音色播报；完整结果落日志
 ```
 
@@ -191,6 +191,8 @@ L2 预算在 `SubagentTool.call` 里按 `ctx.extra["max_l2_agents"]` 硬门拦�
 
 ## 11. 真机自测（提交前）
 
+> 2026-11-30 状态：自动化回归已通过；以下真机步骤保留为人工验收清单，不表示已在本次收尾中重新执行。
+
 1. 备份 `~/.jarvis/settings.toml`；
 2. 在 `[realtime_talk]` 加 `delegate_enabled = true`；
 3. 先跑协议探针：
@@ -199,4 +201,11 @@ L2 预算在 `SubagentTool.call` 里按 `ctx.extra["max_l2_agents"]` 硬门拦�
    观察：回执 → 后台执行 → 完成后播报；中途说“退下”确认任务取消；
 5. 再测权限确认：让贾维斯修改一个文件，确认星期五会先问“可以/不可以”。
 
-> 注意：P0 探针未通过前，不要依赖结果注入；优先看探针的 `error` 与重复播报。
+> 注意：P0 已通过；若真机注入异常，优先看探针的 `error`、事件顺序与重复播报。
+
+## 12. 自动化收尾结果（2026-11-30）
+
+- 委派相关定向回归：**80 passed, 1 skipped**；全量回归：**5492 passed, 4 skipped**；
+- 跳过项包含 Windows 上不适用的 POSIX 盘根用例，不是新增委派用例；
+- `ruff check --select F821` 与 `compileall` 通过；
+- 功能代码已包含在 v2.6.4，本次只补文档与 AOCI 索引收尾。

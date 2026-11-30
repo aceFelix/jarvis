@@ -1,4 +1,4 @@
-"""P0 探针：验证 /talk 会话能否安全注入 system item 并触发一轮播报。
+"""P0 探针：验证 /talk 会话能否安全注入 user item 并触发一轮播报。
 
 用法（需要已配置 DashScope 语音 Key）：
     python scripts/probe_talk_injection.py --text "后台任务完成：测试"
