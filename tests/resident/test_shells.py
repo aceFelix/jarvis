@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+import os
+
 import pytest
 
 from agent.resident import shells
@@ -63,8 +65,13 @@ def test_find_choice_auto_and_fallback():
 
 
 def test_resolve_jarvis_prefers_sibling(monkeypatch, tmp_path):
-    """优先当前解释器同目录的 jarvis：保证跑的是这份代码。"""
-    fake = tmp_path / "jarvis.exe"
+    """优先当前解释器同目录的 jarvis：保证跑的是这份代码。
+
+    文件名随平台变化（Windows 为 jarvis.exe，Linux/macOS 无后缀），
+    测试不能写死 .exe，否则 CI 的 Linux 作业会误判（2026-12-02 实发）。
+    """
+    name = "jarvis.exe" if os.name == "nt" else "jarvis"
+    fake = tmp_path / name
     fake.write_text("", encoding="utf-8")
     monkeypatch.setattr(shells.sys, "executable", str(tmp_path / "python.exe"))
     monkeypatch.setattr(shells.shutil, "which", lambda name: r"C:\bin\jarvis.exe")
