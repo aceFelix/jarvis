@@ -235,6 +235,9 @@ async def _realtime_talk(ui, settings, cmd_ctx=None) -> None:
         ui.error(f"实时语音模块不可用: {e}")
         return
 
+    # 待机唤醒由宿主注入：talk 层不依赖 voice（分层守卫，2026-12-02）
+    from agent.voice.standby_wake import make_wake_waiter
+
     config = {
         "api_key": api_key,
         "model": getattr(settings, "realtime_model", "") or meta.realtime_models[0],
@@ -265,6 +268,7 @@ async def _realtime_talk(ui, settings, cmd_ctx=None) -> None:
         "delegate_provider": getattr(cmd_ctx, "provider", None) if cmd_ctx else None,
         "delegate_registry": getattr(cmd_ctx, "registry", None) if cmd_ctx else None,
         "delegate_settings": settings,
+        "wake_waiter": make_wake_waiter(settings),
     }
 
     # ---- 转写落库（2026-11-09）----

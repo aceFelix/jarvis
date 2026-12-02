@@ -77,7 +77,7 @@ SECTION_DOCS: dict[str, str] = {
     "cli_anything": "harness 市场：CLI-Anything 风格的工具适配清单来源",
     "email": "邮件：SMTP 发信、IMAP 收信的账号与服务器",
     "lsp": "代码智能：跳转定义、找引用、看诊断（依赖外部 language server）",
-    "daemon": "常驻模式：全局热键唤起、系统托盘、每日简报",
+    "daemon": "主动播报：每日简报开关与时间、主动提醒是否出声",
     "monitor": "系统资源监控：CPU/内存/磁盘超阈值时托盘通知 + 语音告警",
     "deadline": "截止日期追踪：登记后按 7/3/1/0 天分级提醒，逾期每天提醒",
     "calendar": "日历事件：读 Outlook 或 ICS，在简报里展示并提前提醒",
@@ -90,6 +90,7 @@ SECTION_DOCS: dict[str, str] = {
     "maintenance": "系统维护：磁盘清理（隔离区可撤销）/ Defender 查毒 / 七区块体检",
     "percept": "感知层：自动观察前台窗口、目录堆积、仓库、来信、摄像头、日历与系统资源",
     "tools": "工具延迟加载：省 token 的两把刀（按需加载 + 纯聊天零工具）",
+    "resident": "终端本体常驻形态：托盘开关、语音待命、反应炉粒子与终端启动器",
 }
 
 # ---- 不在任何 TOML 段里的顶层字段 ----

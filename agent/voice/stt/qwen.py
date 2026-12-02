@@ -374,6 +374,13 @@ class QwenASR:
                 except Exception:
                     break
 
+                # 聆听电平：反应炉粒子随说话声波动（托盘读 level_hub；只写一个 float）
+                try:
+                    from agent.audio import level_hub
+                    level_hub.feed(level_hub.rms16(frame))
+                except Exception:
+                    pass
+
                 # lead-in 窗口内丢弃（不送服务端），规避上一轮 TTS 尾音
                 if time.time() < lead_in_until:
                     continue

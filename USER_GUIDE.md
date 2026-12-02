@@ -373,6 +373,65 @@ pitch_rate = 1.0                     # 音高（0.5-2.0）
 
 ---
 
+## 常驻托盘（终端本体，v2.7）
+
+> 桌面端（jarvis-desktop）暂停更新后，常驻形态回到终端本体：托盘 + 语音 + 粒子 + 播报 + 终端启动器。
+
+### 启动与安装
+
+```powershell
+pip install "jarvis-agent[resident]"   # PySide6（仅首次）
+jarvis --install-shortcut              # 桌面生成 JARVIS 图标（可选）
+jarvis --resident                      # 常驻托盘；无窗口版：pythonw -m agent.resident
+```
+
+- 双击桌面图标 → 弹出深色终端选择框（cmd / PowerShell / pwsh / Git Bash / Windows Terminal，按本机已装列出）→ 在 `[resident] default_workdir`（空则全局 workdir）打开终端并自动运行 `jarvis`；
+- 关闭终端窗口不影响托盘（双进程）；重复双击不会起第二个托盘（单实例守卫）。
+
+### 托盘菜单
+
+| 菜单项 | 作用 |
+|---|---|
+| 顶部状态行 | `● JARVIS · 待命` / `● 贾维斯 · 聆听中` / `● 星期五 · 待机（喊「星期五」唤醒）` |
+| Jarvis voice | 半双工语音：喊「贾维斯」唤醒，说「退下」进待机 |
+| Friday talk | 全双工实时语音：说「退下」断开实时连接进待机，喊「星期五」重连（约 2~3 秒） |
+| 打开日志 | `~/.jarvis/logs/resident.log` |
+| 退出 | 先停语音与播报，再退进程 |
+
+两种语音与终端 `/voice`、`/talk` **跨进程互斥**（`~/.jarvis/voice.lock`）；被占用时会弹气泡提示占用 PID。
+
+### 反应炉粒子
+
+语音活动时屏幕中央出现反应炉粒子（Jarvis 电光蓝 / Friday 荧光绿）：说话时粒子外扩并有声波环；待机 `idle_hide_seconds`（默认 3 秒）后自动隐藏并停止绘制；**鼠标完全穿透**，不挡下层软件。
+
+### 主动播报
+
+常驻期间每日简报 / 定时提醒 / 截止日期照常工作：托盘上方弹聊天气泡 + 贾维斯音色（CosyVoice）朗读；语音会话进行中只弹气泡不朗读。提醒统一走 `ScheduleReminder`，模型用系统语音（SAPI）或脚本绕道会被 Bash 拦截。
+
+### 配置
+
+```toml
+[resident]
+enabled = true               # 总开关
+wake_on_start = false        # 托盘启动即进入 Jarvis voice 待命（麦克风常开）
+particle_theme = "jarvis"    # jarvis=电光蓝 / friday=荧光绿
+particle_size = 360
+particle_fps = 30
+idle_hide_seconds = 3.0
+default_terminal = "auto"    # auto/cmd/powershell/pwsh/gitbash/wt
+default_workdir = ""         # 空 = 沿用全局 workdir
+log_max_kb = 512
+```
+
+### 常见问题
+
+- **提示「已有常驻实例在运行」**：先右键旧托盘退出；强杀过的等 60 秒锁过期；
+- **麦克风被占用**：终端 `/voice` 或 `/talk` 正在运行，先退出再开托盘语音；
+- **提醒用了机械女声**：那是被拦截的旧脚本/系统语音路径，正常应走贾维斯音色；查 `resident.log` 是否有「禁止用 Windows 系统语音播报」；
+- **MCP 工具在托盘不可用**：看 `resident.log` 的 `MCP: x/y server 已连接`；未配置 server 时自然没有。
+
+---
+
 ## 桌面入口（jarvis-desktop 桌面应用）
 
 桌面入口由 **jarvis-desktop**（Electron 桌面应用，独立仓库）唯一承担：
@@ -391,6 +450,7 @@ pitch_rate = 1.0                     # 音高（0.5-2.0）
 > 判断依据与影响面见 [workbench-gui-retired](docs/fixlogs/desktop-serve/workbench-gui-retired.md)。
 
 > 📌 原「无窗口后台常驻 + 系统托盘」模式已于 2026-08 下线。
+> **2026-12 补充**：终端本体已以**新形态**重新提供常驻托盘（见上文「常驻托盘（终端本体，v2.7）」：`jarvis --resident` + 双语音模式 + 反应炉粒子 + 终端启动器），与旧 daemon 模式（开机自启/全局热键/托盘与工作台绑定）实现上完全不同。
 > 定时提醒/每日简报等主动服务已于 2026-09 重新接线：通过 **jarvis-desktop 桌面应用**（连 `jarvis --serve` 后端）播报——每日简报、对话内“提醒我”、截止日期提醒到期时会在聊天区上屏并弹系统通知。因 serve 进程随桌面壳启停，主动服务仅在桌面壳（或手动 `--serve`）运行期间生效。
 > **2026-10-14 补充**：终端 `jarvis`（REPL）与 `/voice` 语音对话现已同样能记/查/取消定时提醒（对话里说“明天中午 12 点提醒我面试”即可），到点会在终端上屏 `⏰` 提醒行；仅 jarvis 进程存活期间触发，不做 TTS 播报，截止日期类仍仅桌面可用。
 > 终端文本对话仍可用 `jarvis`（REPL），REPL 内语音对话用 `/voice`。
@@ -746,6 +806,10 @@ jarvis [选项]
   --debug                调试模式（打印异常栈）
   --no-boot              跳过启动动画
   --quick                快速启动（跳过可选初始化）
+  --resident             以常驻托盘模式启动（等同 python -m agent.resident）
+  --launcher             打开终端选择器并在默认工作目录启动 jarvis
+  --install-shortcut     在桌面创建 JARVIS 快捷方式
+  --uninstall-shortcut   删除桌面 JARVIS 快捷方式
   --version              显示版本
 ```
 

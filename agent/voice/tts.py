@@ -148,6 +148,12 @@ class _PlaybackCallback:
             voice_barge.feed_playback(data)
         except Exception:
             pass
+        # 播报电平：反应炉粒子随声音波动（托盘宿主读 level_hub；无窗口时只写一个 float）
+        try:
+            from agent.audio import level_hub
+            level_hub.feed(level_hub.rms16(data))
+        except Exception:
+            pass
         try:
             stream.write(data)
         except Exception as e:

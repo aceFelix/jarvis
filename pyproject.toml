@@ -88,6 +88,12 @@ daemon = [
     # 主动感知：系统资源监控（跨平台）
     "psutil>=5.9.0",
 ]
+resident = [
+    # 终端本体常驻形态（v2.7）：托盘（QSystemTrayIcon）与透明粒子窗口
+    # （WA_TranslucentBackground）共用同一个 Qt 主循环；不引 pystray。
+    # 体积较大（~100MB+），单独成组：不装/不开 [resident].enabled 时零影响。
+    "PySide6>=6.5",
+]
 wechat = [
     # 微信 ClawBot 接入（iLink Bot API HTTP 客户端）
     "aiohttp>=3.9.0",
@@ -114,6 +120,7 @@ all = [
     "jarvis-agent[vision]",
     "jarvis-agent[voice]",
     "jarvis-agent[daemon]",
+    "jarvis-agent[resident]",
     "jarvis-agent[wechat]",
 ]
 

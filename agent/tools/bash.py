@@ -228,6 +228,53 @@ def _hold_pending_reason(command: str, settings: Any) -> str:
     )
 
 
+#: 系统语音绕道特征（大小写不敏感）：模型调 SAPI 播报会让用户听到机械女声
+_VOICE_BYPASS_MARKERS = (
+    "system.speech",
+    "speechsynthesizer",
+    "sapi.spvoice",
+    "spvoice",
+)
+#: 脚本宿主 / 自建计划任务特征
+_SCRIPT_HOST_MARKERS = ("wscript", "cscript", "mshta")
+
+
+def _voice_bypass_reason(command: str) -> str:
+    """拦住「用系统语音/脚本做提醒」的绕道命令；返回拒绝理由，空串=放行。
+
+    为什么是硬拦（2026-12-02 审计日志实锤）：模型多次绕道
+    ``powershell Add-Type System.Speech; .Speak(...)``，甚至主动
+    ``SelectVoice('Microsoft Huihui Desktop')``——用户听到 Windows SAPI
+    机械女声，误以为贾维斯坏了。提醒的正路是 ScheduleReminder（调度器
+    + CosyVoice 贾维斯音色）。
+
+    放行边界：读 `.vbs` 文件（Get-Content/type/cat）不拦——只有脚本宿主
+    执行或「计划任务 + vbs」组合才拦，避免误伤查看与排查。
+
+    @author aceFelix
+    """
+    low = (command or "").lower()
+    if not low:
+        return ""
+    if any(marker in low for marker in _VOICE_BYPASS_MARKERS):
+        return (
+            "禁止用 Windows 系统语音（SAPI/System.Speech）播报：提醒与播报必须走 "
+            "ScheduleReminder（到点由贾维斯用 CosyVoice 朗读）。若你是在回应用户"
+            "对系统语音的测试要求，请让用户自己在终端执行。"
+        )
+    if any(marker in low for marker in _SCRIPT_HOST_MARKERS):
+        return (
+            "禁止用脚本宿主（wscript/cscript/mshta）做提醒：提醒请用 "
+            "ScheduleReminder，由调度器到点播报；不要自建系统任务或脚本。"
+        )
+    if "register-scheduledtask" in low and ".vbs" in low:
+        return (
+            "禁止用计划任务 + VBS 做提醒：提醒请用 ScheduleReminder；"
+            "不要自建系统任务（用户会听到错误的系统语音）。"
+        )
+    return ""
+
+
 class BashTool(Tool):
     name = "Bash"
     description = (
@@ -277,6 +324,15 @@ class BashTool(Tool):
         return self.is_read_only(args)
 
     def check_permissions(self, args: dict[str, Any], ctx: ToolContext) -> PermissionResult:
+        # 产品边界（2026-12-02）：禁止用系统语音/脚本宿主做提醒播报。
+        # 背景：模型多次绕道 `powershell Add-Type System.Speech; .Speak(...)`，
+        # 用户听到的是 Windows 机械女声（SAPI）而不是贾维斯的 CosyVoice；
+        # 审计日志实锤，且模型还主动 `SelectVoice('Microsoft Huihui Desktop')`。
+        # 提醒必须走 ScheduleReminder（到点由调度器 + CosyVoice 朗读）。
+        bypass = _voice_bypass_reason(str(args.get("command", "")))
+        if bypass:
+            return PermissionResult.deny(bypass)
+
         # 工具特判: 用风险评分器 + 分类器快速决定
         from agent.permissions.shell_classifier import classify
         cmd = args.get("command", "")
