@@ -16,9 +16,7 @@ REPL 循环:
 
 from __future__ import annotations
 
-import argparse
 import asyncio
-import os
 import sys
 import threading
 
@@ -50,14 +48,13 @@ from agent.bootstrap import (
 )
 from agent.bridge import get_bridge_server
 from agent.commands.router import CommandContext, dispatch_command
-from agent.config.settings import Settings, load_settings
+from agent.config.settings import Settings
 from agent.core.checkpoint import BackgroundCheckpointRunner, manager_from_settings
 from agent.core.images import paste_clipboard_image
 from agent.core.message import Message
 from agent.core.orchestrator import ToolOrchestrator
 from agent.core.query_loop import QueryLoop
 from agent.core.tool import ToolRegistry, build_default_registry
-from agent.permissions import parse_mode
 from agent.prompts.system import compose_system_prompt
 from agent.session_manager import (
     _auto_save,
@@ -678,222 +675,18 @@ async def repl(settings: Settings) -> int:
     return 0
 
 
-def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    """解析命令行参数。
-
-    @author aceFelix
-    """
-    from agent import __version__
-
-    p = argparse.ArgumentParser(
-        prog="jarvis",
-        description="个人电脑 AI Agent",
-    )
-    p.add_argument(
-        "--version",
-        action="version",
-        version=f"jarvis {__version__}",
-        help="显示版本号并退出",
-    )
-    p.add_argument(
-        "--provider",
-        choices=["mock", "anthropic", "openai"],
-        help="LLM provider（默认 mock，无 key 也能跑）",
-    )
-    p.add_argument("--model", help="模型名（默认用 provider 默认）")
-    p.add_argument("--api-key", help="API key（也可用环境变量）")
-    p.add_argument("--base-url", help="API base URL（OpenAI 兼容服务用）")
-    p.add_argument("--workdir", help="工作目录（默认当前目录）")
-    p.add_argument(
-        "--mode",
-        choices=["default", "plan", "accept_edits", "yolo"],
-        help="权限模式",
-    )
-    p.add_argument("--max-tokens", type=int, help="单轮最大输出 token")
-    p.add_argument("--max-iterations", type=int, help="单次对话最大工具迭代数")
-    p.add_argument("--verbose", action="store_true", help="详细输出（含统计）")
-    p.add_argument("--debug", action="store_true", help="调试模式（打印异常栈）")
-    p.add_argument(
-        "--no-boot",
-        action="store_true",
-        help="跳过启动动画（直接显示横幅）",
-    )
-    p.add_argument(
-        "--config-show",
-        action="store_true",
-        dest="config_show",
-        help="展示当前生效的完整配置（含多层合并结果 + MCP 状态）",
-    )
-    p.add_argument(
-        "--quick",
-        action="store_true",
-        help="快速启动：跳过 boot animation / MCP / LSP，延迟加载 harness（热键唤起用）",
-    )
-    p.add_argument(
-        "--init",
-        # nargs="?"+const=""：裸 --init 等价于原 store_true；跟一个词才选流程
-        # （"-" 开头的 token 不会被当成值，所以 `jarvis --init --workdir x` 安全）
-        nargs="?",
-        const="",
-        default=None,
-        metavar="[full|voice]",
-        help="交互式配置引导（选厂商→输Key→测连接→保存）；可跟 full 或 voice",
-    )
-    p.add_argument(
-        "--serve",
-        action="store_true",
-        help="headless API 服务（供 jarvis-desktop 等外部前端经 WebSocket 接入）",
-    )
-    p.add_argument(
-        "--doctor",
-        action="store_true",
-        help="检查依赖安装状态（Python 包 / 系统级依赖 / 配置文件）",
-    )
-    p.add_argument(
-        "--no-update-check",
-        action="store_true",
-        dest="no_update_check",
-        help="跳过启动时的版本更新检查（等价 settings.toml [update] check = false）",
-    )
-    return p.parse_args(argv)
+# ── CLI 参数定义已拆分到 agent/cli_args.py（纯声明式，不依赖会话流程）──
 
 
-def main(argv: list[str] | None = None) -> int:
-    """程序主入口。
+# ── 入口路由已拆分到 agent/cli_dispatch.py（doctor/init/serve/常驻形态/REPL）──
+#
+# 为什么要再导出：console_scripts 入口是 `agent.main:main`（pyproject），
+# 且 tests/serve/engine/test_engine_api.py 直接 `from agent.main import parse_args`。
+# 拆分依据见两个新模块的模块注释。
+__all__ = ["main", "parse_args", "repl"]
 
-    @author aceFelix
-    """
-    # 打印层的编码兜底必须排在第一个：`jarvis --doctor > log.txt` 这类重定向场景下，
-    # stdout 用的是区域编码（简体中文 Windows = cp936）且 errors=strict，表格里的
-    # emoji 编不出去就会把整条命令打崩（2026-11-10 实修，见 agent/core/stdio.py）。
-    # @author aceFelix
-    from agent.core.stdio import make_stdio_crash_proof
-
-    make_stdio_crash_proof()
-
-    args = parse_args(argv)
-
-    # 健康检查：放在最前面，避免 settings 加载失败时无法诊断
-    # 检查 Python 包 / 系统级依赖 / 配置文件是否就绪，不进入 REPL
-    if args.doctor:
-        from agent.doctor import run_doctor
-        return run_doctor()
-
-    _launch_cwd = os.getcwd()
-    settings = load_settings(
-        workdir=args.workdir,
-        launch_dir=_launch_cwd,
-        follow_launch_cwd=True,
-    )
-
-    # CLI 参数覆盖配置（最高优先级）
-    overrides: dict[str, object] = {}
-    if args.provider:
-        overrides["provider"] = args.provider
-    if args.model:
-        overrides["model"] = args.model
-    if args.api_key:
-        overrides["api_key"] = args.api_key
-    if args.base_url:
-        overrides["base_url"] = args.base_url
-    if args.workdir:
-        overrides["workdir"] = args.workdir
-    if args.mode:
-        overrides["permission_mode"] = parse_mode(args.mode)
-    if args.max_tokens:
-        overrides["max_tokens"] = args.max_tokens
-    if args.max_iterations:
-        overrides["max_iterations"] = args.max_iterations
-    if args.verbose:
-        overrides["verbose"] = True
-    if args.debug:
-        overrides["debug"] = True
-    if args.no_boot:
-        overrides["boot_animation"] = False
-    if args.quick:
-        overrides["boot_animation"] = False
-        overrides["enable_mcp"] = False
-        overrides["enable_lsp"] = False
-        overrides["quick_start"] = True
-    if args.no_update_check:
-        overrides["update_check"] = False
-    settings = settings.with_overrides(**overrides)
-
-    # serve 模式（桌面壳）未显式指定 --workdir 时，回到上次活跃项目：
-    # 桌面「选文件夹作为项目」把当前项目写入 projects.toml 的 last_active，
-    # 重启 serve 即据此恢复 workdir（实现"重开续用最近项目"）。仅在记录的
-    # 目录仍存在时启用，目录被删/移动则回退到默认 workdir（进程 cwd）。
-    # @author aceFelix
-    if args.serve and not args.workdir:
-        from agent.config.projects_registry import get_last_active_existing
-        _last = get_last_active_existing()
-        if _last:
-            settings = settings.with_overrides(workdir=_last)
-
-    # W1 判断层启动接线：最终 settings 快照注入 policy 模块（CLI 与 serve
-    # 都经 main() 进入，daemon 子进程同样受益）；未注入时 policy_gate
-    # 用安全缺省，行为全回落既有管线。@author aceFelix
-    from agent.core.policy import init_policy
-    init_policy(settings)
-    # 技能包 / 插件系统总开关：同为启动期快照（改完要重启），口径与
-    # enable_mcp / enable_lsp 一致。@author aceFelix
-    from agent.bootstrap import init_extension_switches
-    init_extension_switches(settings)
-
-    # 切到工作目录（不存在则自动创建）
-    try:
-        os.makedirs(settings.workdir, exist_ok=True)
-        os.chdir(settings.workdir)
-    except OSError as e:
-        print(f"无法进入工作目录 {settings.workdir}: {e}", file=sys.stderr)
-        return 1
-
-    # 交互式首次配置（--init [full|voice]）
-    if args.init is not None:
-        from agent.commands.handlers.init_command import run_init_cli_from_args
-
-        return run_init_cli_from_args(args.init)
-
-    # 阶段 12 P4：全新机器上直接问三件，不让用户先去读文档跑 /init。
-    # 判定与提问都放在 onboarding 里：非交互（管道/CI）不问，取消过一次就不再问。
-    # 写完盘要重新 load 一次——provider 构建读的是 settings，内存里的还是旧值。
-    # @author aceFelix
-    if not args.serve:
-        from agent.config import onboarding
-
-        onboarding.note_start()
-        if onboarding.should_onboard(settings):
-            from agent.ui.cli import RichCLI as _CLI
-            _ui = _CLI(verbose=False, boot_animation=False)
-            try:
-                asyncio.run(onboarding.run_quick_setup(_ui, settings))
-            except KeyboardInterrupt:
-                pass
-            settings = load_settings(
-                workdir=args.workdir,
-                launch_dir=_launch_cwd,
-                follow_launch_cwd=True,
-            )
-            settings = settings.with_overrides(**overrides)
-
-    # 查看当前生效配置
-    if args.config_show:
-        from agent.ui.cli import RichCLI
-        ui = RichCLI(verbose=False, boot_animation=False)
-        provider = _build_provider(settings, model_type="text")
-        from agent.commands.handlers.config_commands import _show_config
-        _show_config(ui, settings, provider, mcp_client=None)
-        return 0
-
-    # headless API 服务：不渲染本地 UI，桌面壳（jarvis-desktop）经 WS 接入
-    if args.serve:
-        from agent.serve import run_serve
-        return run_serve(settings)
-
-    try:
-        return asyncio.run(repl(settings))
-    except KeyboardInterrupt:
-        return 130
+from agent.cli_args import parse_args
+from agent.cli_dispatch import main
 
 
 if __name__ == "__main__":

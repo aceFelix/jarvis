@@ -1,0 +1,131 @@
+"""反应炉粒子的纯模型（不依赖 Qt，可单测）。
+
+三层粒子环 + 中心核的动画状态；`step(dt, level, state)` 只做数值演进，
+真正绘制在 `window.ReactorWindow.paintEvent` 里。这样：
+- 单测不需要 QApplication（CI 无 GUI 也能跑）；
+- 绘制代码集中在一个文件，调视觉效果时不用碰模型。
+
+半径用「相对窗口边长的比例」表示，与 DPI/窗口尺寸解耦。
+
+@author aceFelix
+@since 2026-12-02
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+TAU = math.tau
+
+#: 双主题色板（与托盘图标、气泡同一套颜色）
+THEME_COLORS: dict[str, tuple[int, int, int]] = {
+    "jarvis": (79, 195, 247),   # 淡电光蓝
+    "friday": (105, 240, 174),  # 淡荧光绿
+}
+
+
+@dataclass
+class Particle:
+    """单个粒子：角度决定位置，速度决定公转，phase 给半径加个体差异。"""
+
+    angle: float
+    base_radius: float   # 相对半径（0~0.5）
+    speed: float         # rad/s（正=逆时针，负=顺时针）
+    size: float          # 直径（px，按 360 基准）
+    phase: float         # 个体相位（0~TAU），让扩散不同步
+    #: 每帧计算出的实际半径（含电平外扩），供绘制读
+    radius: float = 0.0
+
+
+#: 三层环：(数量, 基础相对半径, 公转速度 rad/s, 粒子直径基准)
+#: 2026-12-02 二次调优：粒子数 110 → 160（用户要求“周边粒子多一点”）
+_LAYERS: tuple[tuple[int, float, float, float], ...] = (
+    (48, 0.18, 0.55, 2.4),
+    (68, 0.28, -0.32, 2.0),
+    (44, 0.40, 0.18, 1.8),
+)
+
+
+class ParticleField:
+    """一批粒子的状态集（同一主题、同一窗口尺寸）。"""
+
+    def __init__(self, size: int, theme: str = "jarvis") -> None:
+        """
+        Args:
+            size: 窗口边长（px）；粒子基准尺寸按 360 归一。
+            theme: ``jarvis`` / ``friday``。
+        """
+        self.size = max(120, int(size))
+        self.theme = theme if theme in THEME_COLORS else "jarvis"
+        self._scale = self.size / 360.0
+        self.particles: list[Particle] = []
+        rng = 12_345  # 固定种子：同尺寸同主题每次生成一致，便于对比调参
+        for count, radius, speed, psize in _LAYERS:
+            for i in range(count):
+                rng = (1103515245 * rng + 12345) % (2**31)
+                jitter = (rng % 1000) / 1000.0 - 0.5
+                self.particles.append(
+                    Particle(
+                        angle=(i / count) * TAU + jitter * 0.15,
+                        base_radius=radius + jitter * 0.02,
+                        speed=speed * (0.9 + 0.2 * ((rng >> 8) % 100) / 100.0),
+                        size=max(1.0, psize * self._scale),
+                        phase=jitter * TAU,
+                    )
+                )
+        #: 中心核呼吸相位（随电平放大）
+        self.core_phase = 0.0
+        #: 从核心向外扩散的声波环（相对半径列表）；电平足够大时才生成
+        self.ripples: list[float] = []
+        self._ripple_cd = 0.0
+
+    # ---- 主题 ----
+
+    @property
+    def color(self) -> tuple[int, int, int]:
+        """当前主题色（RGB）。"""
+        return THEME_COLORS[self.theme]
+
+    def set_theme(self, theme: str) -> None:
+        """切主题（jarvis ↔ friday），未知值回退 jarvis。"""
+        self.theme = theme if theme in THEME_COLORS else "jarvis"
+
+    # ---- 演进 ----
+
+    def step(self, dt: float, level: float, state: str) -> None:
+        """推进一帧。
+
+        Args:
+            dt: 帧间隔（秒），外部已钳制上限（防长时间挂起后跳帧）。
+            level: 当前音频电平 0.0~1.0（已平滑、已做视觉增益）。
+            state: 语音状态（listening/thinking/speaking/...）。
+        """
+        level = min(1.0, max(0.0, level))
+        # 思考态：整体转速加快、无电平外扩（还没出声）
+        thinking = state == "thinking"
+        # 说话时整体转得更快：音量越大环转得越快，单独加外扩不够“活”
+        speed_scale = (2.4 if thinking else 1.0) * (1.0 + level * 0.9)
+        # 电平外扩：幅度放大到峰值 0.285 相对半径（360px 下约 100px）
+        expand = 0.0 if thinking else 0.025 + level * 0.26
+        self.core_phase = (self.core_phase + dt * (3.2 if thinking else 1.6)) % TAU
+
+        for p in self.particles:
+            p.angle = (p.angle + p.speed * speed_scale * dt) % TAU
+            # 个体相位让同一环的粒子扩散不同步，看起来像波而不是同心圆
+            wobble = 0.5 + 0.5 * math.sin(self.core_phase * 1.7 + p.phase)
+            p.radius = max(0.02, p.base_radius + expand * wobble)
+
+        # 声波环：电平超过阈值时每隔一小段时间从核心发一圈，向外扩散并衰减
+        self._ripple_cd = max(0.0, self._ripple_cd - dt)
+        if not thinking and level > 0.08 and self._ripple_cd <= 0.0:
+            self.ripples.append(0.10)
+            self._ripple_cd = 0.08
+        for i in range(len(self.ripples) - 1, -1, -1):
+            self.ripples[i] += dt * (0.35 + level * 0.35)
+            if self.ripples[i] > 0.52:
+                self.ripples.pop(i)
+
+    def core_radius(self, level: float) -> float:
+        """中心核当前半径（px）：基础 + 电平脉动（0.07→0.135，接近一倍）。"""
+        return self.size * (0.07 + 0.065 * min(1.0, max(0.0, level)))

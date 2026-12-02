@@ -346,6 +346,20 @@ FLAT_DOMAINS: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
         ("announce_voice", "repair_announce_voice"),
         ("background_over_s", "repair_background_over_s"),
     )),
+    # [resident] 表：终端本体常驻形态（v2.7，2026-12-02）。
+    # 字段类在 settings_resident.py（settings.py 已到 900 行门禁），
+    # 可代改元数据在 config_specs_resident.py。@author aceFelix
+    ("resident", (
+        ("enabled", "resident_enabled"),
+        ("wake_on_start", "resident_wake_on_start"),
+        ("particle_theme", "resident_particle_theme"),
+        ("particle_size", "resident_particle_size"),
+        ("particle_fps", "resident_particle_fps"),
+        ("idle_hide_seconds", "resident_idle_hide_seconds"),
+        ("default_terminal", "resident_default_terminal"),
+        ("default_workdir", "resident_default_workdir"),
+        ("log_max_kb", "resident_log_max_kb"),
+    )),
 )
 
 #: 嵌套子表映射：(父表, 子表键, ((子键, Settings 字段), ...))

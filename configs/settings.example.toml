@@ -420,6 +420,21 @@ wait_deadline_hours = 72   # 条件等待最长时限（超时转 blocked_timeou
 checkpoint_max = 8         # 后台每推一步先打一个 shadow git 检查点（改动可回退）；
                            # 该配额与 [checkpoint].max_per_session 分族计数，不会把 /rewind 的消息级回退挤没
 
+[resident]
+# 终端本体常驻形态（v2.7）：托盘 + 反应炉粒子 + 语音待命。
+# 入口：pythonw -m agent.resident（无控制台）；jarvis --resident 在 P1 接入。
+# 默认全关：不装 extras、不开开关时，进程行为与现状完全一致。
+# @author aceFelix
+enabled = false            # 常驻总开关
+wake_on_start = false      # 常驻即语音待命（麦克风常开，耗电与隐私自担）
+particle_theme = "jarvis"  # jarvis=电光蓝 / friday=荧光绿
+particle_size = 360        # 反应炉直径（px），上限 480
+particle_fps = 30          # 动画帧率，上限 30（透明窗口软件合成，高了会烧 CPU）
+idle_hide_seconds = 3.0    # 静默多久后彻底隐藏粒子窗口（隐藏即停表）
+default_terminal = "auto"  # auto/cmd/powershell/pwsh/gitbash/wt
+default_workdir = ""       # 终端启动目录；空 = 沿用全局 workdir 解析
+log_max_kb = 512           # resident.log 轮转阈值（KB）
+
 [maintenance]
 # 系统维护层（阶段 12）：清理 / 查毒 / 性能诊断。
 # 代码见 agent/core/maintenance/（rules / scanner / cleaner / psrun / defender / health），

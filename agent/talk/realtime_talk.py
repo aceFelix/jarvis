@@ -230,6 +230,7 @@ class RealtimeTalk(RealtimeEngine):
         delegate_registry: Any = None,
         delegate_settings: Any = None,
         delegate_config: Any = None,
+        wake_waiter: Any = None,
     ) -> None:
         self._tools_mode = "builtin"  # 全量模式已移除，仅保留属性兼容旧测试/日志
         self._delegate_enabled = bool(delegate_enabled)
@@ -267,18 +268,62 @@ class RealtimeTalk(RealtimeEngine):
             rescue=rescue,
         )
         self._pya: Any = None
+        #: 本次会话是否由 end_conversation（退下）结束：True=进待机，False=彻底退出
+        self._ended_by_tool = False
+        #: 宿主彻底停止（ESC / 托盘菜单）：待机循环也靠它退出
+        self._stop_requested = False
+        #: 待机唤醒实现（宿主注入；talk 层不依赖 voice，见分层守卫）
+        self._wake_waiter = wake_waiter
 
     def _make_speaker(self) -> "_TerminalSpeaker":
         """构造终端输出流包装（支持打断时关流重开）。"""
         return _TerminalSpeaker(self._pya)
 
     async def run(self, ui) -> None:
-        """启动实时对话（终端路径）。ESC 退出。"""
+        """启动实时对话；说「退下」进待机，喊「星期五」重连；ESC 彻底退出。
+
+        2026-12-02 新增待机唤醒：end_conversation 不再退出进程，而是断开实时
+        连接进入本地待机（QwenASR 短录音 + 唤醒词匹配），听到「星期五」后
+        重连新会话。重连是**新会话**，待机前的实时上下文不保留（在服务端）。
+        """
 
         if pyaudio is None:
             ui.error("缺少 pyaudio 库，请运行: pip install pyaudio（Windows 上可能需要从 https://www.lfd.uci.edu/~gohlke/pythonlibs/#pyaudio 下载 whl 安装）")
             return
 
+        # 麦克风互斥：/voice 与 /talk、以及两个 /talk 不能同时跑。
+        # 2026-11-25 实机：两个引擎同时开麦/放音，互相把对方的声音当插话，
+        # 表现为双份 local barge、声音混乱。没有锁时只能靠用户自己避。
+        # 锁放在 run 外层：待机听唤醒词期间仍要占用麦克风，不能中途释放。
+        from agent.audio.mic_lock import acquire_voice_lock, release_voice_lock
+
+        lock_ok, lock_info = acquire_voice_lock()
+        if not lock_ok:
+            ui.error(f"麦克风被其他语音会话占用：{lock_info}")
+            return
+
+        self._stop_requested = False
+        try:
+            while not self._stop_requested:
+                reason = await self._run_once(ui)
+                if reason != "standby" or self._stop_requested:
+                    break
+                if not await self._wait_for_wake(ui):
+                    break
+                self._ended_by_tool = False
+                ui.info("🔔 已唤醒，重新连接实时对话…")
+        finally:
+            release_voice_lock()
+            self._cleanup()
+            ui.info("\n已退出实时语音对话")
+
+    async def _run_once(self, ui) -> str:
+        """建立一次实时会话并跑到结束。
+
+        Returns:
+            ``"standby"``（说了退下，进待机）、``"exit"``（ESC/正常退出）、
+            ``"error"``（音频设备或连接失败）。
+        """
         # 初始化 PyAudio（音频传输对象，注入引擎鸭子类型接口）
         # INPUT_RATE / OUTPUT_RATE 已在模块顶部从 realtime_const 导入，此处不再局部重复导入
         self._pya = pyaudio.PyAudio()
@@ -289,19 +334,8 @@ class RealtimeTalk(RealtimeEngine):
         except Exception as e:
             ui.error(f"音频设备初始化失败: {e}")
             self._cleanup()
-            return
+            return "error"
         self.attach_audio(mic, self._make_speaker())
-
-        # 麦克风互斥：/voice 与 /talk、以及两个 /talk 不能同时跑。
-        # 2026-11-25 实机：两个引擎同时开麦/放音，互相把对方的声音当插话，
-        # 表现为双份 local barge、声音混乱。没有锁时只能靠用户自己避。
-        from agent.audio.mic_lock import acquire_voice_lock, release_voice_lock
-
-        lock_ok, lock_info = acquire_voice_lock()
-        if not lock_ok:
-            ui.error(f"麦克风被其他语音会话占用：{lock_info}")
-            self._cleanup()
-            return
 
         mode = "半双工轮替·AI 说完你再说" if self._half_duplex else "全双工·说话打断"
         ui.info("=" * 56)
@@ -395,9 +429,42 @@ class RealtimeTalk(RealtimeEngine):
             if collab_window is not None:
                 collab_window.shutdown()
                 self._collab_window = None
-            release_voice_lock()
             self._cleanup()
-            ui.info("\n已退出实时语音对话")
+        return "standby" if self._ended_by_tool else "exit"
+
+    async def _wait_for_wake(self, ui) -> bool:
+        """待机：调用宿主注入的 waiter（实现见 `agent/voice/standby_wake.py`）。
+
+        为什么不在 talk 层直接实现：分层守卫规定 talk 不得 import voice，
+        而唤醒监听需要 STT 工厂与唤醒词匹配（均在 voice 包）。
+
+        Returns:
+            True = 听到唤醒词，可重连；False = 被停止/未注入/识别异常。
+        """
+        if self._wake_waiter is None:
+            ui.warn("宿主未提供待机唤醒能力，本次直接退出")
+            return False
+        try:
+            return bool(
+                await self._wake_waiter(ui, lambda: self._stop_requested)
+            )
+        except Exception as e:  # 等待器异常不能炸掉整个会话循环
+            ui.warn(f"待机唤醒异常：{type(e).__name__}: {e}")
+            return False
+
+    def stop(self) -> None:
+        """宿主彻底停止（ESC / 托盘菜单）：待机循环也靠 _stop_requested 退出。
+
+        不在 talk 层直接打断 voice 的阻塞录音（分层守卫：talk 不依赖 voice）；
+        待机 waiter 每轮之间检查 _stop_requested，最多滞后一轮短录音。
+        """
+        self._stop_requested = True
+        super().stop()
+
+    def _request_graceful_stop(self) -> None:
+        """end_conversation（退下）：标记「进待机」，再走父类 8 秒告别宽限。"""
+        self._ended_by_tool = True
+        super()._request_graceful_stop()
 
     # ------------------------------------------------------------------
     # 终端侧辅助

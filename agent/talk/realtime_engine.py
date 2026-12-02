@@ -655,10 +655,13 @@ class RealtimeEngine(RealtimeRecvMixin, RealtimeRescueMixin):
                 chunk_count += 1
                 if chunk_count >= VOLUME_REPORT_INTERVAL:
                     chunk_count = 0
-                    try:
-                        ui.on_volume(_rms(data))
-                    except Exception:
-                        pass
+                    # AI 说话期间不上报麦克风电平：此时麦克风被回声抑制压低，
+                    # 上报会覆盖 realtime_recv 里喂入的播放电平，导致粒子不波。
+                    if not self._ai_speaking:
+                        try:
+                            ui.on_volume(_rms(data))
+                        except Exception:
+                            pass
 
                 await asyncio.sleep(SEND_INTERVAL)
             except asyncio.CancelledError:

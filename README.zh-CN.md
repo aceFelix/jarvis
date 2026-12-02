@@ -140,6 +140,7 @@
 | 🧹 **清理 / 查毒 / 体检** | `/disk` 出可回收清单且能回答**“空间到底被谁占了”**（`--top` 目录体积排行）；`/clean` 走**隔离区**（移走而非复制，随时 `/clean --restore` 还原），其中**崩溃转储与错误上报队列删了完全无感，开了即可无人值守自动清**（`/clean --auto-status` 看名单，`/clean --auto` 立即跑）；`/health` 七区块体检（资源/磁盘/安全/进程/启动项/电源/温度）。杀软判定看 `SecurityCenter2` 而不只是 Defender 自身字段——**装了第三方杀软不会被误报“没有实时防护”**；非管理员读不到的区块**如实标注需提权**，不显 0 | [系统维护层](docs/architecture/19-系统维护层.md) |
 | 🩺 **知道自己缺什么** | `/health caps` 把 13 项能力实测自查（包 / 二进制 / **浏览器内核** / 凭据；`--deep` 真起一次浏览器、真截一帧屏拿证据）。缺件的工具**在调用前就拦住**并说清缺哪一条、实测依据、怎么补，回执里硬写「本次调用没有执行，禁止当成已验证」；`/repair` 让它自己补回缺件（四个白名单动作 + 六道门：超 200MB 就算 yolo 也要问、`/away` 一律升回待批、**修完必须复测才算成**）；模型无视觉时提示词改给替代手段降级链，截图回执只说「附上」不说「看见」 | [能力自检层](docs/architecture/20-能力自检与自我修复.md) |
 | 🔐 **安全底线** | 五层权限 + 四级沙箱 + 操作审计 + keyring 加密存储，危险操作硬阻断 | [核心机制](docs/guide/concepts.md#五层权限系统) |
+| 🛰️ **常驻托盘（终端本体）** | `jarvis --resident` 常驻系统托盘：桌面图标选终端（cmd/PowerShell/Git Bash…）打开 REPL，关窗后托盘继续待命；右键切换 **Jarvis voice**（半双工，喊「贾维斯」唤醒）/ **Friday talk**（全双工，说「退下」进待机、喊「星期五」重连）；语音时屏幕中央浮现反应炉粒子（蓝/绿，随音波波动，静默自动隐藏且点击穿透）；提醒由贾维斯音色播报。依赖 PySide6（extras `resident`） | [使用指南](USER_GUIDE.md#常驻托盘终端本体v27) · [方案](docs/plans/voice/resident-tray-voice-plan.md) |
 
 **接入自由**：支持 11 家厂商（阿里云 DashScope / DeepSeek / OpenAI / 智谱 / Anthropic / Kimi / MiniMax / SiliconFlow / 小米 MiMo / Google Gemini / 自定义兼容服务），`/models` 双击即改、运行中热切换。
 
@@ -160,7 +161,8 @@ jarvis           # 开聊：自然语言直接说，"/" 弹命令面板，Tab �
 - 所有配置在 `~/.jarvis/`（settings.toml + models.toml），`/mode` 切换权限模式，`/think` 调深度思考
 - **懒得改配置就直接说**：“太吵了”“每天 7:15 给我出简报”“把我切窗口的记录关掉”——它自己改配置并当场生效，回执含原值多少、怎么 `/undo` 回退；沙箱开关与凭据一律拒绝（那是它该守的护栏）
 - 遇到功能不可用？`jarvis --doctor` 一键诊断依赖与配置；想知道它现在**到底能干什么、缺什么**，开聊后打 `/health caps`（加 `--deep` 让它真起一次浏览器给你看证据），缺的内核可以 `/repair` 让它自己装回来
-- 只装了核心依赖时，GUI / 浏览器 / 摄像头 / 语音这些可选能力按 8 个 extras 组安装（`gui` `browser` `mcp` `camera` `vision` `voice` `daemon` `wechat`）：`pip install "jarvis-agent[browser,gui,voice]"`，全部分组见 [安装指南](docs/guide/installation.md)；**playwright 的浏览器内核不在 pip 依赖里**，装完包还要 `python -m playwright install chromium`，或直接让 `/health caps browser.selfcheck --repair` 代跑
+- 只装了核心依赖时，GUI / 浏览器 / 摄像头 / 语音这些可选能力按 9 个 extras 组安装（`gui` `browser` `mcp` `camera` `vision` `voice` `daemon` `resident` `wechat`）：`pip install "jarvis-agent[browser,gui,voice]"`，全部分组见 [安装指南](docs/guide/installation.md)；**playwright 的浏览器内核不在 pip 依赖里**，装完包还要 `python -m playwright install chromium`，或直接让 `/health caps browser.selfcheck --repair` 代跑
+- **常驻托盘（可选）**：`pip install "jarvis-agent[resident]"` 后 `jarvis --resident` 常驻托盘；首次用 `jarvis --install-shortcut` 生成桌面图标（双击可选 cmd / PowerShell / Git Bash 打开终端，关窗后托盘继续待命），详见 [常驻托盘](USER_GUIDE.md#常驻托盘终端本体v27)
 - 启动后台检查新版本，发现更新提示 `/update` 一键升级（`--no-update-check` 可关闭）
 - 本仓库在 [GitCode](https://gitcode.com/acefelix/jarvis) 与 [GitHub](https://github.com/aceFelix/jarvis) 双平台同步托管，每次提交两边一并推送
 

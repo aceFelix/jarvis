@@ -122,9 +122,17 @@ class RealtimeRecvMixin:
                     for start in range(0, len(audio), _WRITE_CHUNK_BYTES):
                         if gen_at_decode != self._response_gen:
                             break
-                        await asyncio.to_thread(
-                            self._spk.write, audio[start:start + _WRITE_CHUNK_BYTES]
-                        )
+                        chunk = audio[start:start + _WRITE_CHUNK_BYTES]
+                        # 播报电平：反应炉粒子随星期五的声音波动（只写一个 float）。
+                        # 2026-12-02 补：此前只有麦克风电平，AI 说话时被压低成接近 0，
+                        # 表现为“星期五说话时粒子不动”。
+                        try:
+                            from agent.audio import level_hub
+
+                            level_hub.feed(level_hub.rms16(chunk))
+                        except Exception:
+                            pass
+                        await asyncio.to_thread(self._spk.write, chunk)
 
             elif t == "response.created":
                 # 一次新的服务端响应开始 → 标记为活动响应，供打断判定使用

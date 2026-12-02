@@ -28,18 +28,17 @@ if sys.version_info >= (3, 11):
 else:  # pragma: no cover
     import tomli as tomllib  # type: ignore[import-not-found,no-redef]
 
-from agent.config.models_config import (
-    auto_split_user_config,
-    models_path_for,
-    user_config_paths,
-)
+from agent.config.models_config import auto_split_user_config, models_path_for, user_config_paths
 from agent.config.settings_domains import apply_domain_tables
+# [resident] 域字段独立成 dataclass 基类：settings.py 已到 900 行门禁，
+# 新域不允许继续往里堆；继承后 Settings 对外仍是扁平属性。@author aceFelix
+from agent.config.settings_resident import ResidentFields
 from agent.config.workspace import prefer_launch_workdir, resolve_workdir
 from agent.permissions.modes import PermissionMode, parse_mode
 
 
 @dataclass
-class Settings:
+class Settings(ResidentFields):
     """应用配置。
 
     CLI 参数会覆盖这些字段（在 main.py 里合并）。

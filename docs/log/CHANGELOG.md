@@ -19,7 +19,144 @@
 
 ## [Unreleased]
 
-（暂无）
+### 新增（终端本体常驻形态 P0：托盘骨架，2026-12-02）
+
+- 新增 `[resident]` 配置域（9 项）：总开关、语音待命、粒子主题/尺寸/帧率、
+  静默隐藏秒数、默认终端与启动目录、日志上限；**默认全关**，不装 extras、
+  不开开关时进程行为与现状完全一致。
+- 新增 `agent/resident/` 包：单实例守卫（pid + 心跳 TTL，不用 `os.kill` 探活）、
+  `~/.jarvis/logs/resident.log` 文件日志与轮转、Qt 托盘骨架（P0 占位菜单，
+  语音与粒子在 P1/P2 接入）。
+- 新增 extras `resident`（`PySide6>=6.5`，托盘与透明粒子窗口共用同一 Qt
+  主循环），并并入 `all`。
+- 入口：`python -m agent.resident`（开发期）/ `pythonw -m agent.resident`
+  （生产形态，无控制台）；`jarvis --resident` 将在 P1 接入（main.py 已到
+  行数门禁，需先拆分）。
+- 配置层拆分：`agent/config/settings_resident.py`（`ResidentFields` dataclass
+  基类）与 `agent/config/config_specs_resident.py`（9 项真源）——原文件已到
+  900 行上限，沿用 `config_specs_llm.py` 的延迟导入先例。
+- 文档：调研 `docs/research/resident-tray-voice.md`、计划
+  `docs/plans/voice/resident-tray-voice-plan.md`。
+- 测试：`tests/resident/` 13 例（单实例、配置一致性、TOML 映射）；
+  `tests/config` 555 例回归通过。
+
+### 新增（终端本体常驻形态 P1：双语音模式 + 主动播报，2026-12-02）
+
+- 托盘菜单接入两种语音模式（**单飞互斥**）：Jarvis voice（半双工
+  `voice_loop`）与 Friday talk（全双工 `RealtimeTalk`）；勾选态与真实状态
+  双向同步，聆听/思考/播报/待机等状态显示在托盘 tooltip。
+- 主动播报接入常驻进程：复用 `ProactiveHub`（Scheduler / 感知 / 任务脊柱），
+  `proactive_notify` 事件转托盘气泡；语音会话进行中 `busy_probe` 为真，
+  hub 只弹气泡不朗读，不抢麦。
+- 新增 `agent/resident/`：`tray`（菜单 + 跨线程信号桥）、`voice_host`
+  （启停状态机，会话装配在后台线程）、`proactive_host`（本地队列消费）、
+  `session`（QueryLoop/ToolContext 装配）、`ui`（无终端 UI 鸭子类型，
+  `ask_user` 无法弹窗时如实返回空串）。
+- 跨进程互斥复用现有 `mic_lock`：被终端 `/voice` 或另一实例占用时，
+  托盘提示占用 PID 并回 idle。
+- **修复**：托盘语音会话补挂提醒/截止日期工具（`registry_hook`，与 serve
+  同口径）。此前未挂时，用户在托盘里说「提醒我喝水」会被模型绕道 Bash 建
+  VBS（Windows SAPI 机械女音），而不是走 Scheduler + CosyVoice；现与
+  `ProactiveHub` 共享同一 Scheduler/DeadlineTracker，到期播报走贾维斯音色。
+- 托盘提醒/提示改为**自定义聊天气泡**（`agent/resident/bubble.py`）：贴在
+  托盘图标正上方、小尾巴指向图标、电光蓝描边、6 秒自动淡出、点击关闭；
+  替掉系统通知横幅（位置与样式不可控）。
+- **修复（2026-12-02 实机三条）**：① 气泡淡入动画结束也会触发
+  `finished → hide`，导致第二条消息一闪即隐——淡入/淡出拆成两个独立动画；
+  ② 语音「退下」仍在待机（mode 非 idle），旧 `busy_probe` 把待机当忙，
+  提醒永远不朗读——新增 `VoiceHost.is_busy()`（待机/空闲不算忙）；
+  ③ 气泡与菜单状态在语音/播报线程直接操作 QWidget——`ResidentTray` 改
+  继承 QObject + `@Slot`，信号连接改 `QueuedConnection` 排队回主线程。
+- 测试：`tests/resident/` 23 例（新增语音宿主状态机、ResidentUI 与会话钩子用例）。
+
+### 新增（终端本体常驻形态 P2：反应炉粒子 UI，2026-12-02）
+
+- 语音进行时屏幕中央浮现反应炉粒子：三层粒子环 + 中心核，随麦克风/播报
+  电平波动；Jarvis 电光蓝 / Friday 荧光绿。
+- 新增 `agent/audio/level_hub.py`：汇总三路 RMS（TTS 播放块 / STT 录音帧 /
+  Friday 的 `on_volume`），粒子每帧读 `latest()`；超过 0.5s 无新数据自动回落。
+- 新增 `agent/resident/particles.py`（纯模型，可单测）与 `window.py`：
+  `WindowTransparentForInput` 点击穿透、不抢焦点、不占任务栏；待机
+  `idle_hide_seconds` 后隐藏并**停表**（隐藏即零 CPU，帧率上限 30）。
+- 2026-12-02 波动调优（用户实机反馈“波动不明显”）：真实 RMS 常见只有
+  0.05~0.2，旧映射几乎看不出变化——新增视觉增益 ×2.5、外扩峰值提到 0.22、
+  核心脉动近一倍、转速随音量加快，并新增从核心向外扩散的**声波环**
+  （安静/思考态不出现）。调参入口：`window._LEVEL_GAIN` 与
+  `particles._LAYERS`。
+- 2026-12-02 二次调优：粒子 110 → 160、视觉增益 2.5 → 3.5、外扩峰值
+  0.22 → 0.285、核心脉动 0.07→0.135、波纹描边更亮。
+- **修复**：`ResidentUI` 补齐实时引擎的转写回调（`on_user_transcript` /
+  `on_ai_transcript` / `on_ai_transcript_delta`）——此前缺 `on_user_transcript`，
+  Friday talk 首轮对话即报 `'ResidentUI' object has no attribute ...` 并退出。
+- 测试：`tests/resident/` 39 例（新增粒子模型与电平总线用例）。
+
+### 新增（Friday talk 待机唤醒，2026-12-02）
+
+- 说「退下」不再退出 `/talk`：`end_conversation` 结束实时会话后进入**待机**
+  （断开实时连接、不占实时计费），本地 QwenASR 短录音循环匹配唤醒词
+  「星期五 / friday」（字面 + 拼音，与贾维斯的唤醒词区分）。
+- **分层修正（2026-12-02）**：待机监听实现从 talk 层下沉到
+  `agent/voice/standby_wake.py`，由宿主（终端 `voice_commands` / 托盘
+  `voice_host`）以 `wake_waiter` 注入——恢复「talk 不依赖 voice」的分层
+  守卫（tests/test_audio_layering_guard.py），职责也更合理。
+- 喊「星期五」后自动重连新会话（约 2~3 秒：一轮 ASR 判停 + 握手）；
+  **重连是新会话**，待机前的实时上下文不保留（在服务端）。
+- 语音锁上提到 `run()` 外层：待机期间仍占用麦克风，防终端 `/voice`
+  或另一实例抢麦；终端 ESC / 托盘菜单 `stop()` 均可打断待机循环。
+- 测试：`tests/talk/test_realtime_standby.py` 5 例（唤醒词匹配、听到即返回、
+  停止可打断、退下/退出分流）。
+- **修复**：星期五播报时粒子不波动——实时链路的 `on_volume` 只送麦克风
+  电平（AI 说话时还被回声抑制压低），扬声器帧从未喂电平。现在
+  `response.audio.delta` 分片写入前喂 `level_hub`（与贾维斯 TTS 同口径），
+  且 AI 说话期间不再用麦克风电平覆盖播放电平。
+
+### 新增（终端本体常驻形态 P3：终端启动器 + 桌面快捷方式，2026-12-02）
+
+- 新增 `agent/resident/shells.py`：探测 cmd / PowerShell / pwsh / Git Bash /
+  Windows Terminal，并构造「在指定工作目录跑 jarvis」的启动命令（含空格/中文路径）。
+- 新增 `agent/resident/launcher.py`：tkinter 选择框 → 先确保托盘进程在跑
+  （`single_instance.is_running`）→ 在默认工作目录打开终端并运行 `jarvis`。
+- 新增 `agent/resident/shortcut.py`：桌面 `JARVIS.lnk` 创建/删除/状态
+  （PowerShell WScript.Shell，图标由 PIL 生成到 `~/.jarvis/jarvis.ico`）。
+  入口：`python -m agent.resident.shortcut install|uninstall|status`。
+- 测试：`tests/resident/` 58 例（终端探测/命令构造/快捷方式路径/单实例只读检查）。
+- **修复（2026-12-02 实机）**：① cmd 窗口报「文件名、目录名或卷标语法不正确」
+  且不启动 jarvis——`Popen(list)` 会走 CRT 引号转义，cmd.exe 不认；改为传原始
+  命令行字符串，并用 `cwd=` 代替 `cd /d`；powershell 改用 `& 'path'`。
+  ② Git Bash 漏检测——新增从 `where git` 推导安装根（本机在 D 盘也能找到）。
+  ③ jarvis 解析优先当前解释器同目录（保证快捷方式跑的是这份代码）。
+
+### 优化（托盘 UI 对齐驾驶舱风格，2026-12-02）
+
+- 终端选择框重做为深色 HUD（配色取自 `hud_theme.THEME_TASK` 任务驾驶舱：
+  深渊黑 + 电光青）：无边框可拖动、卡片式单选、选中项电青描边、
+  自绘启动/取消按钮（悬停变色）。窗口尺寸按内容自适应收缩
+  （实测 400×253，消除了列表下方的空白）。
+- 托盘右键菜单应用深色 QSS（深渊黑底 / 电青描边 / 选中深青块），
+  顶部新增状态行（● 贾维斯 · 聆听中 / ● JARVIS · 待命）。
+
+### 新增（常驻能力补齐：MCP 接线 + wake_on_start，2026-12-02）
+
+- **MCP 接入常驻进程**（`agent/resident/mcp_host.py`）：专用事件循环线程 +
+  `MCPProxy` 跨循环代理（同循环直调、异循环 `run_coroutine_threadsafe` 投递）。
+  解决“每次语音新开循环/Friday 委派独立循环”导致的 MCP client 绑定冲突；
+  会话装配改用 `register_dynamic_tools`，顺带补上 CLI-Anything harness 与
+  LoadSkill——托盘工具面与终端同源，不再阙割。
+- **`[resident] wake_on_start` 接线**：为 true 时托盘启动 1.5 秒后自动进入
+  Jarvis voice 待命（此前字段存在但无代码读取）；麦克风被占/缺 key 由
+  `on_error` 气泡如实提示并回 idle。
+- 测试：`tests/resident/` 65 例（新增 MCP 跨循环代理/生命周期用例）。
+
+### 新增（jarvis CLI 接入常驻入口，2026-12-02）
+
+- `main.py` 按职责拆分：argparse 契约 → `agent/cli_args.py`（113 行）；入口路由
+  → `agent/cli_dispatch.py`（181 行）；581 行 REPL 主流程留在 `agent/main.py`
+  （900 → 694 行）。`agent.main:main` / `parse_args` 保留再导出（console_scripts
+  与既有测试不受影响）。
+- 新增 CLI 参数：`--resident`（= `python -m agent.resident`）、`--launcher`
+  （终端选择器）、`--install-shortcut` / `--uninstall-shortcut`。
+- 验证：`jarvis --version` / `--help`（4 个新参数可见）/ `--install-shortcut`
+  重建快捷方式；`tests/serve/engine + tests/commands` 349 passed；全量回归通过。
 
 ## [2.6.4] — 2026-11-30
 

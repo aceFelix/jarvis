@@ -557,7 +557,11 @@ _BASE_SPECS: tuple[ConfigSpec, ...] = (
 # 那些到这里都已定义完，故在模块末尾再做这次导入不会形成循环。
 from agent.config.config_specs_llm import LLM_SPECS  # noqa: E402
 
-CONFIG_SPECS: tuple[ConfigSpec, ...] = _BASE_SPECS + LLM_SPECS
+# 常驻托盘形态（v2.7）的 9 项同理独立成模块（2026-12-02），合并顺序不影响
+# 查找：协议键全局唯一，SPEC_BY_KEY 后建立。
+from agent.config.config_specs_resident import RESIDENT_SPECS  # noqa: E402
+
+CONFIG_SPECS: tuple[ConfigSpec, ...] = _BASE_SPECS + LLM_SPECS + RESIDENT_SPECS
 
 SPEC_BY_KEY: dict[str, ConfigSpec] = {s.key: s for s in CONFIG_SPECS}
 
