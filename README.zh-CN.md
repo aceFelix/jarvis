@@ -278,12 +278,12 @@ J.A.R.V.I.S. 现阶段仍处于**开发与验证阶段**，功能尚未完全稳
 
 </div>
 
-### 贾维斯 Agent 应用开发知识交流群
+### JARVIS 使用反馈交流群
 
 <div align="center">
 
-扫码加入，和其他Agent应用伙伴一起交流 Agent 应用开发经验、插件及各种AI玩法。
+扫码加入，反馈使用问题、提出建议，和其他用户交流 JARVIS 的各种想法。
 
-<img src="assets/communication/discussion-group.png" alt="微信群 Hello Jarvis." width="200"/>
+<img src="assets/communication/discussion-group.png" alt="JARVIS 使用反馈交流群。" width="200"/>
 
 </div>

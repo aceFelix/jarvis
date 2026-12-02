@@ -279,12 +279,12 @@ J.A.R.V.I.S. is still in **development and validation**; features are not yet fu
 
 </div>
 
-### Jarvis Agent App Development Community
+### JARVIS Feedback Group
 
 <div align="center">
 
-Scan to join and exchange Agent app development experience, plugins and various AI use cases with other Agent app peers.
+Scan to join the JARVIS feedback group — report issues, share suggestions and exchange use cases with other users.
 
-<img src="assets/communication/discussion-group.png" alt="WeChat group Hello Jarvis." width="200"/>
+<img src="assets/communication/discussion-group.png" alt="JARVIS feedback group." width="200"/>
 
 </div>
