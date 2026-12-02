@@ -8,7 +8,7 @@
 
 from __future__ import annotations
 
-from agent.resident.bubble import EDGE_GAP, compute_position
+from agent.resident.bubble_geometry import EDGE_GAP, compute_position
 
 SCREEN = (0, 0, 1920, 1040)
 
