@@ -29,6 +29,11 @@
 > 托盘语音/文本终端派生）已于 2026-08 下线；原 `--talk` 独立实时窗口已于 2026-09 删除。
 > 工作台历史开发计划见 [docs/plans/visualization/workbench-gui.md](../plans/visualization/workbench-gui.md)（已完结）。
 >
+> 📌 **常驻托盘于 v2.7 回归（2026-12-02）**：`[resident] enabled = true` 后 `jarvis --resident`
+> 就是一个自带语音与反应炉粒子的托盘进程（Qt，不依赖 Electron，也不启 `--serve`）；
+> `jarvis --install-shortcut` 生成桌面图标，双击选终端开 REPL。新形态不是旧 daemon 的复活——
+> 托盘自己就是会话宿主。完整形态与能力边界见 [08 号文档 §2.1](../architecture/08-Daemon模式.md)。
+>
 > 📌 **桌面安装包后端冻结**：本仓库 `packaging/` 存放把 `agent.serve` 用 PyInstaller 冻结成
 > 独立 `jarvis-serve.exe` 的入口（`serve_entry.py`）、打包规格（`jarvis-serve.spec`）与构建
 > 脚本（`build_serve.ps1`）；产物 `dist/jarvis-serve/` 由 jarvis-desktop 的 `npm run dist` 经

@@ -144,13 +144,14 @@ agent/
 │   ├── ilink.py       # iLink API 客户端（扫码登录/长轮询/发消息）
 │   ├── server.py      # WeChatBridge（消息循环 + 单例管理 + 24h 重连）
 │   └── ui.py          # WeChatUI（UIProtocol 实现，收集回复文本）
-├── daemon/            # 桌面入口辅助（原常驻 daemon 模式已下线）
-│   ├── hotkey.py      # 全局热键（跨平台）
-│   ├── hotkey_native.py # Windows 原生 RegisterHotKey（更快响应）
-│   └── platform_utils.py # 跨平台与可选依赖探测
-│   （daemon.py / tray.py / sessions.py / realtime.py / terminal_spawner.py /
-│    voice_state.py / notifications.py 已随 2026-08 托盘模式下线；
-│    autostart.py 随三栏 GUI 于 2026-10 退役。主动感知服务在 agent/core/daemon/）
+├── resident/          # 终端本体常驻托盘（v2.7，2026-12-02；详见 08 号文档 §2.1）
+│   ├── app.py / __main__.py  # 装配入口（--resident：单实例 → 日志 → Qt → 宿主 → 事件循环）
+│   ├── tray.py / bubble*.py  # 托盘菜单 + 跨线程信号桥 + 贴图标气泡
+│   ├── voice_host.py / session.py / ui.py  # 双语音单飞 + QueryLoop 装配 + 无终端 UI
+│   ├── proactive_host.py / mcp_host.py     # 主动播报宿主 / MCP 常驻循环 + 跨循环代理
+│   ├── window.py / particles.py            # 透明点击穿透粒子窗口 + 零 Qt 依赖粒子模型
+│   └── shells.py / launcher.py / shortcut.py / single_instance.py / logging.py
+│   （原 agent/daemon/ 已于 2026-11-01 整包删除；主动感知服务在 agent/core/daemon/）
 ├── config/            # 配置加载（TOML 多源合并 + 环境变量覆盖）
 │   ├── settings.py    # Settings 数据类 + TOML 加载
 │   ├── settings_domains.py # 声明式域表（TOML 段→扁平字段：checkpoint/policy/actions/tasks/percept/maintenance）

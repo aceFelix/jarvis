@@ -119,6 +119,7 @@
 | Capability | In one sentence | Docs |
 |---|---|---|
 | 🖥️ **Terminal-native Agent** | Rich terminal REPL + 76 built-in tools (MCP, plugins and harnesses are not counted) + ReAct orchestration, Ctrl+C interrupts at any stage | [Concepts](docs/guide/concepts.md) · [Commands](docs/guide/commands.md) |
+| 🛰️ **Resident tray (v2.7)** | Optional tray process kept alive after you close the terminal: one click for `/voice` (turn-by-turn) and `/talk` (full-duplex), a translucent arc-reactor particle layer in the middle of the screen that pulses with **whoever is speaking** (microphone or speaker, Jarvis blue / Friday green), click-through and frame-rate-capped, hidden with its timer stopped when idle; plus a desktop shortcut that opens your terminal of choice. **Off by default**, and it does not need the Electron shell | [08 · §2.1](docs/architecture/08-Daemon模式.md) (中文) |
 | 🎙️ **Listens & speaks** | `/voice` turn-by-turn chat (Space barge-in, auto-standby after 10s silence), `/talk` full-duplex realtime (speak to interrupt), TTS announces proactive reminders | [Voice](docs/guide/voice.md) |
 | 🖱️ **Operates your PC** | Mouse/keyboard/screenshot/window tools + visual template locating, drives any software like a human | [GUI Automation](docs/guide/ecosystem.md#gui-自动化) |
 | 👁️ **Shows what it is doing** | A live terminal timeline lists every tool, target, duration and failure; newly opened windows stay visible and topmost **without stealing focus or input**. **Any tool that opens a window is followed** through a generic observer, not a per-tool whitelist. Intermediate windows are closed at task end while final results, the foreground window and unsaved work are preserved. `/trace` replays the latest turn; traces keep paths and window titles only, never file contents | [Operation visibility](docs/plans/visibility/operation-visibility.md) |
@@ -162,6 +163,7 @@ jarvis           # Chat away: natural language directly, "/" for command palette
 - **Too lazy to edit config?** Just say “it is too loud”, “give me a daily briefing at 7:15”, or “stop logging my window switches” — it changes the setting and applies it immediately, with the old value and `/undo` instructions in the receipt; sandbox switches and credentials are always refused
 - Something not working? `jarvis --doctor` diagnoses dependencies and config in one shot. Want to know what it can **actually** do right now? Run `/health caps` in a session (`--deep` makes it prove a claim by really launching the browser), and `/repair` lets it install the missing kernel itself
 - Optional capabilities come in 9 extras groups (`gui` `browser` `mcp` `camera` `vision` `voice` `daemon` `resident` `wechat`): `pip install "jarvis-agent[browser,gui,voice]"`. **The playwright browser kernel is not a pip dependency** — after installing the package you still need `python -m playwright install chromium`, or let `/health caps browser.selfcheck --repair` run it for you
+- **Want it within earshot without the Electron shell?** `pip install "jarvis-agent[resident]"`, set `[resident] enabled = true` in `settings.toml`, then `jarvis --resident` (or `pythonw -m agent.resident` for a console-less process). `jarvis --install-shortcut` drops a desktop icon that opens your terminal of choice and runs `jarvis` in it; closing that terminal leaves the tray running. Everything is optional and off by default — without the extra and the switch the process behaviour is exactly as before
 - Checks for a new release in the background on startup; when found, run `/update` to upgrade (disable with `--no-update-check`)
 - Mirrored on [GitCode](https://gitcode.com/acefelix/jarvis) and [GitHub](https://github.com/aceFelix/jarvis) — every commit is pushed to both
 
@@ -180,6 +182,7 @@ jarvis           # Chat away: natural language directly, "/" for command palette
 | GUI automation (mouse / keyboard / screenshot / window) | ✅ | 🟡 | ⚠️ window mgmt limited (pygetwindow) |
 | Camera capture / gesture vision (mediapipe) | ✅ | 🟡 | 🟡 |
 | Realtime voice `/voice` · `/talk` (STT+TTS+AEC) | ✅ | 🟡 needs portaudio | 🟡 needs `portaudio19-dev` (all three need a DashScope key) |
+| Resident tray + arc-reactor particles + launcher | ✅ | 🟡 tray/particles are Qt only; shortcut & terminal launcher are Windows-only | 🟡 same as macOS |
 | Proactive butler (briefing / reminders / deadlines / system monitor) | ✅ | 🟡 | 🟡 |
 | W2 perception event bus | ✅ | 🟡 | 🟡 |
 | Foreground-window source | ✅ | 🟡 no process name | ⚠️ depends on pygetwindow, limited |
@@ -211,6 +214,7 @@ jarvis           # Chat away: natural language directly, "/" for command palette
 | Multi-agent / plugins / CLI-Anything / email | [docs/guide/ecosystem.md](docs/guide/ecosystem.md) (中文) |
 | Config reference / vendor setup / FAQ | [config-docs/](config-docs/configuration.md) (中文) |
 | Voice-agent collaboration / L0-L1-L2 delegation | [docs/architecture/21-语音Agent协作与委派.md](docs/architecture/21-语音Agent协作与委派.md) (中文) |
+| Resident tray / particle layer / terminal launcher | [docs/architecture/08-Daemon模式.md](docs/architecture/08-Daemon模式.md) (中文) |
 | Architecture (21 chapters) | [docs/architecture/](docs/architecture/00-索引.md) (中文) |
 | Testing / CI / publishing / directory layout | [docs/guide/development.md](docs/guide/development.md) (中文) |
 | Blueprint (vision · capability model · roadmap) | [docs/blueprint/BLUEPRINT.md](docs/blueprint/BLUEPRINT.md) |

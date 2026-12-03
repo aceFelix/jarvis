@@ -1,6 +1,6 @@
 # 实施计划：终端本体常驻形态（托盘 + 反应炉粒子 + 终端启动器）
 
-> 日期：2026-12-02 ｜ 作者：aceFelix ｜ 状态：**待审阅，未开发**
+> 日期：2026-12-02 ｜ 作者：aceFelix ｜ 状态：**P0–P3 已实施，P4 测试与文档随交付同步**（实施记录见文末附录 F）
 > 调研依据：`docs/research/resident-tray-voice.md`（同级 research 目录）
 > 前置约定：jarvis-desktop 暂停更新，本期不依赖、不改动桌面仓。
 
@@ -520,3 +520,47 @@ pythonw -m agent.resident.launcher            # 快捷方式指向这里
 3. 关闭终端 → 托盘仍在，播报正常；
 4. 再次双击快捷方式 → 不产生第二个托盘进程；
 5. 中文/含空格路径的 workdir 能正确启动。
+
+---
+
+## 附录 F：实施记录与偏差（2026-12-02）
+
+> 各阶段按附录 A~E 落地；本附录只记录「与计划不一致的地方」与「验证口径」，不重复实现细节。
+> 完整形态说明已入架构文档：[`docs/architecture/08-Daemon模式.md`](../../architecture/08-Daemon模式.md) §2.1。
+
+### F.1 交付对照
+
+| 阶段 | 交付 | 备注 |
+|---|---|---|
+| P0 | `agent/resident/` 包骨架、`[resident]` 9 项、extras `resident`、`--resident` | `cli_dispatch.py` 转调，不进 REPL 装配 |
+| P1 | 托盘菜单 + 双语音单飞 + 主动播报 + 气泡 + `ResidentUI` | 单飞互斥在 `VoiceHost`，跨进程靠 `mic_lock` |
+| P2 | `level_hub` + `particles` + `window` + 状态联动 + 隐藏停表 | 计划里的 `level.py` 改为进程级总线 `audio/level_hub.py` |
+| P3 | `shells` / `launcher` / `shortcut` + 四个 CLI 参数 | 快捷方式指向 `pythonw -m agent.resident.launcher` |
+| P4 | `tests/resident/` 11 个文件、走查清单、架构/README/CHANGELOG | 走查清单：[`docs/test/resident-testing.md`](../../test/resident-testing.md) |
+
+### F.2 与计划不一致的地方
+
+1. **电平数据源从「一条信号」改成「四源总线」**：计划只算了 Jarvis 播报/聆听；实际还差
+   星期五的 `on_volume` 与 `response.audio.delta`（后者不补的话，星期五说话时粒子不动——
+   2026-12-02 实机暴露并修复）。
+2. **气泡不用 `QSystemTrayIcon.showMessage`**：系统通知贴不住托盘图标，也做不出「图标是
+   发送者」的聊天感；改为自绘 `TrayBubble`（几何拆到 `bubble_geometry.py`，供无 Qt 的 CI
+   单测）。
+3. **菜单暂未实现「打开终端 / 重载配置」**：终端入口改走桌面快捷方式（`launcher.py`）；
+   配置改动需重启托盘。
+4. **MCP 不是 P4 才接**：`mcp_host.py` 在 P2/P3 期间就补上了常驻循环 + 跨循环代理，
+   否则托盘工具面比终端少一套，与「不阙割能力」目标不符。
+5. **半双工会话仍不落盘**：`voice_loop` 的 `ctx.messages` 只在内存，重启即新会话；
+   需要落盘时再对齐 `main.py` 的会话命名/标题逻辑。
+6. **粒子视觉二次调参**（用户实机反馈后）：粒子 110 → 160、视觉增益 2.5 → 3.5、
+   外扩峰值 0.22 → 0.285、核心脉动 0.07 → 0.135，并新增声波环。
+
+### F.3 验证口径
+
+```bash
+python -m pytest tests/resident tests/talk -q    # 264 passed（2026-12-02）
+```
+
+实机判据不在单测里，走 `docs/test/resident-testing.md` 的 R-01~R-39（重点 R-21/R-22：
+待机隐藏后 CPU≈0、连续对话 10 分钟 CPU<5% 且无内存增长）。
+
