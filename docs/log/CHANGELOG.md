@@ -9,7 +9,7 @@
 
 | 系列 | 收录版本 | 位置 |
 |---|---|---|
-| 2.6.x | 2.6.0 — 2.6.4 | 本文文件 |
+| 2.6.x | 2.6.0 — 2.6.5 | 本文文件 |
 | 2.5.x | 2.5.0 – 2.5.4 | [changelog/v2.5.md](changelog/v2.5.md) |
 | 2.4.x | 2.4.0 | [changelog/v2.4.md](changelog/v2.4.md) |
 | 2.3.x | 2.3.0 – 2.3.5 | [changelog/v2.3.md](changelog/v2.3.md) |
@@ -19,19 +19,21 @@
 
 ## [Unreleased]
 
+## [2.6.5] — 2026-12-03
+
 ### 新增（终端本体常驻形态 P0：托盘骨架，2026-12-02）
 
 - 新增 `[resident]` 配置域（9 项）：总开关、语音待命、粒子主题/尺寸/帧率、
   静默隐藏秒数、默认终端与启动目录、日志上限；**默认全关**，不装 extras、
   不开开关时进程行为与现状完全一致。
 - 新增 `agent/resident/` 包：单实例守卫（pid + 心跳 TTL，不用 `os.kill` 探活）、
-  `~/.jarvis/logs/resident.log` 文件日志与轮转、Qt 托盘骨架（P0 占位菜单，
-  语音与粒子在 P1/P2 接入）。
+  `~/.jarvis/logs/resident.log` 文件日志与轮转、Qt 托盘骨架（P0 初落地时为占位菜单，
+  语音与粒子在同版 P1/P2 阶段接入）。
 - 新增 extras `resident`（`PySide6>=6.5`，托盘与透明粒子窗口共用同一 Qt
   主循环），并并入 `all`。
 - 入口：`python -m agent.resident`（开发期）/ `pythonw -m agent.resident`
-  （生产形态，无控制台）；`jarvis --resident` 将在 P1 接入（main.py 已到
-  行数门禁，需先拆分）。
+  （生产形态，无控制台）；`jarvis --resident` 随同版 `main.py` 拆分
+  （`cli_args` + `cli_dispatch`）一并接入，不再是“仅模块入口”。
 - 配置层拆分：`agent/config/settings_resident.py`（`ResidentFields` dataclass
   基类）与 `agent/config/config_specs_resident.py`（9 项真源）——原文件已到
   900 行上限，沿用 `config_specs_llm.py` 的延迟导入先例。
