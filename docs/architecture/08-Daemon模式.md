@@ -17,6 +17,8 @@
 > ✅ **接线更新（2026-09）**：主动感知三件套（Scheduler / ProactiveEngine / DeadlineTracker）已由 serve 宿主 [`ProactiveHub`](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/serve/hub.py) 重新装配，经 jarvis-desktop 桌面壳播报每日简报 / 提醒 / 截止日期（`monitor` / `calendar_source` / `vision_watcher` 已在 2026-10 由 W2 感知总线收编，`holidays` 仍休眠）。详见 [`docs/plans/desktop/proactive-desktop.md`](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/docs/plans/desktop/proactive-desktop.md)。
 >
 > ✅ **终端接线（2026-10-14）**：新增 [`core/daemon/cli_reminder.py`](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/core/daemon/cli_reminder.py) 的 `CliReminderHost`，`main.py` 装配 REPL（含 `/voice` 语音）时启动 Scheduler 后台线程并挂载 schedule 四件套，到期经 `RichCLI.notify_reminder()` 在终端上屏 `⏰` 提醒。只接**对话内定时提醒**，不接简报/截止日期/TTS，详见 [`docs/fixlogs/agent-runtime/agent-loop-stall-fix.md`](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/docs/fixlogs/agent-runtime/agent-loop-stall-fix.md)。
+>
+> ✅ **常驻形态回归（2026-12-02，v2.7）**：本仓库重新提供本地 GUI，但不是三栏工作台，而是**终端本体常驻托盘**（[`agent/resident/`](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/resident/)）：托盘图标 + 两项语音模式 + 屏幕居中的半透明反应炉粒子层 + 终端启动器与桌面快捷方式。它与 jarvis-desktop **并行且互不依赖**——托盘进程自己持有 QueryLoop 与语音会话，不启 `--serve`、不连 WebSocket。完整形态见本文 §2.1。
 
 ## 一、现存核心文件
 
@@ -38,24 +40,128 @@
 > ✅ 在用（主动感知三件套）= 2026-09 由 serve 宿主 `ProactiveHub` 重新装配，到期经 `proactive_notify` 事件推给 jarvis-desktop 桌面壳播报，并行用本机 CosyVoice 做待机 TTS 朗读（二期，`proactive_tts_enabled`，忙时跳过）；**仅 `--serve` / 桌面壳运行期间生效**（终端侧 2026-10 另接 `CliReminderHost`，仅文本上屏不播 TTS）。
 > 注：右栏 CPU/内存/磁盘三件套由 [`engine/metrics.py`](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/serve/engine/metrics.py) 包装、经 serve 事件供桌面壳右栏。**2026-10-31 起采样本身已收口**：`metrics.py` 与 `monitor.py` 都不再自己调 psutil，统一读 [`core/system_sampler.py`](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/core/system_sampler.py) 的进程级共享采样器（默认 1 秒节流）。此前两套实现不只是代码重复——`psutil.cpu_percent(interval=None)` 返的是「距上次调用」的平均值，右栏 2 秒窗口会被 monitor 的 1 秒阻塞采样截断，两边数字互相干扰；现在采样与判定彻底分层：采样器出 `SystemSnapshot`，`monitor.py` 只留报警状态机（持续时长/600s 冷却/恢复通知）。休眠的 `monitor.py`（阈值告警/趋势预测）、`calendar_source.py`（日历源）已于 2026-10-26 由感知总线收编（面板上 `system_enabled` / `calendar_enabled`，默认关），`holidays.py` 待二期接线；`vision_watcher.py` 已于 2026-10（阶段 9 W2 第 4 步）由感知源 `agent/core/percept/source_vision.py` 接入统一事件总线。
 
-## 二、桌面入口（当前形态：jarvis-desktop）
+## 二、桌面入口（两种形态：jarvis-desktop / 终端本体常驻托盘）
 
-本仓库不再提供任何本地 GUI 窗口。图形化桌面唯一入口是独立仓库 **jarvis-desktop**
-（Electron 桌面应用）：主进程拉起并监管 `jarvis --serve` 子进程，凭就绪 JSON 里的
-`port` + `token` 建 WebSocket，渲染三栏布局（左：模式 / 会话 / 模型 / 音色 + 项目区；
-中：对话气泡流；右：任务 / 用量 / 系统状态 / 运行健康），自带开机自启与系统通知。
+本仓库**不提供三栏 GUI 工作台**，但 v2.7 起重新提供一个轻量本地 GUI：常驻托盘形态。
+两种桌面入口并列存在，互不依赖：
+
+| 形态 | 定位 | 进程模型 | 何时用 |
+|---|---|---|---|
+| **jarvis-desktop**（独立仓库，Electron） | 三栏图形工作台 | 主进程拉起并监管 `jarvis --serve` 子进程，凭就绪 JSON 里的 `port` + `token` 建 WebSocket；渲染左（模式 / 会话 / 模型 / 音色 + 项目区）/ 中（对话气泡流）/ 右（任务 / 用量 / 系统状态 / 运行健康）；自带开机自启与系统通知 | 想要完整图形界面 |
+| **终端本体常驻托盘**（本仓库，v2.7，2026-12-02） | 托盘图标 + 语音 + 反应炉粒子 | 单进程：Qt 主线程管托盘 / 气泡 / 透明粒子窗口，语音各自开后台线程；**不启 `--serve`、不连 WebSocket**，会话就在本进程 | 不想开 Electron，只想「随叫随到」 |
 
 ```bash
-jarvis              # 终端 REPL
-jarvis --serve      # headless 后端（供 jarvis-desktop 等外部前端接入）
+jarvis                    # 终端 REPL
+jarvis --serve            # headless 后端（供 jarvis-desktop 等外部前端接入）
+jarvis --resident         # 终端本体常驻托盘（等价 python -m agent.resident）
+jarvis --launcher         # 快捷方式启动器：选终端 → 拉起托盘 → 开终端跑 jarvis
+jarvis --install-shortcut # 写桌面 JARVIS.lnk（--uninstall-shortcut 删除）
 ```
 
 > 已退役形态（仅供理解历史演进）：2026-08 一期起由 pywebview 三栏工作台承担桌面入口
 > （透明窗口最大化、单实例端口 47812 聚焦、左栏切 /talk 实时双工），2026-10 窗口壳整体删除。
+> 常驻托盘**不是它的复活**：旧形态是「托盘遥控一个窗口」，新形态托盘自己就是宿主。
+
 
 终端 REPL 文本对话（`jarvis`）与 `/voice`、`/talk` 均独立于桌面入口：REPL `/talk`
 自 2026-09 起为**纯终端全双工**（不再弹独立窗口），桌面侧全双工由 jarvis-desktop
 的音频桥承担。
+
+### 2.1 常驻托盘形态（`agent/resident/`，v2.7，2026-12-02）
+
+> 设计稿与各阶段实施稿：[`docs/plans/voice/resident-tray-voice-plan.md`](../plans/voice/resident-tray-voice-plan.md)（附录 A~E）
+> 手工走查：[`docs/test/resident-testing.md`](../test/resident-testing.md)（R-01~R-39）
+
+**入口**
+
+```bash
+python  -m agent.resident     # 开发期：有控制台，日志双写
+pythonw -m agent.resident     # 生产形态：无控制台，日志只落 ~/.jarvis/logs/resident.log
+```
+
+`jarvis --resident` / `--launcher` / `--install-shortcut` / `--uninstall-shortcut` 在
+[`cli_dispatch.py`](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/cli_dispatch.py)
+里直接转调对应模块，**不进 REPL 装配**。
+
+**配置域 `[resident]`（9 项，默认全关）**
+
+| 字段 | 默认 | 说明 |
+|---|---|---|
+| `enabled` | `false` | 总开关；关时进程直接退出，零副作用（不建锁、不建日志、不起 Qt） |
+| `wake_on_start` | `false` | 常驻即进 Jarvis voice 待命（1.5s 后自动开麦，麦克风被占时如实报错） |
+| `particle_theme` | `jarvis` | 粒子主题：`jarvis` 电光蓝 / `friday` 荧光绿（随语音模式自动切） |
+| `particle_size` | `360` | 反应炉直径 px，窗口 120~480 之间钳制 |
+| `particle_fps` | `30` | 帧率上限 30，10~30 之间钳制 |
+| `idle_hide_seconds` | `3.0` | 待机多少秒后隐藏并**停表** |
+| `default_terminal` | `auto` | 启动器终端：`auto` 按 cmd→powershell→pwsh→gitbash→wt 探测 |
+| `default_workdir` | `""` | 启动器工作目录，空表示复用现有 workdir 解析 |
+| `log_max_kb` | `512` | `resident.log` 轮转阈值（超出保留一份 `.1`） |
+
+**进程与线程拓扑**
+
+| 角色 | 承载 | 关键约束 |
+|---|---|---|
+| Qt 主线程 | 托盘 + 气泡 + 粒子窗口 | 所有 QWidget 操作只在主线程；跨线程状态经 `TrayBridge` 的 `QueuedConnection` 回主线程（2026-12-02 实机事故：直连会在发射线程同步执行，跨线程操作 QWidget 静默不显示） |
+| 语音线程 | 每种模式一个后台 daemon 线程，线程内 `asyncio.run` 自带事件循环 | Jarvis voice = 半双工 `voice_loop`；Friday talk = 全双工 `RealtimeTalk`；**进程内单飞**，切换先停旧再起新 |
+| 播报线程 | `ProactiveHost` 复用 `serve/hub.py::ProactiveHub`（自带 Scheduler/感知/任务脊柱/TTS 串行锁） | 会话进行中 `busy_probe` 为真，hub 只弹气泡不朗读，不抢麦 |
+| MCP 常驻循环 | `MCPHost` 专用事件循环 + `MCPProxy` | 语音每次新开循环、L1 委派又在自己循环里，跨循环直调会报 `attached to a different loop`；故连接只做一次、调用统一投递 |
+| 单实例守卫 | `single_instance.py` → `~/.jarvis/resident.lock` | 锁内容 `PID,时间戳`，30s 心跳、60s TTL；不用 `os.kill(pid,0)` 探活（Windows 对已死进程同样可能成功） |
+| 跨进程互斥 | 复用 `audio/mic_lock.py` | 与 REPL `/voice`、桌面壳语音三向互斥；被占时气泡提示占用 PID 并回 idle |
+
+**模块职责**
+
+| 文件 | 职责 |
+|---|---|
+| `app.py` | 装配入口：单实例 → 日志 → Qt → 信号桥 → MCP 宿主 → 播报宿主 → 语音宿主 → 托盘 → 粒子窗口 → 事件循环；退出幂等收尾 |
+| `tray.py` | 托盘菜单（状态行 + Jarvis voice / Friday talk 勾选 + 打开日志 + 退出）与 `TrayBridge` 跨线程信号；勾选态以宿主回抛状态为准，启动失败要弹回去 |
+| `bubble.py` / `bubble_geometry.py` | 贴托盘图标上方的聊天气泡（自绘，不用系统通知）：淡入 → 6 秒淡出、同时只留一条、不抢焦点；几何算法拆成零 Qt 依赖模块以便 CI 单测 |
+| `voice_host.py` | 两种语音模式的启停与状态机（不做音频）；构造 `voice_loop` / `RealtimeTalk` 所需会话栈，转写只落日志 |
+| `session.py` | QueryLoop / ToolContext 装配，口径对齐 `serve/engine/engine_session.py`；经 `registry_hook` 挂提醒与截止日期工具（与 serve 同口径） |
+| `ui.py` | `ResidentUI`：无终端宿主的鸭子类型 UI；文本落日志，`ask_user` 无弹窗时**返回空串并告警** |
+| `proactive_host.py` | 主动播报接入常驻进程：本地队列消费 `proactive_notify` → 托盘气泡 |
+| `mcp_host.py` | MCP 常驻宿主：专用循环 + 跨循环代理，保证托盘工具面不比终端少 |
+| `window.py` | 反应炉粒子窗口：透明置顶、点击穿透、状态显隐、隐藏停表、逐帧绘制 |
+| `particles.py` | 粒子纯模型（三层环 + 核心 + 声波环），**不依赖 Qt**，可 CI 单测 |
+| `shells.py` / `launcher.py` | 终端探测（纯函数）与启动器：tkinter 选择框 → 确保托盘在跑 → 在默认目录开终端执行 `jarvis` |
+| `shortcut.py` | 桌面 `.lnk` 安装/卸载/状态（`python -m agent.resident.shortcut install\|uninstall\|status`），指向 `pythonw -m agent.resident.launcher` |
+
+**状态 → 表现**
+
+| 语音状态 | 托盘 | 粒子窗口 |
+|---|---|---|
+| `listening` / `thinking` / `speaking` / `dialog` / `connecting` /「启动中」 | 聆听中 / 思考中 / 播报中 / 对话中 / 连接中 | 居中显示并播放动画（主题色随模式：贾维斯蓝 / 星期五绿） |
+| `standby` | 待机（喊「贾维斯」/「星期五」唤醒） | 记下时间点，超 `idle_hide_seconds` 隐藏并停表 |
+| `idle` / `exited` /「已停止」/「已结束」 | 待命 / 已结束 | 立即隐藏 |
+
+**电平总线（[`audio/level_hub.py`](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/audio/level_hub.py)）**
+
+粒子要随「谁在说话」波动，而电平天然散落在四条链路，因此统一喂进进程内总线（详见 [06 号文档 第八节](06-语音系统.md)）：
+
+| 喂入口 | 覆盖场景 |
+|---|---|
+| `voice/tts.py` `_PlaybackCallback.on_data` | 贾维斯播报 PCM 块 |
+| `voice/stt/qwen.py` 录音帧 | 贾维斯聆听 |
+| `talk/realtime_recv.py` 的 `response.audio.delta` 分片 | 星期五播报（2026-12-02 修复：此前只喂麦克风，AI 说话时被 AEC 压低，粒子不动） |
+| `resident/ui.py` 的 `on_energy` | 实时引擎自算音量 |
+
+读取端是窗口每帧 `latest()`：单 float 赋值不加锁（GIL 原子），**超过 0.5s 无新数据即返回 0**，所以停止说话后自然回落。
+
+**性能红线**（逐条对应本仓透明窗口事故）
+
+- 固定小窗（120~480，默认 360），不做全屏；
+- 帧率 10~30（默认 30），**隐藏即 `QTimer.stop()`**——不空转、隐藏时 CPU≈0；
+- 只用 QPainter 画椭圆 + 径向渐变 + 描边，**不用模糊/阴影**；
+- 气泡窗口 320px 宽，只有 150/300ms 透明度动画，不跑逐帧；
+- 粒子模型与 Qt 解耦 → 无 PySide6 的 CI 也能单测；
+- `WindowTransparentForInput` + `WA_ShowWithoutActivating` + `Tool`：鼠标完全穿透、不抢焦点、不占任务栏、不进 Alt+Tab。
+
+**能力边界（如实）**
+
+- **半双工会话不落盘**：`voice_loop` 的 `ctx.messages` 只在内存，重启即新会话；
+- **MCP 首次会话最多等 5 秒**：`MCPHost.wait_proxy(5.0)` 超时则本轮无 MCP 工具，托盘启动不被拖慢；
+- **无转写面板**：用户与助手的文本只落 `~/.jarvis/logs/resident.log`；
+- **无确认弹窗**：工具需要确认时 `ResidentUI.ask_user` 返回空串并告警——确认式安全体系里，**假装用户同意比报错更危险**；
+- **菜单暂不含「打开终端 / 重载配置」**：终端入口走桌面快捷方式（launcher），配置改动后重启托盘生效。
 
 ## 三、跨进程语音互斥锁
 
@@ -136,7 +242,7 @@ rm ~/Library/LaunchAgents/*JARVIS*.plist
 
 | 决策 | 结论 | 理由 |
 |---|---|---|
-| 托盘遥控 | ❌ 移除 | 工作台直接呈现对话，托盘菜单交互被窗口内控件取代 |
+| 托盘遥控 | ❌ 2026-08 移除 → ✅ 2026-12 新形态回归 | 旧形态是「托盘遥控一个 pywebview 工作台窗口」，窗口壳退役后自然失效；2026-12-02 的 `agent/resident/` 是托盘**自己就是宿主**（自带语音与 QueryLoop，不依赖任何窗口外壳），且托盘与粒子窗口共用同一个 Qt 主循环，不引入 pystray |
 | 无窗口后台分离 | ❌ 移除 | 单窗口进程模型更简单：最小化到任务栏即可，无需 DETACHED_PROCESS |
 | 文本终端派生 | ❌ 移除 | 文本对话已进入工作台中栏，不再弹独立终端 |
 | 全局热键 | ❌ 删除 | 服务对象（GUI 窗口）已退役；新宿主 Electron 自带 `globalShortcut`，Python 侧实现属架构错配，2026-11-01 随 `agent/daemon/` 整包删除 |

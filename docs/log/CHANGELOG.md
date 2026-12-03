@@ -158,6 +158,37 @@
 - 验证：`jarvis --version` / `--help`（4 个新参数可见）/ `--install-shortcut`
   重建快捷方式；`tests/serve/engine + tests/commands` 349 passed；全量回归通过。
 
+### 文档（常驻形态 P4：架构与入口文档同步，2026-12-02）
+
+- `docs/architecture/08-Daemon模式.md`：更正「本仓库不再提供任何本地 GUI」的旧口径，
+  新增 §2.1 常驻托盘形态（入口 / 9 项配置 / 三路线程拓扑 / 模块职责 / 状态→表现 /
+  电平总线四源 / 性能红线 / 能力边界）；§七「托盘遥控」取舍行改为
+  「2026-08 移除 → 2026-12 新形态回归」，写明新旧形态不是同一件事。
+- `06-语音系统.md` 补电平总线 `level_hub`（四源与回落口径）；`01-总体架构.md` 目录树用
+  `agent/resident/` 替换已删除的 `agent/daemon/` 并补 `audio/level_hub.py`；
+  `07-UI层.md` 反应炉一节「现役实现只有一处」更正为两处；`00-索引.md` 同步 06/08 描述与阅读路径。
+- `README.md` 增常驻托盘能力行、Quick Start 安装与启停步骤、平台支持行；
+  `docs/guide/{desktop,development}.md` 补 v2.7 回归说明与目录树；
+  `configs/settings.example.toml` 的 `[resident]` 入口注释改为已接线（不再写「P1 接入」）。
+- 计划文末新增附录 F：实施记录与偏差（`level.py` → `level_hub`、自绘气泡、
+  菜单未含「打开终端 / 重载配置」、MCP 提前接线、半双工会话仍不落盘、粒子二次调参、验证口径）。
+- 验证：`pytest tests/resident tests/talk -q` 264 passed。
+
+### 配置（settings.example.toml 两份模板对齐，2026-12-03）
+
+- 根 `configs/settings.example.toml` 与包内 `agent/configs/settings.example.toml`
+  长期分叉：根侧多 `[resident]` / `[percept]` / 语音委派键且 workdir 口径更新（2026-11-29）；
+  包侧多 checkpoint / crawl / visualization / repair / update 与 ui 追踪键；
+  `stt.silence_seconds` 一边 1.5 一边 2。
+- 合并为同一份内容（219 个键）：以包内模板为基线（它既是 wheel 打包件，也是
+  `load_settings` 在「零项目配置」时的项目层），补入根侧缺失的节与注释；
+  根侧删除已废弃的 `[memory].auto_resume_session`（映射表早已不认，写它只会误导）。
+- `stt.silence_seconds` 统一为 **1.5**（与 `Settings` 默认、docs/architecture/06 与
+  config-docs 口径一致）。运行时默认值因此**只有这一处**变化；新增的 percept / resident /
+  delegate / reminder_channels 键均等于 dataclass 默认值，属纯文档化。
+- 新增 `tests/config/test_settings_template_sync.py`（两份逐字一致 + 关键节 + VAD 口径 +
+  默认关守卫），与 `models.example.toml` 已有的同类守卫对齐，防止再次改一处漏一处。
+
 ## [2.6.4] — 2026-11-30
 
 ### 新增（/talk 委派联动 P1：星期五 → 贾维斯 → 子 Agent，2026-11-29）
