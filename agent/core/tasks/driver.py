@@ -230,6 +230,20 @@ class TaskDriver(ApprovalOpsMixin):
             logger.debug("任务脊柱唤醒：%s", reason)
         self._wake.set()
 
+    def active_goals(self, limit: int = 50) -> list[TaskGoal]:
+        """当前仍需推进的目标（宿主启动提示与面板读侧共用）。
+
+        直接读台账而不是看驱动线程内部状态：禁用态下台账仍可读，提示不能因为
+        驱动器没起就假装“没有目标”。
+
+        @author aceFelix
+        """
+        try:
+            return list(self._store.open_goals(limit=limit))
+        except Exception as e:  # noqa: BLE001 - 读侧失败只降级为不提示
+            logger.debug("读取活动目标失败: %s", e)
+            return []
+
     def resume(self) -> int:
         """复位上次进程遗留的 ``running`` 步骤，返回复位条数。
 
@@ -319,6 +333,22 @@ class TaskDriver(ApprovalOpsMixin):
             self._store.update(goal.id, lambda g: g.refresh_status())
             return 3600.0
 
+        # 审批阻塞是「等人」，不是「等时间」：批准前重试必然再撞同一条无 UI 判定
+        # （同一个 ASK 还是落 DENY），净效果只是每小时烧一次 LLM、把工具调用刷在
+        # 用户屏幕上（2026-12-03 实机：桌面图标开 REPL，遗留「喝水」目标的阻塞步
+        # 被自动重跑了 6 次）。这里不再自动重试；`/tasks approve` 会清状态并
+        # ``wake()`` 立刻放行。
+        if step.state == STEP_BLOCKED and step.block_reason == BLOCK_APPROVAL:
+            # 只在"从没问过"时补发一次（旧台账 / 上次通知被闸门拦）：
+            # 每小时都问一遍会变成碎嘴，与 blocked_ask_days 的意图不符。
+            if not step.asked:
+                self._ask(
+                    goal, step,
+                    f"需要授权：{step.last_error or step.desc}。终端敲 "
+                    f"/tasks approve {goal.id[:4]} 批准后重试，或 /tasks cancel {goal.id[:4]} 放弃",
+                )
+            return 3600.0
+
         # 失败退避未到点：一次 LLM 都不调，只把唤醒时刻交回上层
         if step.next_run_at and now < step.next_run_at:
             return step.next_run_at - now
@@ -402,6 +432,8 @@ class TaskDriver(ApprovalOpsMixin):
                 + (f"（另有 {len(outcome.denials) - 1} 项）" if len(outcome.denials) > 1 else "")
             )[:200]
             step.next_run_at = self.blocked_hold()
+            # 上值只为台账显示（/tasks show 的「下次复查」）；审批阻塞不再自动重试，
+            # 真正的放行通路是 /tasks approve → request_approval → wake()。
             # 记下被拒工具名单：面板的「批准」靠它签**只限这些工具**的租约。
             # 不落盘就只能盲放行（全部工具全部路径）或按钮只能假装生效。
             step.denied_tools = [str(d.get("tool") or "?") for d in outcome.denials[:8]]
@@ -528,6 +560,18 @@ class TaskDriver(ApprovalOpsMixin):
             lines.append("前序步骤结论（仅作线索，别当作当前事实）：")
             for s in prev[-3:]:
                 lines.append(f"- {s.desc[:30]}：{s.result[:120]}")
+        # 硬约束：2026-12-03 实机里，一个「口语播报」步骤的子代理为了找发声办法，
+        # 反复用 Bash 探仓库、试系统语音，被硬拦三次才收场。这里把两条边界写死，
+        # 不靠子代理自己猜。
+        lines.extend([
+            "硬约束：",
+            (
+                "- 需要出声（提醒 / 播报 / 到点说话）一律用 ScheduleReminder；到点由宿主"
+                "用贾维斯音色朗读。禁止用 Bash 调系统语音（System.Speech / SAPI.SpVoice）"
+                "或脚本宿主（wscript / cscript / mshta），这类调用会被权限层硬拒。"
+            ),
+            "- 工具被拒就如实收尾并说明缺什么授权，不要换着法子绕道重试。",
+        ])
         return "\n".join(lines)
 
     @staticmethod

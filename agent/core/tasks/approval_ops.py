@@ -20,6 +20,13 @@
   DENY，那就只是个空转按钮。``approve_step`` 先按**本步实际被拒的工具 + 本目标
   工作目录 + 短 TTL** 三重收窄签一条租约，再退回待执行（租约只放宽 ASK）。
 
+2026-12-03 修订：``APPROVAL_HOLD_S`` 不再是“一小时后自动重试”。审批阻塞等的是
+**人**——批准前重试必然再撞同一条无 UI 判定，旧行为每小时烧一次 LLM 并把工具调用
+刷在用户屏幕上（实机：遗留「喝水」目标的阻塞步被自动重跑了 6 次）。现在驱动器
+直接跳过 approval 阻塞步（见 ``TaskDriver._evaluate``），只有 ``request_approval``
+/ ``approve_step`` 会清退避并 ``wake()``；``blocked_hold()`` 只用于台账显示
+“下次复查”。
+
 @author aceFelix
 """
 from __future__ import annotations
@@ -72,10 +79,12 @@ class ApprovalOpsMixin:
     # ---- 受阻后的节拍 ----
 
     def blocked_hold(self) -> float:
-        """受阻步骤下一次允许尝试的时刻（调用方把它写进 ``next_run_at``）。
+        """写入 ``next_run_at`` 的“下次复查”时刻（仅供台账显示）。
 
-        由本模块给出而不是让驱动器自己算：``APPROVAL_HOLD_S`` 的语义属于
-        "授权一族"，改它时应该只动一个地方。
+        审批阻塞不再据此自动重试（2026-12-03）：真正的放行通路是
+        ``request_approval`` / ``approve_step`` → 清值 + ``wake()``。由本模块给出
+        而不是让驱动器自己算：``APPROVAL_HOLD_S`` 的语义属于"授权一族"，改它时
+        应该只动一个地方。
         """
         return time.time() + APPROVAL_HOLD_S
 

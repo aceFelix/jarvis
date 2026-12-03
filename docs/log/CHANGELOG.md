@@ -189,6 +189,23 @@
 - 新增 `tests/config/test_settings_template_sync.py`（两份逐字一致 + 关键节 + VAD 口径 +
   默认关守卫），与 `models.example.toml` 已有的同类守卫对齐，防止再次改一处漏一处。
 
+### 修复（任务脊柱：审批阻塞自动重跑 + 启动静默续跑，2026-12-03）
+
+- 现象：双击桌面图标开 REPL，未输入就刷出 14 次 `▶ Bash`。根因是 2026-12-02 遗留的
+  「喝水」目标第二步（口语播报）被权限拦下后 `block_reason=approval`，驱动器按
+  `APPROVAL_HOLD_S` 每小时自动重跑一次；每次重跑子代理都会探仓库找发声办法，再撞上
+  Bash 语音绕道硬拦，如此往复（台账 `attempts=6`）。
+- 修复：`TaskDriver._evaluate` 直接跳过 approval 阻塞步——批准前重试必然再被拒，
+  重试只会烧 token；`/tasks approve` 仍是唯一放行通路，`APPROVAL_HOLD_S` 只用于台账
+  显示「下次复查」。
+- 启动可见：`CliSpineHost.start()` 非 verbose 也打印「哪些目标会在后台继续」，
+  等授权的目标点名给出 `/tasks approve` / `/tasks cancel`。
+- 提示词硬化：步骤提示词禁止用 Bash 调系统语音 / 脚本宿主，出声只用 ScheduleReminder；
+  工具被拒就如实收尾，不绕道重试。
+- 文档：`docs/fixlogs/w1-w3/task-spine-approval-auto-retry-fix.md`、架构 18 同步；
+  `[tasks]` 模板注释补充（两份模板保持逐字一致）。
+- 测试：新增 5 例回归；tasks 相关 138 passed。
+
 ## [2.6.4] — 2026-11-30
 
 ### 新增（/talk 委派联动 P1：星期五 → 贾维斯 → 子 Agent，2026-11-29）

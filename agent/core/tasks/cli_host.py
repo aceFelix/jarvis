@@ -102,9 +102,41 @@ class CliSpineHost:
                     f"✓ 任务脊柱已启动（驱动线程{'已起' if started else '未起（provider 不可用）'}，"
                     f"复位上次中断步骤 {reset} 个）"
                 )
+            self._announce_goals()
         except Exception as e:  # noqa: BLE001 - 脊柱异常不影响 REPL
             logger.warning("任务脊柱装配失败，本次不自动推进目标: %s", e)
             self._driver = None
+
+    def _announce_goals(self) -> None:
+        """启动时把「后台会继续干什么」说清楚，并把等授权的目标点名。
+
+        2026-12-03 实机：桌面图标开 REPL，遗留「喝水」目标的阻塞步被自动重跑，
+        屏幕上莫名刷出一串 `▶ Bash`——根因之一是只有 verbose 才提示。非 verbose
+        也必须能看到一行「有目标会在后台推进」，否则用户只会以为它疯了。
+        @author aceFelix
+        """
+        goals = self._driver.active_goals() if self._driver is not None else []
+        if not goals:
+            return
+        from agent.core.tasks.spine import BLOCK_APPROVAL, STEP_BLOCKED
+
+        titles = "、".join(f"「{g.goal[:16]}」" for g in goals[:2])
+        more = f" 等 {len(goals)} 个" if len(goals) > 2 else ""
+        self._ui.info(
+            f"⏱ 任务脊柱：{titles}{more}目标会按节拍在后台继续"
+            "（/tasks 查看，/tasks pause <id> 暂停，/tasks cancel <id> 取消）"
+        )
+        warn = getattr(self._ui, "warn", None) or self._ui.info
+        for g in goals:
+            waiting = any(
+                s.state == STEP_BLOCKED and s.block_reason == BLOCK_APPROVAL
+                for s in g.steps
+            )
+            if waiting:
+                warn(
+                    f"⏸ 目标「{g.goal[:16]}」在等授权，不批准不会再自动跑："
+                    f"/tasks approve {g.id[:4]} 批准，/tasks cancel {g.id[:4]} 放弃"
+                )
 
     def stop(self) -> None:
         """停驱动线程并清除进程级句柄（幂等）。
