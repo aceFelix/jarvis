@@ -157,6 +157,19 @@ jarvis --init    # Interactive setup: pick vendor → confirm model → enter ke
 jarvis           # Chat away: natural language directly, "/" for command palette, Tab to complete
 ```
 
+### Windows installer (no Python required)
+
+Grab `Jarvis-Setup-<version>.exe` from [GitHub Releases](https://github.com/aceFelix/jarvis/releases/latest) and double-click:
+
+- **Per-user install, no admin rights**, install folder of your choice (protected folders are rejected)
+- **Ships its own isolated Python 3.13** — your system Python is never reused or modified
+- Pick optional capabilities on the tasks page (tray, voice, browser, desktop control, MCP, camera, vision, WeChat)
+- **Bilingual wizard** (English / 简体中文) — language is chosen on the first screen
+- Adds `jarvis` to your user PATH, plus Start Menu entries and an optional desktop shortcut
+- Logs on failure: `%LOCALAPPDATA%\Jarvis\setup-logs` (`bootstrap.log` + `uv.log`)
+- Uninstall removes program files, runtime, PATH and env vars; `~/.jarvis` is kept unless you tick “also delete user data”
+- `/update` downloads the matching setup, verifies its sha256 and installs it silently after you exit jarvis
+
 - Defaults to Alibaba DashScope (`qwen3.7-plus`, multimodal); or just `export DASHSCOPE_API_KEY=sk-xxx` and launch
 - No Python, just a GUI? Download the [jarvis-desktop installer](https://github.com/aceFelix/jarvis-desktop/releases/latest) (Windows — ships the frozen backend, no Python needed)
 - All config lives in `~/.jarvis/` (settings.toml + models.toml); `/mode` switches permission mode, `/think` tunes deep thinking
@@ -193,6 +206,7 @@ jarvis           # Chat away: natural language directly, "/" for command palette
 | Capability self-check `/health caps` · self-repair `/repair` | ✅ | 🟡 not fully tested on real hardware | 🟡 not fully tested on real hardware (screen-capture smoke test needs X) |
 | System maintenance `/disk` `/clean` `/health` | ✅ | ⛔ Windows-only (PowerShell + SecurityCenter2 + drive letters + cleanmgr) | ⛔ Windows-only |
 | jarvis-desktop installer | ✅ NSIS `.exe` | ⛔ not provided yet | ⛔ not provided yet |
+| JARVIS terminal installer (private Python, no deps required) | ✅ Inno Setup `.exe` | ⛔ | ⛔ |
 
 > ⚠️ All development and real-machine verification happen on **Windows**; macOS / Linux are code-level adaptations without full real-machine testing — Windows is recommended first. **System maintenance (clean / AV / health) and the desktop installer are Windows-only today**; per-row limits are flagged above. Dependency details: [Installation Guide](docs/guide/installation.md#平台系统依赖) (Chinese). “Windows-only, honestly rejected on POSIX” is not just prose: CI (Linux) reconciles the built-in cleaner rulebook entry by entry, proving it rejects exactly those Windows-semantics paths while every other validation gate stays in force (`tests/test_release_contract.py`).
 

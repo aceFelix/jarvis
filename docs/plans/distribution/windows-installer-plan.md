@@ -1,7 +1,7 @@
 # 实施计划：Windows 安装程序（下载即装）
 
-> 日期：2026-12-03 ｜ 作者：aceFelix ｜ 状态：**待审阅，未开发**
-> 调研依据：[`docs/research/windows-installer.md`](../research/windows-installer.md)
+> 日期：2026-12-03 ｜ 作者：aceFelix ｜ 状态：**P0–P4 已实施（P0 实机验收通过；P2/P3/P4 待实机复测）**
+> 调研依据：[`docs/research/windows-installer.md`](../../research/windows-installer.md)
 > 目标：没有 Python / Node 的用户，下载 `Jarvis-Setup-<版本>.exe` 双击即装，装完开始菜单里有「JARVIS 终端」和「JARVIS 启动器」。
 
 ## 一、交付形态与验收标准
@@ -328,3 +328,25 @@ Inno 写 HKCU PATH / PLAYWRIGHT_BROWSERS_PATH、开始菜单/桌面快捷方式�
 - `components.json` 增 `name_en`，构建器生成 zh/en `[Tasks]`；体积中性为 `~680MB`；
 - `Txt()/LocalizeStatus()` 本地化自定义页/进度/错误/卸载提示。
 - 新产物：`dist\Jarvis-Setup-2.6.5.exe`（12,686,757 B，sha256 `4e11f0ac…e80cb`）。
+
+### A.15 P2 落地：安装器渠道 `/update` 升级（2026-12-03）
+
+- `agent/update.py`：新增 `installer` 渠道识别（`install.json` + `JARVIS_INSTALL_DIR`）、
+  `installer_setup_url()`、下载 + sha256 校验 + 延迟静默升级（Wait-Process 等退出）；
+  `run_upgrade()` / `/update` / 启动提示按渠道分流。
+- 安装器：`ValidateDir` 允许原地升级；`PrepareToInstall` 在 `/SILENT` 下同步跑 bootstrap；
+  `bootstrap.ps1 -Upgrade` 复用 runtime、从旧 install.json 恢复 extras/browser/mirror、跳过已有 Chromium。
+- 测试：`tests/core/test_update_installer_channel.py` 8 例全过。
+
+### A.16 P3 落地：CI 构建与发布安装器（2026-12-03）
+
+- `publish.yml` 新增 `build-installer`（windows-latest + choco innosetup）：tag 构建 exe + sha256；
+  可选 signtool 签名（secrets 存在时）；产物上传并随 GitHub Release 发布；
+  Release 说明新增 Windows 安装器下载指引。
+
+### A.17 P4 落地：文档收尾（2026-12-03）
+
+- README：Quick Start 新增 “Windows installer (no Python required)”，平台矩阵新增安装器行；
+- USER_GUIDE：安装小节新增“Windows 安装器（无需预装 Python）”；
+- docs/guide/installation.md：新增安装器章节、默认路径表、`/update` 安装器渠道说明。
+- 健壮性补强（离线包、磁盘预检、企业环境、静默参数文档化与 CI 冒烟）按用户要求搁置，待后续排期。

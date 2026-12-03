@@ -4,6 +4,18 @@
 
 ---
 
+## Windows 安装器（无需 Python）
+
+普通用户推荐：从 [GitHub Releases](https://github.com/aceFelix/jarvis/releases/latest) 下载 `Jarvis-Setup-<版本>.exe`，双击安装。
+
+- **per-user 安装，不需管理员权限**，安装目录可自选（Program Files / Windows 等受保护目录会被拒绝）；
+- **自带独立 Python 3.13**：不探测、不复用、也不修改系统 Python；
+- 组件可勾选：常驻托盘 / 语音 / 浏览器（含 Chromium）/ 桌面操作 / 系统集成 / MCP / 摄像头 / 视觉 / 微信；
+- 向导**首屏选语言**（简体中文 / English），任务名、页面说明、进度与错误提示均跟随语言；
+- 依赖安装有进度条，可随时取消（杀进程树并清理）；
+- 失败日志：`%LOCALAPPDATA%\Jarvis\setup-logs`（`bootstrap.log` / `uv.log`）；
+- 卸载会清理程序、运行时（`<安装目录>\runtime`）、用户 PATH 与两个环境变量，并询问是否删除 `~/.jarvis`。
+
 ## 从 PyPI 安装（推荐）
 
 ```bash
@@ -76,6 +88,7 @@ jarvis
 | GitHub 开发模式（`pip install -e .`） | editable 安装，`agent` 包直接指向克隆的源码目录 | 同上（Scripts/bin 下生成入口） |
 | uv（`uv tool install`） | Windows: `%APPDATA%\uv\tools\jarvis-agent`<br>Linux/macOS: `~/.local/share/uv/tools/jarvis-agent`（uv 管理的隔离 venv） | `~/.local/bin/jarvis`（uv 自动链接） |
 | npm（`npm install -g`） | npm 包本体在全局 node_modules（Windows: `%APPDATA%\npm\node_modules`；Linux/macOS: `/usr/lib/node_modules` 或 `~/.npm-global`）；Python 包由 install.js 装到对应 Python 的 site-packages | npm 全局 bin 目录的 `jarvis`（Windows: `%APPDATA%\npm`） |
+| Windows 安装器 | `<安装目录>`（默认 `%LOCALAPPDATA%\Jarvis`）；Python/venv 固定在 `<安装目录>\runtime` | `<安装目录>\runtime\venv\Scripts\jarvis.exe`（已加入用户 PATH） |
 
 **用户数据（所有安装方式统一，卸载/重装不丢）：**
 
@@ -190,7 +203,7 @@ jarvis --doctor
 jarvis 启动时会**后台检查** PyPI 上的最新版本（非阻塞、最多 24 小时一次），发现更新时打印一行提示；不会自动改动已安装的文件。
 
 ```bash
-# 方式一：会话内一键升级（自动识别 pip / uv 渠道，重启后生效）
+# 方式一：会话内一键升级（自动识别 pip / uv / Windows 安装器渠道，重启后生效）
 /update
 
 # 方式二：手动升级
@@ -198,6 +211,10 @@ pip install -U "jarvis-agent[all]"     # pip 安装的
 uv tool upgrade jarvis-agent            # uv tool 安装的
 npm update -g @acefelix/jarvis          # npm 安装的
 ```
+
+> **Windows 安装器渠道**：`/update` 会从 GitHub Releases 下载同名 `Jarvis-Setup-<版本>.exe`，
+> 用同发布页的 `.sha256` 校验后，在当前 jarvis 退出后由后台进程静默升级（日志：
+> `%TEMP%\jarvis-upgrade-<版本>.log`）。下载或校验失败时会给出 Releases 手动下载指引。
 
 关闭启动检查（三种方式任选）：
 

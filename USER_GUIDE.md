@@ -38,6 +38,20 @@ uv tool install "jarvis-agent[all]"
 npm install -g @acefelix/jarvis
 ```
 
+#### Windows 安装器（无需预装 Python）
+
+从 [GitHub Releases](https://github.com/aceFelix/jarvis/releases/latest) 下载 `Jarvis-Setup-<版本>.exe`，双击安装：
+
+1. 首屏选择语言（简体中文 / English）；
+2. 选择安装目录（默认 `%LOCALAPPDATA%\Jarvis`；Program Files 等受保护目录会被拒绝）；
+3. 勾选能力组件（常驻托盘 / 语音 / 浏览器 / 桌面操作 / 系统集成 / MCP / 摄像头 / 视觉 / 微信），全部不勾＝核心终端版；
+4. 依赖安装页会显示进度，可随时取消；安装器**自带独立 Python 3.13**，不碰你系统里的 Python；
+5. 装完新开终端执行 `jarvis --version` 验证；开始菜单会有 `JARVIS Terminal` 与 `JARVIS Launcher`。
+
+- 失败日志：`%LOCALAPPDATA%\Jarvis\setup-logs`（`bootstrap.log` / `uv.log`）；
+- 升级：在 jarvis 里执行 `/update`，会下载对应版本的安装包、校验 sha256，退出后自动静默升级；
+- 卸载：设置 → 应用 → JARVIS，或安装目录下 `unins000.exe`；`~/.jarvis` 默认保留（卸载时会单独询问是否删除）。
+
 ### 2. 初始化配置（推荐）
 
 ```bash

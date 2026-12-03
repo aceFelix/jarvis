@@ -23,7 +23,8 @@ param(
     [string]$UvPath = "",
     [string]$StatusPath = "",
     [string]$PidPath = "",
-    [string]$RuntimeDir = ""
+    [string]$RuntimeDir = "",
+    [switch]$Upgrade
 )
 
 $ErrorActionPreference = "Stop"
@@ -202,6 +203,24 @@ try {
     $env:UV_PYTHON_NO_REGISTRY = "1"
     $env:UV_HTTP_TIMEOUT = "120"
 
+    # On a silent upgrade the wizard tasks are not available (defaults only),
+    # so recover the previously selected extras / browser / mirror options
+    # from install.json before resolving anything.
+    if ($Upgrade) {
+        $marker = Join-Path $AppDir 'install.json'
+        if (Test-Path $marker) {
+            try {
+                $prev = Get-Content $marker -Raw -Encoding UTF8 | ConvertFrom-Json
+                if (-not $Extras -and $prev.extras) { $Extras = ($prev.extras -join ',') }
+                if ($prev.mirror) { $Mirror = $true }
+                if (-not $Browser -and $prev.playwright) { $Browser = $true }
+                Log "Upgrade mode: extras=$Extras browser=$Browser mirror=$Mirror"
+            } catch {
+                Log "Upgrade: cannot read previous install.json: $($_.Exception.Message)"
+            }
+        }
+    }
+
     if ($Mirror) {
         # Tsinghua PyPI + NJU mirror of python-build-standalone (GitHub is often
         # slow or blocked on mainland networks).
@@ -218,35 +237,43 @@ try {
     # jarvis ships its own isolated Python: never reuse the system interpreter.
     # First try uv's managed install (fast); on failure download the pinned
     # python-build-standalone tarball and extract it (no junctions, 448-safe).
-    Step "Installing private Python 3.13"
-    Set-Status 10 "Installing private Python 3.13"
     $pythonSource = "managed"
     $venvOk = $false
-    try {
-        if ($Mirror) {
-            Invoke-Native $uv @("python", "install", "3.13") "uv python install (mirror)" 1
-        } else {
-            Invoke-Native $uv @("python", "install", "3.13") "uv python install" 1
-        }
-        Invoke-Native $uv @("venv", $venvDir, "--python", "3.13", "--python-preference", "only-managed") "uv venv (managed)" 1
+    if ($Upgrade -and (Test-Path (Join-Path $venvDir 'Scripts\python.exe'))) {
+        Step "Upgrade: reusing existing runtime"
+        Set-Status 30 "Updating existing installation"
         $venvOk = $true
-    } catch {
-        Log "uv managed Python failed, switching to direct archive extraction"
+        $pythonSource = "existing"
     }
-
     if (-not $venvOk) {
-        Step "Downloading standalone Python archive"
-        Set-Status 38 "Downloading Python archive"
-        $managedPy = Install-PythonArchive
-        Step "Creating virtual environment (extracted Python)"
-        Set-Status 40 "Creating virtual environment"
+        Step "Installing private Python 3.13"
+        Set-Status 10 "Installing private Python 3.13"
         try {
-            Invoke-Native $uv @("venv", $venvDir, "--python", $managedPy) "uv venv (archive python)" 1
+            if ($Mirror) {
+                Invoke-Native $uv @("python", "install", "3.13") "uv python install (mirror)" 1
+            } else {
+                Invoke-Native $uv @("python", "install", "3.13") "uv python install" 1
+            }
+            Invoke-Native $uv @("venv", $venvDir, "--python", "3.13", "--python-preference", "only-managed") "uv venv (managed)" 1
+            $venvOk = $true
         } catch {
-            Log "uv venv failed with the extracted Python, using the stdlib venv module"
-            Invoke-Native $managedPy @("-m", "venv", $venvDir) "python -m venv" 1
+            Log "uv managed Python failed, switching to direct archive extraction"
         }
-        $pythonSource = "archive"
+
+        if (-not $venvOk) {
+            Step "Downloading standalone Python archive"
+            Set-Status 38 "Downloading Python archive"
+            $managedPy = Install-PythonArchive
+            Step "Creating virtual environment (extracted Python)"
+            Set-Status 40 "Creating virtual environment"
+            try {
+                Invoke-Native $uv @("venv", $venvDir, "--python", $managedPy) "uv venv (archive python)" 1
+            } catch {
+                Log "uv venv failed with the extracted Python, using the stdlib venv module"
+                Invoke-Native $managedPy @("-m", "venv", $venvDir) "python -m venv" 1
+            }
+            $pythonSource = "archive"
+        }
     }
     $py = Join-Path $venvDir "Scripts\python.exe"
     if (-not (Test-Path $py)) { Fail "python.exe missing after venv creation" }
@@ -262,11 +289,17 @@ try {
     Set-Status 80 "Packages installed"
 
     if ($Browser) {
-        Step "Downloading chromium for playwright"
-        Set-Status 82 "Downloading Chromium for Playwright"
-        $env:PLAYWRIGHT_BROWSERS_PATH = $pwDir
-        Invoke-Native $py @("-m", "playwright", "install", "chromium") "playwright install"
-        Set-Status 92 "Chromium ready"
+        $hasChromium = @(Get-ChildItem -Path $pwDir -Filter 'chromium-*' -Directory -ErrorAction SilentlyContinue).Count -gt 0
+        if ($hasChromium) {
+            Log "Chromium already present; skipping download"
+            Set-Status 92 "Chromium ready"
+        } else {
+            Step "Downloading chromium for playwright"
+            Set-Status 82 "Downloading Chromium for Playwright"
+            $env:PLAYWRIGHT_BROWSERS_PATH = $pwDir
+            Invoke-Native $py @("-m", "playwright", "install", "chromium") "playwright install"
+            Set-Status 92 "Chromium ready"
+        }
     }
 
     Step "Writing install.json"
@@ -282,6 +315,7 @@ try {
         python       = $py
         python_source = $pythonSource
         playwright   = $(if ($Browser) { $pwDir } else { "" })
+        mirror       = [bool]$Mirror
         runtime_dir  = $runtimeRoot
         installed_at = (Get-Date).ToString("s")
     }

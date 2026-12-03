@@ -102,6 +102,7 @@ var
   BootstrapFinished: Boolean;
   BootstrapFailed: Boolean;
   InstallCompleted: Boolean;
+  IsUpgrade: Boolean;
   CustomPage: TWizardPage;
 
 function RuntimeDir(): String;
@@ -226,7 +227,8 @@ begin
   end;
   if FileExists(AddBackslash(Dir) + 'install.json') then
   begin
-    Error := 'JARVIS is already installed in this folder. Please uninstall it first, or choose another folder.';
+    // Existing JARVIS install: allow in-place upgrade (silent or interactive).
+    Result := True;
     Exit;
   end;
   if DirExists(Dir) and DirHasEntries(Dir) then
@@ -262,6 +264,14 @@ begin
       Result := False;
     end;
   end;
+end;
+
+function InitializeSetup(): Boolean;
+begin
+  // Existing install.json means an in-place upgrade: ValidateDir allows it and
+  // bootstrap reuses the existing runtime instead of rebuilding it.
+  IsUpgrade := FileExists(AddBackslash(ExpandConstant('{app}')) + 'install.json');
+  Result := True;
 end;
 
 procedure InitializeWizard();
@@ -302,6 +312,8 @@ begin
   Args := Args + ' -StatusPath "' + BootstrapStatus + '"';
   Args := Args + ' -PidPath "' + BootstrapPidFile + '"';
   Args := Args + ' -RuntimeDir "' + RuntimeDir() + '"';
+  if IsUpgrade then
+    Args := Args + ' -Upgrade';
   if WizardIsTaskSelected('browser') then
     Args := Args + ' -Browser';
   if WizardIsTaskSelected('mirror') then
@@ -340,30 +352,74 @@ end;
 
 procedure OnBootstrapTimer(hwnd, msg, idevent, dwTime: Longword); forward;
 
-procedure StartBootstrap();
+procedure InitBootstrapPaths();
 var
-  Args: String;
-  Code: Integer;
   AppDir: String;
 begin
-  if BootstrapRunning or BootstrapFinished then
-    Exit;
   AppDir := ExpandConstant('{app}');
   BootstrapLog := AddBackslash(AppDir) + 'bootstrap.log';
   BootstrapStatus := AddBackslash(AppDir) + 'install.status';
   BootstrapPidFile := AddBackslash(AppDir) + 'install.pid';
   DeleteFile(BootstrapStatus);
   DeleteFile(BootstrapPidFile);
+end;
 
+procedure ExtractBootstrapPayload();
+var
+  AppDir: String;
+begin
+  AppDir := ExpandConstant('{app}');
+  ExtractTemporaryFile('uv.exe');
+  ExtractTemporaryFile('bootstrap.ps1');
+  ExtractTemporaryFile('components.json');
+  // Run from the install dir instead of %TEMP%: security software is much
+  // more likely to block an unsigned exe that executes out of a temp path.
+  CopyFile(ExpandConstant('{tmp}\uv.exe'), AddBackslash(AppDir) + 'uv.exe', False);
+  CopyFile(ExpandConstant('{tmp}\bootstrap.ps1'), AddBackslash(AppDir) + 'bootstrap.ps1', False);
+  CopyFile(ExpandConstant('{tmp}\components.json'), AddBackslash(AppDir) + 'components.json', False);
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Args: String;
+  Code: Integer;
+begin
+  Result := '';
+  // Interactive installs run bootstrap from the custom dependency page; silent
+  // installs (/update) skip wizard pages entirely, so run it synchronously here.
+  if not WizardSilent() then
+    Exit;
+  InitBootstrapPaths();
   try
-    ExtractTemporaryFile('uv.exe');
-    ExtractTemporaryFile('bootstrap.ps1');
-    ExtractTemporaryFile('components.json');
-    // Run from the install dir instead of %TEMP%: security software is much
-    // more likely to block an unsigned exe that executes out of a temp path.
-    CopyFile(ExpandConstant('{tmp}\uv.exe'), AddBackslash(AppDir) + 'uv.exe', False);
-    CopyFile(ExpandConstant('{tmp}\bootstrap.ps1'), AddBackslash(AppDir) + 'bootstrap.ps1', False);
-    CopyFile(ExpandConstant('{tmp}\components.json'), AddBackslash(AppDir) + 'components.json', False);
+    ExtractBootstrapPayload();
+  except
+    Result := 'Failed to extract installer payload: ' + GetExceptionMessage;
+    Exit;
+  end;
+  WriteBootstrapArgs(Args);
+  Log('Silent bootstrap: ' + Args);
+  if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), Args, '', SW_HIDE, ewWaitUntilTerminated, Code) then
+  begin
+    Result := 'Failed to run the dependency installer.';
+    Exit;
+  end;
+  if Code <> 0 then
+  begin
+    Result := 'Dependency installation failed (exit ' + IntToStr(Code) + '). See ' + BootstrapLog;
+    Exit;
+  end;
+end;
+
+procedure StartBootstrap();
+var
+  Args: String;
+  Code: Integer;
+begin
+  if BootstrapRunning or BootstrapFinished then
+    Exit;
+  InitBootstrapPaths();
+  try
+    ExtractBootstrapPayload();
   except
     MsgBox(Txt('Failed to extract installer payload: ', '安装包解压失败：') + GetExceptionMessage, mbError, MB_OK);
     WizardForm.Close;

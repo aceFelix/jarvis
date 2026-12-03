@@ -17,11 +17,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
@@ -30,6 +32,10 @@ from pathlib import Path
 # PyPI 包名与元数据地址（与 pyproject.toml 的 project.name 保持一致）
 _PACKAGE = "jarvis-agent"
 _PYPI_JSON_URL = f"https://pypi.org/pypi/{_PACKAGE}/json"
+# GitHub Releases 基地址：CI 在 tag 上上传 Jarvis-Setup-<ver>.exe 与同名 .sha256
+_RELEASE_BASE = "https://github.com/aceFelix/jarvis/releases/download"
+# 安装器写下的标记文件（位于安装根目录）
+_INSTALL_MARKER = "install.json"
 # 网络请求超时（秒）：启动时后台执行，短超时防止长时间挂起
 _HTTP_TIMEOUT_SECONDS = 1.5
 # 检查节流窗口：24 小时内不重复请求 PyPI
@@ -214,8 +220,12 @@ def _is_editable_install() -> bool:
 def detect_installer() -> str:
     """识别当前安装渠道。
 
-    @return "pip" / "uv" / "editable" / "unknown"
+    @return "installer" / "pip" / "uv" / "editable" / "unknown"
     """
+    # Windows 安装器渠道优先：venv 里没有 pip，pip 升级一定失败，
+    # 必须走“下载新版 Setup → 退出后静默升级”的路径（P2）。
+    if install_root() is not None:
+        return "installer"
     if not _dist_available():
         return "unknown"  # 直接跑源码，未作为包安装
     if _is_editable_install():
@@ -225,6 +235,130 @@ def detect_installer() -> str:
     if "/uv/tools/" in prefix:
         return "uv"
     return "pip"
+
+
+def install_root() -> Path | None:
+    """定位安装器安装根目录（含 ``install.json`` 且 installer=jarvis-setup）。
+
+    优先用安装器写入的 ``JARVIS_INSTALL_DIR``，其次从 ``sys.executable``
+    （``<app>\\runtime\\venv\\Scripts\\python.exe``）向上找。
+
+    @return 安装根目录；非安装器安装时为 None
+    """
+    candidates: list[Path] = []
+    env_root = os.environ.get("JARVIS_INSTALL_DIR")
+    if env_root:
+        candidates.append(Path(env_root))
+    try:
+        candidates.extend(Path(sys.executable).resolve().parents[:5])
+    except Exception:
+        pass
+    for cand in candidates:
+        marker = cand / _INSTALL_MARKER
+        try:
+            if not marker.is_file():
+                continue
+            data = json.loads(marker.read_text(encoding="utf-8-sig"))
+        except Exception:
+            continue
+        if data.get("installer") == "jarvis-setup":
+            return cand
+    return None
+
+
+def installer_setup_url(latest: str) -> str:
+    """拼出 GitHub Releases 上对应版本的安装器地址。"""
+    return f"{_RELEASE_BASE}/v{latest}/Jarvis-Setup-{latest}.exe"
+
+
+def _http_download(url: str, dest: Path, timeout: float = 120.0) -> None:
+    """下载 URL 到本地文件（无进度，异常向上抛）。"""
+    req = urllib.request.Request(url, headers={"User-Agent": f"jarvis/{current_version()}"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp, dest.open("wb") as fh:
+        while True:
+            chunk = resp.read(1 << 20)
+            if not chunk:
+                break
+            fh.write(chunk)
+
+
+def _sha256_matches(path: Path, sha_text: str) -> bool:
+    """校验 sha256 文件内容（首列为摘要）。"""
+    expected = (sha_text.strip().split() or [""])[0].lower()
+    if len(expected) != 64:
+        return False
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest() == expected
+
+
+def _spawn_deferred_installer(setup: Path, app_dir: Path, log: Path) -> None:
+    """等当前进程退出后，以静默方式运行新版安装器。
+
+    让安装器“等 jarvis 退出”是必要的：Windows 会锁住运行中的
+    ``python.exe``，在线替换 venv 会失败。
+    """
+    def _q(value: str) -> str:
+        return value.replace("'", "''")
+
+    ps = (
+        f"$p={os.getpid()}; "
+        "Wait-Process -Id $p -ErrorAction SilentlyContinue -Timeout 600; "
+        f"Start-Process -FilePath '{_q(str(setup))}' "
+        f"-ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR={_q(str(app_dir))}','/LOG={_q(str(log))}' "
+        "-Wait"
+    )
+    flags = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+    subprocess.Popen(
+        ["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps],
+        creationflags=flags,
+        close_fds=True,
+    )
+
+
+def run_installer_upgrade(latest: str | None = None) -> tuple[bool, str]:
+    """安装器渠道升级：下载新版 Setup → 校验 sha256 → 退出后静默安装。
+
+    @param latest: 目标版本；缺省时联网查询 PyPI
+    @return (是否已安排升级, 说明文字)
+    """
+    if os.name != "nt":
+        return False, "当前系统不支持安装器渠道升级。"
+    root = install_root()
+    if root is None:
+        return False, "未检测到安装器安装目录（install.json），无法自动升级。"
+    ver = latest or latest_version()
+    if not ver:
+        return False, "无法获取最新版本号（离线或网络受限）。"
+
+    url = installer_setup_url(ver)
+    setup = Path(tempfile.gettempdir()) / f"Jarvis-Setup-{ver}.exe"
+    try:
+        _http_download(url, setup)
+        sha_text = urllib.request.urlopen(
+            urllib.request.Request(url + ".sha256", headers={"User-Agent": f"jarvis/{current_version()}"}),
+            timeout=30,
+        ).read().decode("utf-8", "replace")
+    except Exception as e:
+        return False, f"下载新版安装器失败：{e}（请到 GitHub Releases 手动下载）"
+    if not _sha256_matches(setup, sha_text):
+        try:
+            setup.unlink(missing_ok=True)
+        except Exception:
+            pass
+        return False, "安装器 sha256 校验失败，已删除下载文件（请到 GitHub Releases 手动下载）。"
+
+    log = Path(tempfile.gettempdir()) / f"jarvis-upgrade-{ver}.log"
+    try:
+        _spawn_deferred_installer(setup, root, log)
+    except Exception as e:
+        return False, f"无法启动升级进程：{e}"
+    return True, (
+        f"新版 {ver} 已下载并通过 sha256 校验。退出 jarvis 后将自动静默升级，"
+        f"完成后重新打开即可（日志：{log}）。"
+    )
 
 
 def upgrade_command() -> list[str] | None:
@@ -246,8 +380,13 @@ def upgrade_command() -> list[str] | None:
 def run_upgrade() -> tuple[bool, str]:
     """执行一键升级（阻塞，供 /update 命令调用）。
 
-    @return (是否成功, 子进程输出)
+    安装器渠道：下载新版 Setup + 校验 + 安排退出后静默升级；
+    pip/uv 渠道：直接跑包管理器升级命令。
+
+    @return (是否成功/已安排, 子进程输出)
     """
+    if detect_installer() == "installer":
+        return run_installer_upgrade()
     cmd = upgrade_command()
     if cmd is None:
         installer = detect_installer()
@@ -299,6 +438,12 @@ def start_background_check(ui) -> None:
             # 没去用它。（2026-11-03）@author aceFelix
             cmd = upgrade_command()
             if cmd is None:
+                if detect_installer() == "installer":
+                    ui.info(
+                        f"发现新版本 {latest}（当前 {cur}）。"
+                        "运行 /update 自动下载并升级（退出后生效）。"
+                    )
+                    return
                 ui.info(
                     f"发现新版本 {latest}（当前 {cur}）。当前是开发模式（源码）环境，"
                     f"自动升级会覆盖本地代码，请用 git pull 更新。"

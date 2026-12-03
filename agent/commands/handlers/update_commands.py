@@ -40,7 +40,11 @@ def handle_update(ctx: "CommandContext", stripped: str) -> bool:
     ui.info(f"发现新版本 {latest}（当前 {cur}），开始升级…")
     ok, output = update_mod.run_upgrade()
     if ok:
-        ui.info("升级完成，请重启 jarvis 生效。")
+        if update_mod.detect_installer() == "installer":
+            # 安装器渠道：安装包已下载并校验，退出后由后台进程静默升级
+            ui.info(output)
+        else:
+            ui.info("升级完成，请重启 jarvis 生效。")
         return True
 
     # 失败：优先展示可手动执行的命令，便于用户自行排查（如文件被占用）
@@ -48,4 +52,6 @@ def handle_update(ctx: "CommandContext", stripped: str) -> bool:
     cmd = update_mod.upgrade_command()
     if cmd:
         ui.info("可手动执行：" + " ".join(cmd))
+    elif update_mod.detect_installer() == "installer":
+        ui.info("也可到 GitHub Releases 下载最新 Jarvis-Setup-<版本>.exe 手动安装。")
     return True

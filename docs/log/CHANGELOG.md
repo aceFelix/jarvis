@@ -144,6 +144,28 @@
 - `Txt()`/`LocalizeStatus()` 本地化自定义页、进度文字、错误弹窗与卸载询问。
 - 重新编译：`Jarvis-Setup-2.6.5.exe`（12,686,757 B，sha256 `4e11f0ac…e80cb`）。
 
+### 新增（安装器渠道 `/update` 升级，2026-12-03）
+
+- `detect_installer()` 新增 `installer` 渠道（优先识别）：通过 `JARVIS_INSTALL_DIR` 或
+  `sys.executable` 向上查找 `install.json`（installer=jarvis-setup）；
+- `run_installer_upgrade()`：从 GitHub Releases 下载 `Jarvis-Setup-<ver>.exe`，比对同名
+  `.sha256`，再由后台 PowerShell `Wait-Process` 等 jarvis 退出后静默安装（`/SILENT /DIR /LOG`）；
+- 安装器支持原地升级：`ValidateDir` 允许已有 `install.json`、`PrepareToInstall` 兼容 `/SILENT`
+  （无向导页时同步跑 bootstrap）、`bootstrap.ps1 -Upgrade` 复用现有 runtime、从旧
+  `install.json` 恢复 extras/browser/mirror、跳过已存在的 Chromium；
+- 单元测试 `tests/core/test_update_installer_channel.py`（8 例）。
+
+### 新增（CI 发布安装器，2026-12-03）
+
+- `publish.yml` 新增 `build-installer` job（windows-latest + choco Inno Setup）：tag 构建
+  `Jarvis-Setup-<ver>.exe` + `.sha256`，可选 signtool 签名（配 `WINDOWS_CERT_PFX_BASE64` /
+  `WINDOWS_CERT_PASSWORD` 即自动启用），产物随 Release 发布。
+
+### 文档（2026-12-03）
+
+- README / USER_GUIDE / docs/guide/installation.md 增加 Windows 安装器章节（安装、组件、
+  日志、卸载、`/update` 安装器渠道）。
+
 ## [2.6.5] — 2026-12-03
 
 ### 新增（终端本体常驻形态 P0：托盘骨架，2026-12-02）
