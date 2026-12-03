@@ -1,0 +1,548 @@
+; jarvis Windows installer template (ASCII only on purpose).
+;
+; build_installer.ps1 reads components.json and replaces the two placeholder
+; markers below, writes the result as UTF-8 WITH BOM to
+; .generated\jarvis-setup.iss, and compiles that file. Do not add Chinese to
+; this template: the generated file carries the BOM, and Windows PowerShell 5.1
+; would corrupt non-ASCII here.
+;
+; Layout decisions (see docs/plans/distribution/windows-installer-plan.md):
+; - per-user install (lowest privileges, no UAC), destination is user-selectable
+; - a private Python is installed by bootstrap.ps1, never the system one
+; - dependency installation runs on its own progress page with a working Cancel
+; - PATH gets exactly one segment: <app>\venv\Scripts (removed on uninstall)
+
+#define AppName "JARVIS"
+#define AppPublisher "aceFelix"
+#define AppURL "https://github.com/aceFelix/jarvis"
+
+[Setup]
+AppId={{B7E5D2C1-9A44-4F3E-9C1D-2A6F5B8E4D77}
+AppName={#AppName}
+AppVersion={#AppVer}
+AppVerName={#AppName} {#AppVer}
+AppPublisher={#AppPublisher}
+AppPublisherURL={#AppURL}
+AppSupportURL={#AppURL}
+AppUpdatesURL={#AppURL}/releases
+DefaultDirName={localappdata}\Jarvis
+DefaultGroupName=JARVIS
+DisableProgramGroupPage=yes
+PrivilegesRequired=lowest
+OutputDir=..\..\dist
+OutputBaseFilename=Jarvis-Setup-{#AppVer}
+SetupIconFile=jarvis.ico
+UninstallDisplayIcon={app}\jarvis.ico
+Compression=lzma2/max
+SolidCompression=yes
+WizardStyle=modern
+ArchitecturesInstallIn64BitMode=x64compatible
+ArchitecturesAllowed=x64compatible
+ChangesEnvironment=yes
+CloseApplications=no
+AllowNoIcons=yes
+DisableWelcomePage=no
+ShowLanguageDialog=yes
+
+[Languages]
+Name: "en"; MessagesFile: "languages\English.isl"
+Name: "zh"; MessagesFile: "languages\ChineseSimplified.isl"
+
+[Tasks]
+;__TASKS__
+
+[Files]
+Source: ".vendor\uv.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "bootstrap.ps1"; DestDir: "{app}"; Flags: ignoreversion
+Source: "components.json"; DestDir: "{app}"; Flags: ignoreversion
+Source: "jarvis.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+; Runtime copies for the dependency page (extracted to {tmp} on demand).
+Source: ".vendor\uv.exe"; Flags: dontcopy
+Source: "bootstrap.ps1"; Flags: dontcopy
+Source: "components.json"; Flags: dontcopy
+
+[Registry]
+Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{code:PathWithJarvis}"; Flags: preservestringtype
+Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "JARVIS_INSTALL_DIR"; ValueData: "{app}"; Flags: preservestringtype
+Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "PLAYWRIGHT_BROWSERS_PATH"; ValueData: "{code:GetRuntimeDir}\ms-playwright"; Tasks: browser; Flags: preservestringtype
+Root: HKCU; Subkey: "Software\Jarvis"; ValueType: string; ValueName: "RuntimeDir"; ValueData: "{code:GetRuntimeDir}"
+
+[Icons]
+Name: "{group}\JARVIS Terminal"; Filename: "{code:GetRuntimeDir}\venv\Scripts\jarvis.exe"; WorkingDir: "{%USERPROFILE}"; IconFilename: "{app}\jarvis.ico"
+Name: "{group}\JARVIS Launcher"; Filename: "{code:GetRuntimeDir}\venv\Scripts\pythonw.exe"; Parameters: "-m agent.resident.launcher"; IconFilename: "{app}\jarvis.ico"
+Name: "{userdesktop}\JARVIS"; Filename: "{code:GetRuntimeDir}\venv\Scripts\pythonw.exe"; Parameters: "-m agent.resident.launcher"; Tasks: desktopicon; IconFilename: "{app}\jarvis.ico"
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}\runtime"
+Type: filesandordirs; Name: "{app}\venv"
+Type: filesandordirs; Name: "{app}\python"
+Type: filesandordirs; Name: "{app}\uv-cache"
+Type: filesandordirs; Name: "{app}\ms-playwright"
+Type: filesandordirs; Name: "{localappdata}\Jarvis\runtime"
+Type: filesandordirs; Name: "{localappdata}\Jarvis\uv-cache"
+Type: filesandordirs; Name: "{app}"
+
+[Code]
+// Inno Pascal Script has no TTimer class (checked against the bundled examples):
+// use the Win32 timer plus CreateCallback, like Examples\CodeDll.iss does.
+function SetTimer(hWnd, nIDEvent, uElapse, lpTimerFunc: Longword): Longword;
+  external 'SetTimer@user32.dll stdcall';
+function KillTimer(hWnd, uIDEvent: Longword): Boolean;
+  external 'KillTimer@user32.dll stdcall';
+
+var
+  BootstrapBar: TNewProgressBar;
+  BootstrapLabel: TNewStaticText;
+  BootstrapTimerID: Longword;
+  BootstrapLog: String;
+  BootstrapStatus: String;
+  BootstrapPidFile: String;
+  BootstrapRunning: Boolean;
+  BootstrapFinished: Boolean;
+  BootstrapFailed: Boolean;
+  InstallCompleted: Boolean;
+  CustomPage: TWizardPage;
+
+function RuntimeDir(): String;
+begin
+  // Runtime always lives next to the program (user choice: one folder only).
+  Result := AddBackslash(ExpandConstant('{app}')) + 'runtime';
+end;
+
+function Txt(En, Zh: String): String;
+begin
+  if ActiveLanguage() = 'zh' then
+    Result := Zh
+  else
+    Result := En;
+end;
+
+function LocalizeStatus(S: String): String;
+begin
+  Result := S;
+  if ActiveLanguage() <> 'zh' then Exit;
+  if Pos('Installing private Python', S) > 0 then Result := '正在安装内置 Python 3.13'
+  else if Pos('Downloading Python archive', S) > 0 then Result := '正在下载 Python 独立包'
+  else if Pos('Creating virtual environment', S) > 0 then Result := '正在创建虚拟环境'
+  else if Pos('Installing jarvis-agent', S) > 0 then Result := '正在安装 jarvis 组件'
+  else if Pos('Downloading Chromium', S) > 0 then Result := '正在下载 Chromium'
+  else if Pos('Chromium ready', S) > 0 then Result := 'Chromium 就绪'
+  else if Pos('Packages installed', S) > 0 then Result := '组件安装完成'
+  else if Pos('Writing install metadata', S) > 0 then Result := '正在写入安装信息'
+  else if Pos('Verifying installation', S) > 0 then Result := '正在自检'
+  else if Pos('Done', S) > 0 then Result := '完成'
+  else if Pos('Preparing', S) > 0 then Result := '准备中'
+  else if Pos('Checking uv', S) > 0 then Result := '正在检查 uv'
+  else if Pos('Using runtime', S) > 0 then Result := '运行时位置已确定';
+end;
+
+function PathWithJarvis(Param: String): String;
+var
+  OldPath, Dir: String;
+begin
+  if not RegQueryStringValue(HKCU, 'Environment', 'Path', OldPath) then
+    OldPath := '';
+  Dir := RuntimeDir() + '\venv\Scripts';
+  if Pos(Lowercase(Dir), Lowercase(OldPath)) > 0 then
+    Result := OldPath
+  else if OldPath = '' then
+    Result := Dir
+  else
+    Result := OldPath + ';' + Dir;
+  Log('PATH -> ' + Result);
+end;
+
+function GetRuntimeDir(Param: String): String;
+begin
+  Result := RuntimeDir();
+end;
+
+function UninstallRuntimeDir(): String;
+var
+  S: String;
+begin
+  if RegQueryStringValue(HKCU, 'Software\Jarvis', 'RuntimeDir', S) and (S <> '') then
+    Result := S
+  else
+    Result := AddBackslash(ExpandConstant('{app}')) + 'runtime';
+end;
+
+function GetSelectedExtras(): String;
+begin
+  Result := '';
+;__EXTRAS__
+  if Length(Result) > 0 then
+    SetLength(Result, Length(Result) - 1);
+end;
+
+function IsUnder(Path, Prefix: String): Boolean;
+begin
+  Path := Lowercase(Path);
+  Prefix := Lowercase(Prefix);
+  Result := (Path = Prefix) or (Pos(Prefix + '\', Path) = 1);
+end;
+
+function DirHasEntries(Dir: String): Boolean;
+var
+  FindRec: TFindRec;
+begin
+  Result := False;
+  if FindFirst(AddBackslash(Dir) + '*', FindRec) then
+  begin
+    try
+      repeat
+        if (FindRec.Name <> '.') and (FindRec.Name <> '..') then
+        begin
+          Result := True;
+          Break;
+        end;
+      until not FindNext(FindRec);
+    finally
+      FindClose(FindRec);
+    end;
+  end;
+end;
+
+function ValidateDir(Dir: String; var Error: String): Boolean;
+var
+  WriteProbe: String;
+begin
+  Result := False;
+  Error := '';
+  Dir := RemoveBackslashUnlessRoot(Dir);
+  if Length(Dir) > 150 then
+  begin
+    Error := 'The install path is too long (over 150 characters). Please choose a shorter folder.';
+    Exit;
+  end;
+  if IsUnder(Dir, ExpandConstant('{commonpf}')) or
+     IsUnder(Dir, ExpandConstant('{commonpf32}')) or
+     IsUnder(Dir, ExpandConstant('{commonpf64}')) or
+     IsUnder(Dir, ExpandConstant('{win}')) then
+  begin
+    Error := 'JARVIS installs per-user without administrator rights, so protected folders such as Program Files or Windows are not allowed. Please choose a folder under your user profile or another writable drive.';
+    Exit;
+  end;
+  if FileExists(AddBackslash(Dir) + 'install.json') then
+  begin
+    Error := 'JARVIS is already installed in this folder. Please uninstall it first, or choose another folder.';
+    Exit;
+  end;
+  if DirExists(Dir) and DirHasEntries(Dir) then
+  begin
+    Error := 'The selected folder is not empty. Please choose an empty or new folder so uninstall can clean it up safely.';
+    Exit;
+  end;
+  if not ForceDirectories(Dir) then
+  begin
+    Error := 'Cannot create the selected folder. Please choose another location.';
+    Exit;
+  end;
+  WriteProbe := AddBackslash(Dir) + '.jarvis_write_test';
+  if not SaveStringToFile(WriteProbe, 'ok', False) then
+  begin
+    Error := 'The selected folder is not writable. Please choose another location.';
+    Exit;
+  end;
+  DeleteFile(WriteProbe);
+  Result := True;
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  Err: String;
+begin
+  Result := True;
+  if CurPageID = wpSelectDir then
+  begin
+    if not ValidateDir(WizardDirValue, Err) then
+    begin
+      MsgBox(Err, mbError, MB_OK);
+      Result := False;
+    end;
+  end;
+end;
+
+procedure InitializeWizard();
+begin
+  CustomPage := CreateCustomPage(wpSelectTasks, Txt('Installing dependencies', '正在安装运行环境'),
+    Txt('JARVIS now installs its own private Python 3.13 and the packages you selected. This can take several minutes; you can cancel at any time.',
+        'JARVIS 正在安装自带的独立 Python 3.13 与所选组件，可能需要几分钟；可随时取消。'));
+  BootstrapLabel := TNewStaticText.Create(CustomPage);
+  BootstrapLabel.Parent := CustomPage.Surface;
+  BootstrapLabel.Left := 0;
+  BootstrapLabel.Top := 8;
+  BootstrapLabel.Width := CustomPage.SurfaceWidth;
+  BootstrapLabel.Caption := Txt('Waiting to start...', '等待开始...');
+
+  BootstrapBar := TNewProgressBar.Create(CustomPage);
+  BootstrapBar.Parent := CustomPage.Surface;
+  BootstrapBar.Left := 0;
+  BootstrapBar.Top := BootstrapLabel.Top + BootstrapLabel.Height + 12;
+  BootstrapBar.Width := CustomPage.SurfaceWidth;
+  BootstrapBar.Height := 18;
+  BootstrapBar.Min := 0;
+  BootstrapBar.Max := 100;
+  BootstrapBar.Position := 0;
+end;
+
+procedure WriteBootstrapArgs(var Args: String);
+var
+  AppDir, Extras: String;
+begin
+  AppDir := ExpandConstant('{app}');
+  Extras := GetSelectedExtras;
+  Args := '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\bootstrap.ps1') + '"';
+  Args := Args + ' -AppDir "' + AppDir + '"';
+  Args := Args + ' -Version "{#AppVer}"';
+  Args := Args + ' -Extras "' + Extras + '"';
+  Args := Args + ' -UvPath "' + ExpandConstant('{app}\uv.exe') + '"';
+  Args := Args + ' -LogPath "' + BootstrapLog + '"';
+  Args := Args + ' -StatusPath "' + BootstrapStatus + '"';
+  Args := Args + ' -PidPath "' + BootstrapPidFile + '"';
+  Args := Args + ' -RuntimeDir "' + RuntimeDir() + '"';
+  if WizardIsTaskSelected('browser') then
+    Args := Args + ' -Browser';
+  if WizardIsTaskSelected('mirror') then
+    Args := Args + ' -Mirror';
+end;
+
+procedure StopBootstrapTimer();
+begin
+  if BootstrapTimerID <> 0 then
+  begin
+    KillTimer(0, BootstrapTimerID);
+    BootstrapTimerID := 0;
+  end;
+end;
+
+procedure StopBootstrap();
+var
+  Pid: String;
+  PidRaw: AnsiString;
+  Cmd: String;
+  Code: Integer;
+begin
+  if not BootstrapRunning then
+    Exit;
+  BootstrapRunning := False;
+  if LoadStringFromFile(BootstrapPidFile, PidRaw) then
+  begin
+    Pid := Trim(PidRaw);
+    if Pid <> '' then
+    begin
+      Cmd := '/PID ' + Pid + ' /T /F';
+      Exec(ExpandConstant('{sys}\taskkill.exe'), Cmd, '', SW_HIDE, ewWaitUntilTerminated, Code);
+    end;
+  end;
+end;
+
+procedure OnBootstrapTimer(hwnd, msg, idevent, dwTime: Longword); forward;
+
+procedure StartBootstrap();
+var
+  Args: String;
+  Code: Integer;
+  AppDir: String;
+begin
+  if BootstrapRunning or BootstrapFinished then
+    Exit;
+  AppDir := ExpandConstant('{app}');
+  BootstrapLog := AddBackslash(AppDir) + 'bootstrap.log';
+  BootstrapStatus := AddBackslash(AppDir) + 'install.status';
+  BootstrapPidFile := AddBackslash(AppDir) + 'install.pid';
+  DeleteFile(BootstrapStatus);
+  DeleteFile(BootstrapPidFile);
+
+  try
+    ExtractTemporaryFile('uv.exe');
+    ExtractTemporaryFile('bootstrap.ps1');
+    ExtractTemporaryFile('components.json');
+    // Run from the install dir instead of %TEMP%: security software is much
+    // more likely to block an unsigned exe that executes out of a temp path.
+    CopyFile(ExpandConstant('{tmp}\uv.exe'), AddBackslash(AppDir) + 'uv.exe', False);
+    CopyFile(ExpandConstant('{tmp}\bootstrap.ps1'), AddBackslash(AppDir) + 'bootstrap.ps1', False);
+    CopyFile(ExpandConstant('{tmp}\components.json'), AddBackslash(AppDir) + 'components.json', False);
+  except
+    MsgBox(Txt('Failed to extract installer payload: ', '安装包解压失败：') + GetExceptionMessage, mbError, MB_OK);
+    WizardForm.Close;
+    Exit;
+  end;
+
+  WriteBootstrapArgs(Args);
+  BootstrapRunning := True;
+  BootstrapFailed := False;
+  WizardForm.NextButton.Enabled := False;
+  BootstrapBar.Position := 0;
+  BootstrapLabel.Caption := Txt('Starting...', '正在启动...');
+  if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), Args, '', SW_HIDE, ewNoWait, Code) then
+  begin
+    BootstrapRunning := False;
+    MsgBox(Txt('Failed to start the dependency installer.', '依赖安装程序启动失败。'), mbError, MB_OK);
+    WizardForm.Close;
+    Exit;
+  end;
+  BootstrapTimerID := SetTimer(0, 0, 300, CreateCallback(@OnBootstrapTimer));
+end;
+
+procedure OnBootstrapTimer(hwnd, msg, idevent, dwTime: Longword);
+var
+  Status, PctText, Text, LogDir: String;
+  Raw: AnsiString;
+  Pct, P: Integer;
+begin
+  if not LoadStringFromFile(BootstrapStatus, Raw) then
+    Exit;
+  Status := Trim(Raw);
+  P := Pos('|', Status);
+  if P = 0 then
+    Exit;
+  PctText := Copy(Status, 1, P - 1);
+  Text := Copy(Status, P + 1, Length(Status));
+  Pct := StrToIntDef(PctText, 0);
+  if Pct < 0 then
+  begin
+    StopBootstrapTimer();
+    BootstrapRunning := False;
+    BootstrapFinished := True;
+    BootstrapFailed := True;
+    StopBootstrap();
+    LogDir := ExpandConstant('{localappdata}\Jarvis\setup-logs');
+    ForceDirectories(LogDir);
+    if FileExists(BootstrapLog) then
+      CopyFile(BootstrapLog, AddBackslash(LogDir) + 'bootstrap.log', False);
+    if FileExists(AddBackslash(ExpandConstant('{app}')) + 'uv.log') then
+      CopyFile(AddBackslash(ExpandConstant('{app}')) + 'uv.log', AddBackslash(LogDir) + 'uv.log', False);
+    MsgBox(Txt('Installation failed: ', '安装失败：') + Text + #13#10#13#10 +
+      Txt('Common causes: no network / proxy, antivirus blocking uv.exe, or a read-only folder.',
+          '常见原因：网络/代理不可用、杀软拦截 uv.exe、或目录不可写。') + #13#10 +
+      Txt('Logs: ', '日志目录：') + LogDir, mbError, MB_OK);
+    WizardForm.Close;
+    Exit;
+  end;
+  BootstrapBar.Position := Pct;
+  BootstrapLabel.Caption := LocalizeStatus(Text);
+  if Pct >= 100 then
+  begin
+    StopBootstrapTimer();
+    BootstrapRunning := False;
+    BootstrapFinished := True;
+    BootstrapLabel.Caption := Txt('Dependencies installed. Click Next to continue.', '环境安装完成，点击“下一步”继续。');
+    WizardForm.NextButton.Enabled := True;
+  end;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if (CustomPage <> nil) and (CurPageID = CustomPage.ID) then
+  begin
+    if not BootstrapFinished then
+      StartBootstrap();
+  end;
+end;
+
+procedure CancelButtonClick(CurPageID: Integer; var Cancel, Confirm: Boolean);
+begin
+  if BootstrapRunning then
+  begin
+    Confirm := True;
+    StopBootstrap();
+    StopBootstrapTimer();
+  end;
+end;
+
+procedure DeinitializeSetup();
+var
+  AppDir: String;
+begin
+  if BootstrapRunning then
+    StopBootstrap();
+  StopBootstrapTimer();
+  // Uninstaller also runs Code; its WizardForm is nil, and we must never touch
+  // the install dir from there (the uninstaller has its own delete list).
+  if WizardForm = nil then
+    Exit;
+  if not InstallCompleted then
+  begin
+    AppDir := ExpandConstant('{app}');
+    if DirExists(AppDir) and
+       (FileExists(AddBackslash(AppDir) + 'install.pid') or
+        FileExists(AddBackslash(AppDir) + 'install.status')) then
+      DelTree(AppDir, True, True, True);
+    DelTree(AddBackslash(AppDir) + 'runtime', True, True, True);
+    DelTree(ExpandConstant('{localappdata}\Jarvis\runtime'), True, True, True);
+    DelTree(ExpandConstant('{localappdata}\Jarvis\uv-cache'), True, True, True);
+  end;
+end;
+
+procedure RemoveFromUserPath(Dir: String);
+var
+  OldPath, NewPath, Part, Rest: String;
+  P: Integer;
+begin
+  if not RegQueryStringValue(HKCU, 'Environment', 'Path', OldPath) then
+    Exit;
+  NewPath := '';
+  Rest := OldPath;
+  while Rest <> '' do
+  begin
+    P := Pos(';', Rest);
+    if P > 0 then
+    begin
+      Part := Copy(Rest, 1, P - 1);
+      Rest := Copy(Rest, P + 1, Length(Rest));
+    end
+    else
+    begin
+      Part := Rest;
+      Rest := '';
+    end;
+    if (Part <> '') and (CompareText(Trim(Part), Trim(Dir)) <> 0) and
+       (Pos('\jarvis\runtime\venv\scripts', Lowercase(Part)) = 0) then
+    begin
+      if NewPath <> '' then
+        NewPath := NewPath + ';';
+      NewPath := NewPath + Part;
+    end;
+  end;
+  RegWriteExpandStringValue(HKCU, 'Environment', 'Path', NewPath);
+end;
+
+procedure DeleteEnvIfMatches(Name, Expected: String);
+var
+  Current: String;
+begin
+  if RegQueryStringValue(HKCU, 'Environment', Name, Current) then
+  begin
+    if (CompareText(Trim(Current), Trim(Expected)) = 0) or
+       (Pos('\jarvis\runtime', Lowercase(Current)) > 0) then
+      RegDeleteValue(HKCU, 'Environment', Name);
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssDone then
+    InstallCompleted := True;
+end;
+
+procedure CurUninstallStepChanged(CurStep: TUninstallStep);
+var
+  UserData: String;
+begin
+  if CurStep = usUninstall then
+  begin
+    RemoveFromUserPath(UninstallRuntimeDir() + '\venv\Scripts');
+    DeleteEnvIfMatches('PLAYWRIGHT_BROWSERS_PATH', UninstallRuntimeDir() + '\ms-playwright');
+    DeleteEnvIfMatches('JARVIS_INSTALL_DIR', ExpandConstant('{app}'));
+    RegDeleteValue(HKCU, 'Software\Jarvis', 'RuntimeDir');
+    UserData := ExpandConstant('{%USERPROFILE}') + '\.jarvis';
+    if DirExists(UserData) then
+    begin
+      if MsgBox(Txt('Also delete JARVIS user data (config, sessions, logs, memory) in ', '是否同时删除 JARVIS 用户数据（配置、会话、日志、记忆）目录：') + UserData + '?',
+                mbConfirmation, MB_YESNO) = IDYES then
+        DelTree(UserData, True, True, True);
+    end;
+  end;
+end;

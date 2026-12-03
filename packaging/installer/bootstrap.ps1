@@ -1,0 +1,309 @@
+# Bootstrap a per-user jarvis install: private Python -> venv -> jarvis-agent.
+#
+# Called by the Inno Setup installer after files are copied, e.g.
+#   powershell -NoProfile -ExecutionPolicy Bypass -File bootstrap.ps1 `
+#       -AppDir "C:\Users\me\AppData\Local\Jarvis" -Version 2.6.5 `
+#       -Extras "resident,voice" -Browser -LogPath "...\bootstrap.log"
+#
+# Design notes:
+# - Everything lives under -AppDir (python/, venv/, uv-cache/, ms-playwright/)
+#   so uninstall is a directory delete and the user's system Python is untouched.
+# - Exit 0 only after `jarvis --version` matches the requested version; any
+#   failure exits 1 and leaves the log for the installer to surface.
+#
+# ASCII only: Windows PowerShell 5.1 reads BOM-less UTF-8 as the system codepage
+# (GBK), which corrupts non-ASCII literals and breaks parsing.
+param(
+    [Parameter(Mandatory = $true)][string]$AppDir,
+    [Parameter(Mandatory = $true)][string]$Version,
+    [string]$Extras = "",
+    [switch]$Browser,
+    [switch]$Mirror,
+    [string]$LogPath = "",
+    [string]$UvPath = "",
+    [string]$StatusPath = "",
+    [string]$PidPath = "",
+    [string]$RuntimeDir = ""
+)
+
+$ErrorActionPreference = "Stop"
+$finalUv = Join-Path $AppDir "uv.exe"
+if ($UvPath) { $uv = $UvPath } else { $uv = $finalUv }
+# uv cache always lives on the system drive: it must be a trusted path and it is
+# reused when the runtime falls back below.
+$cacheDir = Join-Path $env:LOCALAPPDATA "Jarvis\uv-cache"
+# pythonDir / venvDir / pwDir are resolved later, after probing the target drive.
+
+if (-not $LogPath) { $LogPath = Join-Path $AppDir "bootstrap.log" }
+New-Item -ItemType Directory -Force -Path $AppDir | Out-Null
+
+# Do NOT use Start-Transcript here: on Windows PowerShell 5.1 with the Qoder
+# sandbox, an active transcript makes child process launches fail with
+# "access denied" (reproduced 2026-12-03). We append our own log lines instead.
+function Log([string]$Text) {
+    Write-Host $Text
+    try { Add-Content -Path $LogPath -Value $Text -ErrorAction SilentlyContinue } catch {}
+}
+
+function Fail([string]$Message) {
+    if ($RuntimeDir -and ($Message -match 'venv|virtual environment')) {
+        $Message = $Message + "`nHint: the install folder's drive could not host the runtime. Uncheck 'put the Python runtime in the install folder' or pick another drive."
+    }
+    Log "ERROR: $Message"
+    if ($StatusPath) {
+        try { Set-Content -Path $StatusPath -Value ("-1|ERROR: {0}" -f $Message) -Encoding ASCII } catch {}
+    }
+    exit 1
+}
+
+function Step([string]$Text) { Log ""; Log "==> $Text" }
+
+# Progress protocol for the installer's custom page: "<pct>|<text>", pct=-1 means
+# failure. Every write is ASCII so Inno can LoadStringFromFile it directly.
+function Set-Status([int]$Percent, [string]$Text) {
+    Log "[$Percent%] $Text"
+    if ($StatusPath) {
+        try { Set-Content -Path $StatusPath -Value ("{0}|{1}" -f $Percent, $Text) -Encoding ASCII } catch {}
+    }
+}
+
+if ($PidPath) {
+    try { Set-Content -Path $PidPath -Value $PID -Encoding ASCII } catch {}
+}
+
+function Get-PythonPin() {
+    $default = [pscustomobject]@{
+        version = "3.13.18"
+        tag     = "20261201"
+        archive = "cpython-3.13.18%2B20261201-x86_64-pc-windows-msvc-install_only_stripped.tar.gz"
+        mirror  = "https://mirror.nju.edu.cn/github-release/astral-sh/python-build-standalone"
+        github  = "https://github.com/astral-sh/python-build-standalone/releases/download"
+    }
+    try {
+        $cfg = Get-Content (Join-Path $AppDir 'components.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($cfg.python.version) { return $cfg.python }
+    } catch {}
+    return $default
+}
+
+function Install-PythonArchive() {
+    # Direct tarball extraction: no junctions, no uv python-install step.
+    # Works on hosts where traversal hits an untrusted mount point (os error 448).
+    $pin = Get-PythonPin
+    $dest = Join-Path $pythonDir $pin.version
+    $exe = Join-Path $dest 'python.exe'
+    if (Test-Path $exe) { return $exe }
+
+    $urls = @(
+        ($pin.mirror + '/' + $pin.tag + '/' + $pin.archive),
+        ($pin.github + '/' + $pin.tag + '/' + $pin.archive)
+    )
+    $arch = Join-Path $env:TEMP ('jarvis-python-' + $pin.version + '.tar.gz')
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    $downloaded = $false
+    foreach ($u in $urls) {
+        try {
+            Log "Downloading $u"
+            Invoke-WebRequest -Uri $u -OutFile $arch -UseBasicParsing
+            $downloaded = $true
+            break
+        } catch {
+            Log "Download failed: $($_.Exception.Message)"
+        }
+    }
+    if (-not $downloaded) { throw "Python archive download failed (mirror and GitHub both unreachable)" }
+
+    $tmp = Join-Path $pythonDir '_extract'
+    if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+    & $env:ComSpec /d /s /c ('tar.exe -xzf "' + $arch + '" -C "' + $tmp + '" >NUL 2>&1')
+    if ($LASTEXITCODE -ne 0) { throw "tar extraction failed ($LASTEXITCODE)" }
+    $inner = Join-Path $tmp 'python'
+    if (-not (Test-Path $inner)) { throw "unexpected Python archive layout" }
+    if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
+    Move-Item $inner $dest
+    Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item $arch -Force -ErrorAction SilentlyContinue
+    if (-not (Test-Path $exe)) { throw "python.exe missing after extraction" }
+    Log "Extracted Python to $dest"
+    return $exe
+}
+
+function Test-JunctionSupport([string]$Dir) {
+    # Kept for diagnostics only: on subst/mounted volumes mklink can succeed
+    # while uv's own link creation still fails with os error 448, so this probe
+    # is NOT used to decide the runtime location any more.
+    $target = Join-Path $Dir "__jarvis_link_target"
+    $probe = Join-Path $Dir "__jarvis_link_probe"
+    try {
+        New-Item -ItemType Directory -Force -Path $target | Out-Null
+        & $env:ComSpec /d /s /c ('mklink /J "' + $probe + '" "' + $target + '" >NUL 2>&1')
+        $ok = ($LASTEXITCODE -eq 0)
+        if (Test-Path $probe) { & $env:ComSpec /d /s /c ('rmdir "' + $probe + '" >NUL 2>&1') | Out-Null }
+        Remove-Item $target -Recurse -Force -ErrorAction SilentlyContinue
+        return $ok
+    } catch {
+        return $false
+    }
+}
+
+$uvLog = Join-Path $AppDir "uv.log"
+function Quote([string]$s) {
+    if ($s -match '[\s"]') { return '"' + ($s -replace '"', '\"') + '"' }
+    return $s
+}
+function Invoke-Native([string]$Exe, [string[]]$Arguments, [string]$Label, [int]$Attempts = 3) {
+    # Run through cmd.exe with >>uv.log 2>&1 so uv/playwright's stderr is kept:
+    # PowerShell 5.1 turns native stderr into terminating errors under
+    # ErrorActionPreference=Stop, and an active Start-Transcript breaks child
+    # launches inside sandboxed hosts (2026-12-03 reproduced). cmd redirection
+    # avoids both and survives custom install paths with spaces.
+    $quoted = ($Arguments | ForEach-Object { Quote $_ }) -join ' '
+    $inner = '"' + $Exe + '" ' + $quoted + ' >> "' + $uvLog + '" 2>&1'
+    for ($attempt = 1; $attempt -le $Attempts; $attempt++) {
+        Log "==> $Label (attempt $attempt/$Attempts)"
+        & $env:ComSpec /d /s /c ('"' + $inner + '"')
+        $code = $LASTEXITCODE
+        if ($code -eq 0) { return }
+        Log "$Label exited $code"
+        Start-Sleep -Seconds 5
+    }
+    throw "$Label failed after $Attempts attempts"
+}
+
+try {
+    if (-not (Test-Path $uv)) { Fail "uv.exe not found at $uv" }
+    Set-Status 5 "Preparing"
+
+    Step "Checking install path"
+    if ($RuntimeDir) {
+        $runtimeRoot = $RuntimeDir
+        Log "Runtime directory: $runtimeRoot"
+    } else {
+        # Standalone runs (tests) keep the product layout: next to the program.
+        $runtimeRoot = Join-Path $AppDir "runtime"
+        Log "Runtime directory (default): $runtimeRoot"
+    }
+    Set-Status 9 "Using runtime: $runtimeRoot"
+    $pythonDir = Join-Path $runtimeRoot "python"
+    $venvDir = Join-Path $runtimeRoot "venv"
+    $pwDir = Join-Path $runtimeRoot "ms-playwright"
+    New-Item -ItemType Directory -Force -Path $runtimeRoot | Out-Null
+
+    # Keep every byte inside the runtime root so uninstall is a clean delete.
+    $env:UV_PYTHON_INSTALL_DIR = $pythonDir
+    $env:UV_CACHE_DIR = $cacheDir
+    $env:UV_NO_MODIFY_PATH = "1"
+    $env:UV_LINK_MODE = "copy"
+    $env:UV_PYTHON_DOWNLOADS = "automatic"
+    # Do not register the private Python in the Windows registry / Store list:
+    # uninstall must leave no trace behind.
+    $env:UV_PYTHON_INSTALL_REGISTRY = "0"
+    $env:UV_PYTHON_NO_REGISTRY = "1"
+    $env:UV_HTTP_TIMEOUT = "120"
+
+    if ($Mirror) {
+        # Tsinghua PyPI + NJU mirror of python-build-standalone (GitHub is often
+        # slow or blocked on mainland networks).
+        $env:UV_DEFAULT_INDEX = "https://pypi.tuna.tsinghua.edu.cn/simple"
+        $env:UV_INDEX_URL = "https://pypi.tuna.tsinghua.edu.cn/simple"
+        $env:UV_PYTHON_INSTALL_MIRROR = "https://mirror.nju.edu.cn/github-release/astral-sh/python-build-standalone"
+        Log "Using mirrors: $env:UV_DEFAULT_INDEX + $env:UV_PYTHON_INSTALL_MIRROR"
+    }
+
+    Step "Checking uv"
+    Set-Status 8 "Checking uv.exe"
+    Invoke-Native $uv @("--version") "uv --version" 2
+
+    # jarvis ships its own isolated Python: never reuse the system interpreter.
+    # First try uv's managed install (fast); on failure download the pinned
+    # python-build-standalone tarball and extract it (no junctions, 448-safe).
+    Step "Installing private Python 3.13"
+    Set-Status 10 "Installing private Python 3.13"
+    $pythonSource = "managed"
+    $venvOk = $false
+    try {
+        if ($Mirror) {
+            Invoke-Native $uv @("python", "install", "3.13") "uv python install (mirror)" 1
+        } else {
+            Invoke-Native $uv @("python", "install", "3.13") "uv python install" 1
+        }
+        Invoke-Native $uv @("venv", $venvDir, "--python", "3.13", "--python-preference", "only-managed") "uv venv (managed)" 1
+        $venvOk = $true
+    } catch {
+        Log "uv managed Python failed, switching to direct archive extraction"
+    }
+
+    if (-not $venvOk) {
+        Step "Downloading standalone Python archive"
+        Set-Status 38 "Downloading Python archive"
+        $managedPy = Install-PythonArchive
+        Step "Creating virtual environment (extracted Python)"
+        Set-Status 40 "Creating virtual environment"
+        try {
+            Invoke-Native $uv @("venv", $venvDir, "--python", $managedPy) "uv venv (archive python)" 1
+        } catch {
+            Log "uv venv failed with the extracted Python, using the stdlib venv module"
+            Invoke-Native $managedPy @("-m", "venv", $venvDir) "python -m venv" 1
+        }
+        $pythonSource = "archive"
+    }
+    $py = Join-Path $venvDir "Scripts\python.exe"
+    if (-not (Test-Path $py)) { Fail "python.exe missing after venv creation" }
+
+    $spec = "jarvis-agent==$Version"
+    if ($Extras) {
+        $spec = "jarvis-agent[$Extras]==$Version"
+        Write-Host "Extras: $Extras"
+    }
+    Step "Installing $spec"
+    Set-Status 45 "Installing jarvis-agent packages"
+    Invoke-Native $uv @("pip", "install", "--python", $py, "--no-progress", $spec) "uv pip install"
+    Set-Status 80 "Packages installed"
+
+    if ($Browser) {
+        Step "Downloading chromium for playwright"
+        Set-Status 82 "Downloading Chromium for Playwright"
+        $env:PLAYWRIGHT_BROWSERS_PATH = $pwDir
+        Invoke-Native $py @("-m", "playwright", "install", "chromium") "playwright install"
+        Set-Status 92 "Chromium ready"
+    }
+
+    Step "Writing install.json"
+    Set-Status 94 "Writing install metadata"
+    $extrasList = @()
+    if ($Extras) { $extrasList = $Extras.Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ } }
+    $info = [ordered]@{
+        installer    = "jarvis-setup"
+        version      = $Version
+        extras       = $extrasList
+        app_dir      = $AppDir
+        uv           = $finalUv
+        python       = $py
+        python_source = $pythonSource
+        playwright   = $(if ($Browser) { $pwDir } else { "" })
+        runtime_dir  = $runtimeRoot
+        installed_at = (Get-Date).ToString("s")
+    }
+    $info | ConvertTo-Json -Depth 4 | Set-Content -Path (Join-Path $AppDir "install.json") -Encoding UTF8
+    # Informational only (the installer now uses the fixed runtime constant);
+    # UTF-8 so a Chinese user name survives.
+    Set-Content -Path (Join-Path $AppDir "runtime.path") -Value $runtimeRoot -Encoding UTF8
+
+    Step "Self-check: jarvis --version"
+    Set-Status 96 "Verifying installation"
+    $jarvisExe = Join-Path $venvDir "Scripts\jarvis.exe"
+    if (-not (Test-Path $jarvisExe)) { Fail "jarvis.exe missing after install" }
+    $out = (& $jarvisExe --version 2>&1 | Out-String).Trim()
+    Write-Host $out
+    if ($LASTEXITCODE -ne 0) { Fail "jarvis --version exited $LASTEXITCODE" }
+    if ($out -notmatch [regex]::Escape($Version)) { Fail "version mismatch: expected $Version, got: $out" }
+
+    Log ""
+    Log "Bootstrap finished successfully."
+    Set-Status 100 "Done"
+    exit 0
+}
+catch {
+    Fail $_.Exception.Message
+}

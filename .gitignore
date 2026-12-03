@@ -52,5 +52,10 @@ docs/publish
 # ---- PowerShell 模块分析缓存（LOCALAPPDATA 缺失时会被写进当前目录，排除误入库）----
 Microsoft/Windows/PowerShell/ModuleAnalysisCache
 
+# ---- 安装器构建产物与本地工具（不属源码）----
+packaging/installer/.vendor/
+packaging/installer/.generated/
+packaging/installer/jarvis-setup.generated.iss
+
 # ---- 沙箱运行时能力缓存（cap_sids 里是本机 SID，绝不能入库）----
 sandbox-cli/

@@ -1,0 +1,31 @@
+﻿{
+  "_comment": "安装器组件的单一真源。build_installer.ps1 读取本文件生成 Inno 的 [Tasks] 与 extras 选择代码；改组件请改这里，不要改 .iss 模板。",
+  "uv": {
+    "version": "0.13.12",
+    "sha256": "12c4aa5774d2924cbc8b9b7a6b351951f9dfc5d7f11995742ed558434114bd1d",
+    "asset": "uv-x86_64-pc-windows-msvc.zip"
+  },
+  "python": {
+    "version": "3.13.18",
+    "tag": "20261201",
+    "archive": "cpython-3.13.18%2B20261201-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+    "mirror": "https://mirror.nju.edu.cn/github-release/astral-sh/python-build-standalone",
+    "github": "https://github.com/astral-sh/python-build-standalone/releases/download"
+  },
+  "components": [
+    {"task": "tray",    "extra": "resident", "name": "常驻托盘 + 反应炉粒子", "name_en": "Resident tray + arc reactor", "size": "680MB"},
+    {"task": "voice",   "extra": "voice",    "name": "语音对话（/voice、/talk）", "name_en": "Voice chat (/voice, /talk)", "size": "60MB"},
+    {"task": "browser", "extra": "browser",  "name": "浏览器自动化（含 chromium 内核）", "name_en": "Browser automation (with Chromium)", "size": "260MB"},
+    {"task": "gui",     "extra": "gui",      "name": "桌面操作（鼠标/键盘/截图）", "name_en": "Desktop control (mouse/keyboard/screenshots)", "size": "20MB"},
+    {"task": "system",  "extra": "daemon",   "name": "系统集成（键盘打断/Outlook/psutil）", "name_en": "System integration (hotkey interrupt/Outlook/psutil)", "size": "30MB"},
+    {"task": "mcp",     "extra": "mcp",      "name": "MCP 扩展", "name_en": "MCP extensions", "size": "5MB"},
+    {"task": "camera",  "extra": "camera",   "name": "摄像头拍照", "name_en": "Camera capture", "size": "114MB"},
+    {"task": "vision",  "extra": "vision",   "name": "视觉识别（OCR/手势，很大）", "name_en": "Vision (OCR/gestures, large)", "size": "700MB+"},
+    {"task": "wechat",  "extra": "wechat",   "name": "微信接入", "name_en": "WeChat integration", "size": "5MB"}
+  ],
+  "switches": [
+    {"task": "mirror",      "name": "使用国内镜像（清华 PyPI + 南大 Python 源，网络慢时勾选）", "name_en": "Use China mirrors (Tsinghua PyPI + NJU Python)"},
+    {"task": "desktopicon", "name": "创建桌面图标", "name_en": "Create a desktop shortcut"}
+  ]
+}
+

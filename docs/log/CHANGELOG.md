@@ -19,6 +19,131 @@
 
 ## [Unreleased]
 
+### 新增（Windows 安装程序 P0：骨架与构建链，2026-12-03）
+
+- 新增 `packaging/installer/`：`components.json`（组件真源 + uv 0.13.12 固定版本与 sha256）、
+  `fetch_uv.ps1`（下载+校验+解包）、`bootstrap.ps1`（私有 Python → venv →
+  `jarvis-agent[extras]==版本` → 可选 chromium → `install.json` → 版本自检）、
+  `jarvis-setup.iss.in`（Inno 模板）、`jarvis.ico`。
+- 新增 `packaging/build_installer.ps1`：版本一致性校验 → 拉取 uv → 渲染 .iss
+  （UTF-8 BOM，中文任务描述来自 components.json）→ ISCC 编译 → 产物 + `.sha256`。
+- 安装器形态：per-user（免 UAC）、**安装目录可自选**（受保护路径/非空目录/超长路径拒绝）、
+  Python 必装、九类能力全列默认不勾、PATH 仅加 `<app>\venv\Scripts`、卸载清理
+  `PLAYWRIGHT_BROWSERS_PATH`/`JARVIS_INSTALL_DIR` 并询问是否删 `~/.jarvis`。
+- 验证：本机 ISCC 6.7.4 编译通过，产物 `Jarvis-Setup-2.6.5.exe`（12.7MB，
+  sha256 `a52a16dba3594cdb4fb9a486fb50b12391d180ac530dc865b1118c936b2abfde`）；
+  安装/卸载自动验收因本地沙箱拒绝子进程启动未完成，移交真机双击验收（P1 前置）。
+- 文档：`docs/research/windows-installer.md`、
+  `docs/plans/distribution/windows-installer-plan.md`（含 P0 附录与踩坑记录）。
+
+### 修复（安装器依赖安装无进度、不可取消，2026-12-03）
+
+- 现象：向导停在 “Preparing to Install”，无进度条且 Cancel 不可用（首次下载依赖需 3~10 分钟）。
+- 根因：bootstrap 被放在 `PrepareToInstall()` 里同步执行，而 Inno 该阶段固定显示无进度的准备页并禁用取消。
+- 修复：改为**独立依赖页**（自定义页 + `TNewProgressBar`）；bootstrap 新增
+  `-StatusPath`/`-PidPath` 按阶段写百分比，安装器用 Win32 `SetTimer` 轮询刷新；
+  取消时 `taskkill /PID <pid> /T /F` 杀掉进程树；取消/失败时删除本次安装目录；
+  失败弹窗带 `%TEMP%\JarvisSetup.log` 路径。
+- 重新编译：`Jarvis-Setup-2.6.5.exe`（12,679,713 B，sha256 `edfb29f6…651f34`）。
+- 复盘：`docs/fixlogs/installer/installer-progress-cancel-fix.md`。
+
+### 修复（安装器依赖安装失败不可诊断 + Python 下载兜底，2026-12-03）
+
+- 现象：实机在 10% 处报 `uv python install failed after 3 attempts`，旧版未保留 uv 输出，无法定位原因。
+- 诊断：`Invoke-Native` 改为 `cmd /d /s /c "... >> uv.log 2>&1"` 捕获 uv/playwright
+  全部输出；失败时把 `bootstrap.log`/`uv.log` 复制到
+  `%LOCALAPPDATA%\Jarvis\setup-logs\`（退出不删），弹窗直接给出该目录。
+- 网络：`uv python install` 官方源失败一次后自动改用南大镜像
+  （`UV_PYTHON_INSTALL_MIRROR`）重试；勾“国内镜像”时清华 PyPI + 南大 Python 源直接生效；
+  新增 `UV_HTTP_TIMEOUT=120`、`UV_PYTHON_INSTALL_REGISTRY=0`。
+- 杀软：uv.exe/bootstrap.ps1 先复制到安装目录再执行，不再从 `%TEMP%` 运行未签名 exe。
+- 重新编译：`Jarvis-Setup-2.6.5.exe`（12,680,205 B，sha256 `cf725893…d7341`）。
+
+### 修复（安装器在 subst/挂载卷上 os error 448，2026-12-03）
+
+- 现象：选 D 盘安装时 `uv python install` 报
+  `Failed to create Python minor version link directory ... os error 448（不受信任的装入点）`；
+  镜像下载本身已成功。
+- 根因：uv 需在安装目录为 Python 建 junction，而 subst/卷挂载点路径被 Windows 拒绝。
+- 修复：bootstrap 先用 `mklink /J` 探测；不支持时运行时（python/venv/ms-playwright）
+  回退到 `%LOCALAPPDATA%\Jarvis\runtime`（程序本体仍在自选目录），uv 缓存固定到
+  `%LOCALAPPDATA%\Jarvis\uv-cache`；写 `runtime.path`，安装器改用 `{code:GetRuntimeDir}`
+  动态生成 PATH/快捷方式/`PLAYWRIGHT_BROWSERS_PATH`，卸载两处目录一并清理。
+- 重新编译：`Jarvis-Setup-2.6.5.exe`（12,680,903 B，sha256 `45ec9fca…456fdc`）。
+
+### 修复（安装器运行时改为无条件落系统盘，2026-12-03）
+
+- 复测：`mklink /J` 预探测通过但 uv 建链仍报 448，证明 subst/挂载卷上“能建 junction”与
+  “uv 能建链”不等价，探测方案不可靠。
+- 修复：托管运行时（python/venv/ms-playwright）改为**无条件**放
+  `%LOCALAPPDATA%\Jarvis\runtime`；程序文件仍在用户自选目录；uv 缓存固定在
+  `%LOCALAPPDATA%\Jarvis\uv-cache`；PATH/快捷方式/环境变量由 `runtime.path` 驱动，卸载两处清理。
+- 重新编译：`Jarvis-Setup-2.6.5.exe`（12,680,922 B，sha256 `6c013233…6720fa`）。
+
+### 修复（安装器改优先复用已有 Python，绕开 os error 448，2026-12-03）
+
+- 复测：运行时改到 `%LOCALAPPDATA%` 后托管安装仍报 448，证明不是盘符/卷问题，而是该机路径含 Windows 不信任的重解析点。
+- 安装形式改为：优先探测已装的 Python 3.11–3.13（`py -0p` / PATH），直接
+  `uv venv --python <exe>`，不触发 `uv python install` 的建链；找不到才回退托管下载。
+- `install.json` 新增 `python_source`（system / managed）；venv 隔离，不改系统 Python 与本地 jarvis。
+- 重新编译：`Jarvis-Setup-2.6.5.exe`（12,681,603 B，sha256 `e61627ed…6a2c`）。
+
+### 新增（安装器：托管 Python 直接解压 + 模拟无 Python 开关，2026-12-03）
+
+- 新增勾选项“强制使用内置 Python（不复用系统 Python）”（`-ManagedPython`），
+  用于真实模拟无 Python 用户；`install.json.python_source` 新增 `archive` 值。
+- 托管 Python 失败时不再死磕 uv：直接下载 python-build-standalone stripped tarball
+  （南大镜像优先、GitHub 回退；pin `3.13.18+20261201`）并用 `tar.exe` 解压，
+  再用解压的 `python.exe` 建 venv（uv venv 失败退 `python -m venv`），全程无 junction，避开 os error 448。
+- 下载源实测：NJU `HTTP 200`（22,395,253 B）、GitHub `HTTP 200`。
+- 重新编译：`Jarvis-Setup-2.6.5.exe`（12,682,535 B，sha256 `96cc190b…37cbee`）。
+
+### 修复（安装器开始菜单图标缺失：中文用户名被 ASCII 写坏，2026-12-03）
+
+- 现象：安装完成但开始菜单/桌面无 JARVIS 图标，PATH 无 jarvis。
+- 根因：bootstrap 用 ASCII 写 `runtime.path`，中文用户名被写成 `C:\Users\??\...`；
+  安装器据此建图标与 PATH，目标无效。
+- 修复：安装器改用固定常量 `{localappdata}\Jarvis\runtime`（[Icons]/[Registry]/PATH/卸载同源），
+  删除 `GetRuntimeDir`；`runtime.path` 改 UTF-8 仅作记录；卸载额外清理含
+  `\jarvis\runtime\venv\scripts` 的 PATH 段与含 `\jarvis\runtime` 的环境变量（兼容旧坏条目）。
+- 重新编译：`Jarvis-Setup-2.6.5.exe`（12,682,522 B，sha256 `680bfb77…20ad`）。
+
+### 新增（安装器：运行时可选与程序同盘，2026-12-03）
+
+- 新增勾选项“将 Python 运行时放在安装目录（与程序同盘）”与 `bootstrap.ps1 -RuntimeDir`；
+  默认仍用 `%LOCALAPPDATA%\Jarvis\runtime`，勾选后运行时在 `<安装目录>\runtime`。
+- 实际运行时路径记入 `HKCU\Software\Jarvis\RuntimeDir`，图标/PATH/环境变量与卸载均以此为准；
+  卸载同时清理两处 runtime；映射盘无法建 venv 时文案提示取消勾选或换盘。
+- 重新编译：`Jarvis-Setup-2.6.5.exe`（12,682,868 B，sha256 `ba015867…33cc5`）。
+
+### 修复（安装器 PATH 未写入 + 运行时选项收敛，2026-12-03）
+
+- 现象：E 盘安装成功但 `jarvis` 命令不可用；`HKCU\Environment\Path` 无 Jarvis 段。
+- 根因：`CurStepChanged` 里加 PATH 的路径写死为旧 C 盘常量；且代码直写 HKCU 不触发环境广播。
+- 修复：PATH 改用 `[Registry]` 条目 `ValueData: "{code:PathWithJarvis}"`，配合
+  `ChangesEnvironment=yes` 由 Inno 写入并广播；删 `AddToUserPath` 代码路径。
+- 简化：去掉“运行时放安装目录”勾选，运行时固定 `<安装目录>\runtime`（`bootstrap.ps1`
+  默认同步）；卸载仍读 `HKCU\Software\Jarvis\RuntimeDir` 精确清理。
+- 重新编译：`Jarvis-Setup-2.6.5.exe`（12,682,757 B，sha256 `40eef793…afd97`）。
+
+### 变更（安装器：内置独立 Python 成为默认，2026-12-03）
+
+- 删除“强制使用内置 Python”勾选项及其测试向措辞；安装器**始终**使用 jarvis 内置独立 Python：
+  先 `uv python install`，失败自动下载 python-build-standalone tarball 解压，不探测/复用系统 Python。
+- 任务页说明改为 “JARVIS always installs its own independent Python 3.13 … never reuses or touches
+  the system Python.”；运行时固定 `<安装目录>\runtime`，PATH 由 `[Registry]` 写入并广播。
+- 重新编译：`Jarvis-Setup-2.6.5.exe`（12,682,162 B，sha256 `aaedff6c…6730f`）。
+- 补修：首次重编仍显示该选项，因为 `components.json` 的 `switches` 未删（`[Tasks]` 由它生成）；
+  已从源头删除并重编，最终产物 `Jarvis-Setup-2.6.5.exe`（12,682,054 B，sha256 `0dc779ea…6a1fc`）。
+
+### 新增（安装器双语：English / 简体中文，2026-12-03）
+
+- `ShowLanguageDialog=yes` 启动选语言；`[Languages]` en/zh，语言文件入库
+  (`packaging/installer/languages/`，中文为 issrc is-6_7_4 官方翻译并补 BOM)；
+- 组件名双语（`components.json` 新增 `name_en`，构建器生成 zh/en 两份 `[Tasks]`），体积用 `~680MB`；
+- `Txt()`/`LocalizeStatus()` 本地化自定义页、进度文字、错误弹窗与卸载询问。
+- 重新编译：`Jarvis-Setup-2.6.5.exe`（12,686,757 B，sha256 `4e11f0ac…e80cb`）。
+
 ## [2.6.5] — 2026-12-03
 
 ### 新增（终端本体常驻形态 P0：托盘骨架，2026-12-02）
