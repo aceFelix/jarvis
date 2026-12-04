@@ -156,6 +156,19 @@ jarvis --init    # 交互式配置：选厂商 → 确认模型 → 输 Key → 
 jarvis           # 开聊：自然语言直接说，"/" 弹命令面板，Tab 补全
 ```
 
+### Windows 安装器（无需 Python，普通用户推荐）
+
+直接从 [GitHub Releases](https://github.com/aceFelix/jarvis/releases/latest) 下载 `Jarvis-Setup-<版本>.exe` 双击安装：
+
+- **免管理员权限**（per-user），安装目录可自选（Program Files / Windows 等受保护目录会被拒绝）
+- **自带独立 Python 3.13**：不探测、不复用、也不修改系统 Python
+- 组件自选：常驻托盘 / 语音 / 浏览器（含 Chromium）/ 桌面操作 / 系统集成 / MCP / 摄像头 / 视觉 / 微信
+- 向导**首屏选语言**（简体中文 / English），任务名、页面说明、进度与错误提示均跟随语言
+- 依赖安装有进度条，可随时取消（杀进程树并清理）
+- 失败日志：`%LOCALAPPDATA%\Jarvis\setup-logs`（`bootstrap.log` / `uv.log`）
+- 卸载会清理程序、运行时（`<安装目录>\runtime`）、用户 PATH 与两个环境变量，并询问是否删除 `~/.jarvis`
+- 装好后 `/update` 会下载对应版本的安装包、校验 sha256，退出后自动静默升级
+
 - 默认接阿里云 DashScope（`qwen3.7-plus` 多模态），也可 `export DASHSCOPE_API_KEY=sk-xxx` 后直接启动
 - 不想装 Python、只想用图形界面？直接下载 [jarvis-desktop 安装包](https://github.com/aceFelix/jarvis-desktop/releases/latest)（Windows，免装 Python 双击即用）
 - 所有配置在 `~/.jarvis/`（settings.toml + models.toml），`/mode` 切换权限模式，`/think` 调深度思考
@@ -191,8 +204,9 @@ jarvis           # 开聊：自然语言直接说，"/" 弹命令面板，Tab �
 | 能力自检 `/health caps` · 自我修复 `/repair` | ✅ | 🟡 未跑完整实机 | 🟡 未跑完整实机（截屏冒烟依赖 X） |
 | 系统维护 `/disk` `/clean` `/health` | ✅ | ⛔ 仅 Windows（PowerShell + SecurityCenter2 + 盘符 + cleanmgr） | ⛔ 仅 Windows |
 | jarvis-desktop 桌面壳安装包 | ✅ NSIS `.exe` | ⛔ 暂未提供 | ⛔ 暂未提供 |
+| JARVIS 终端安装器（自带独立 Python，免依赖） | ✅ Inno Setup `.exe` | ⛔ | ⛔ |
 
-> ⚠️ 本项目在 **Windows** 上完成全部开发与实机验证；macOS / Linux 为代码层适配、未跑完整实机，建议优先 Windows。**系统维护层（清理/查毒/体检）与桌面壳安装包目前仅 Windows**；上表逐项受限/不支持处已标出，依赖细节见 [安装指南](docs/guide/installation.md#平台系统依赖)。“仅 Windows、POSIX 如实拒绝”不只是文字声明：CI（Linux）会逐条对账内置清理规则库，验证它在 POSIX 上确实只拒掉那些 Windows 语义路径、其余校验闸照旧生效（`tests/test_release_contract.py`）。
+> ⚠️ 本项目在 **Windows** 上完成全部开发与实机验证；macOS / Linux 为代码层适配、未跑完整实机，建议优先 Windows。**系统维护层（清理/查毒/体检）与两个安装包（终端本体 / jarvis-desktop）目前仅 Windows**；上表逐项受限/不支持处已标出，依赖细节见 [安装指南](docs/guide/installation.md#平台系统依赖)。“仅 Windows、POSIX 如实拒绝”不只是文字声明：CI（Linux）会逐条对账内置清理规则库，验证它在 POSIX 上确实只拒掉那些 Windows 语义路径、其余校验闸照旧生效（`tests/test_release_contract.py`）。
 
 ## 文档地图
 
