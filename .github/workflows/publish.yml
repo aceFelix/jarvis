@@ -111,6 +111,11 @@ jobs:
     name: Build Windows installer
     needs: test
     runs-on: windows-latest
+    env:
+      # secrets 不能直接用在 if 里（会让整个 workflow 非法，0 jobs）；
+      # 先注入 job env，step 的 if 用 env 上下文判断。
+      WIN_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+      WIN_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -132,15 +137,15 @@ jobs:
 
       # 可选代码签名：配置 WINDOWS_CERT_PFX_BASE64 / WINDOWS_CERT_PASSWORD 后自动启用
       - name: Sign installer (optional)
-        if: ${{ secrets.WINDOWS_CERT_PFX_BASE64 != '' }}
+        if: env.WIN_CERT_PFX_BASE64 != ''
         shell: pwsh
         run: |
           $pfx = Join-Path $env:RUNNER_TEMP 'cert.pfx'
-          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String('${{ secrets.WINDOWS_CERT_PFX_BASE64 }}'))
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WIN_CERT_PFX_BASE64))
           $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' | Sort-Object FullName -Descending | Select-Object -First 1
           if (-not $signtool) { throw 'signtool.exe not found' }
           $exe = Get-ChildItem dist\Jarvis-Setup-*.exe | Select-Object -First 1
-          & $signtool.FullName sign /f $pfx /p '${{ secrets.WINDOWS_CERT_PASSWORD }}' /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $exe.FullName
+          & $signtool.FullName sign /f $pfx /p $env:WIN_CERT_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $exe.FullName
           if ($LASTEXITCODE -ne 0) { throw "signtool failed ($LASTEXITCODE)" }
           & $signtool.FullName verify /pa $exe.FullName
           # 签名后重算校验和

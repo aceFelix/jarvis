@@ -76,6 +76,8 @@ def test_run_upgrade_dispatches_to_installer(tmp_path, monkeypatch):
 def test_run_installer_upgrade_downloads_verifies_and_spawns(tmp_path, monkeypatch):
     app = _make_app(tmp_path)
     monkeypatch.setattr(update_mod, "install_root", lambda: app)
+    # CI 在 Linux 上跑：安装器升级仅在 Windows 生效，测试里显式打开跳平台门禁
+    monkeypatch.setattr(update_mod, "_IS_WINDOWS", True)
     payload = b"fake-setup-binary"
     digest = hashlib.sha256(payload).hexdigest().encode()
 
@@ -107,6 +109,7 @@ def test_run_installer_upgrade_downloads_verifies_and_spawns(tmp_path, monkeypat
 def test_run_installer_upgrade_rejects_bad_checksum(tmp_path, monkeypatch):
     app = _make_app(tmp_path)
     monkeypatch.setattr(update_mod, "install_root", lambda: app)
+    monkeypatch.setattr(update_mod, "_IS_WINDOWS", True)
     monkeypatch.setattr(update_mod, "_http_download", lambda url, dest, timeout=120.0: dest.write_bytes(b"x"))
 
     class _ShaResp(io.BytesIO):

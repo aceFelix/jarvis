@@ -36,6 +36,8 @@ _PYPI_JSON_URL = f"https://pypi.org/pypi/{_PACKAGE}/json"
 _RELEASE_BASE = "https://github.com/aceFelix/jarvis/releases/download"
 # 安装器写下的标记文件（位于安装根目录）
 _INSTALL_MARKER = "install.json"
+# 平台判定：安装器静默升级依赖 PowerShell/离屏进程，仅 Windows 可用
+_IS_WINDOWS = os.name == "nt"
 # 网络请求超时（秒）：启动时后台执行，短超时防止长时间挂起
 _HTTP_TIMEOUT_SECONDS = 1.5
 # 检查节流窗口：24 小时内不重复请求 PyPI
@@ -324,7 +326,7 @@ def run_installer_upgrade(latest: str | None = None) -> tuple[bool, str]:
     @param latest: 目标版本；缺省时联网查询 PyPI
     @return (是否已安排升级, 说明文字)
     """
-    if os.name != "nt":
+    if not _IS_WINDOWS:
         return False, "当前系统不支持安装器渠道升级。"
     root = install_root()
     if root is None:
