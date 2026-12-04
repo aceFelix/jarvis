@@ -9,7 +9,7 @@
 
 | 系列 | 收录版本 | 位置 |
 |---|---|---|
-| 2.6.x | 2.6.0 — 2.6.5 | 本文文件 |
+| 2.6.x | 2.6.0 — 2.6.6 | 本文文件 |
 | 2.5.x | 2.5.0 – 2.5.4 | [changelog/v2.5.md](changelog/v2.5.md) |
 | 2.4.x | 2.4.0 | [changelog/v2.4.md](changelog/v2.4.md) |
 | 2.3.x | 2.3.0 – 2.3.5 | [changelog/v2.3.md](changelog/v2.3.md) |
@@ -19,7 +19,12 @@
 
 ## [Unreleased]
 
-### 新增（Windows 安装程序 P0：骨架与构建链，2026-12-03）
+## [2.6.6] — 2026-12-04
+
+从 2.6.5 起新增 **Windows 安装器**（下载即装、自带独立 Python、中英双语、组件自选）与
+安装器渠道 `/update` 静默升级；以下为实机验收与逐轮修复记录。
+
+### 新增（Windows 安装器：下载即装，2026-12-04）
 
 - 新增 `packaging/installer/`：`components.json`（组件真源 + uv 0.13.12 固定版本与 sha256）、
   `fetch_uv.ps1`（下载+校验+解包）、`bootstrap.ps1`（私有 Python → venv →
