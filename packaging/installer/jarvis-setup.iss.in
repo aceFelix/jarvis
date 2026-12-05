@@ -268,9 +268,9 @@ end;
 
 procedure InitializeWizard();
 begin
-  // {app} 在 InitializeSetup 阶段尚未初始化（会抛 “expand the app constant
-  // before it was initialized” 启动即崩），必须放到 Wizard 初始化之后。
-  IsUpgrade := FileExists(AddBackslash(ExpandConstant('{app}')) + 'install.json');
+  // 注意：{app} 在 wpSelectDir 页面之后才可用，InitializeSetup 和
+  // InitializeWizard 里都不能展开它（否则双击/首屏即报 35:61）。
+  // IsUpgrade 改为在 CurPageChanged(wpSelectDir) 里计算。
   CustomPage := CreateCustomPage(wpSelectTasks, Txt('Installing dependencies', '正在安装运行环境'),
     Txt('JARVIS now installs its own private Python 3.13 and the packages you selected. This can take several minutes; you can cancel at any time.',
         'JARVIS 正在安装自带的独立 Python 3.13 与所选组件，可能需要几分钟；可随时取消。'));
@@ -380,6 +380,8 @@ var
   Code: Integer;
 begin
   Result := '';
+  // {app} 在 /SILENT 下也已就绪（目录页已过或 /DIR 给定）
+  IsUpgrade := FileExists(AddBackslash(ExpandConstant('{app}')) + 'install.json');
   // Interactive installs run bootstrap from the custom dependency page; silent
   // installs (/update) skip wizard pages entirely, so run it synchronously here.
   if not WizardSilent() then
@@ -486,6 +488,10 @@ end;
 
 procedure CurPageChanged(CurPageID: Integer);
 begin
+  // {app} 从目录页开始可用：在此计算是否原地升级，供任务页/依赖页
+  // 的 WriteBootstrapArgs 使用。-Upgrade 只影响启动参数，不影响页面。
+  if CurPageID = wpSelectDir then
+    IsUpgrade := FileExists(AddBackslash(ExpandConstant('{app}')) + 'install.json');
   if (CustomPage <> nil) and (CurPageID = CustomPage.ID) then
   begin
     if not BootstrapFinished then
@@ -516,7 +522,12 @@ begin
     Exit;
   if not InstallCompleted then
   begin
-    AppDir := ExpandConstant('{app}');
+    try
+      AppDir := ExpandConstant('{app}');
+    except
+      // 用户在选择目录页之前退出：{app} 尚未初始化，无需清理
+      Exit;
+    end;
     if DirExists(AppDir) and
        (FileExists(AddBackslash(AppDir) + 'install.pid') or
         FileExists(AddBackslash(AppDir) + 'install.status')) then

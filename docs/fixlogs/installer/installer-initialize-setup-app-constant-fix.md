@@ -30,17 +30,26 @@ before it was initialized.
 
 ## 4. 修复方案
 
-- 删除 `InitializeSetup()`；
-- 把 `IsUpgrade := FileExists(AddBackslash(ExpandConstant('{app}')) + 'install.json')`
-  移到 `InitializeWizard()` 开头（此时 `{app}` 已可用，且早于目录校验/依赖页）；
-- 其余逻辑不变：`ValidateDir` 仍按 `install.json` 放行原地升级，
-  `WriteBootstrapArgs` 仍按 `IsUpgrade` 追加 `-Upgrade`。
+**2.6.7 第一次修复（不彻底）**：把 `IsUpgrade` 从 `InitializeSetup()` 移到
+`InitializeWizard()`。实机复测仍在语言页之后报同一错误——官方资料确认
+`{app}` 要等 `wpSelectDir`（选择目录页）之后才初始化，
+`InitializeSetup` 与 `InitializeWizard` 里都不能展开它。
+
+**2.6.8 最终修复**：
+
+- `IsUpgrade` 改到 `CurPageChanged(wpSelectDir)` 计算（目录页已过，常量可用）；
+- `/SILENT` 路径在 `PrepareToInstall()` 开头计算（目录已定或 `/DIR` 已给）；
+- `DeinitializeSetup()` 的 `{app}` 展开加 `try/except`：用户在选择目录页之前退出时
+  静默跳过清理，不再二次崩溃；
+- 新增 `tests/test_installer_iss_contract.py`：静态禁止在 `InitializeSetup` /
+  `InitializeWizard` 中出现 `{app}` 或 `ExpandConstant('{app}')`，并要求
+  `IsUpgrade` 在 `CurPageChanged` 与 `PrepareToInstall` 内赋值。
 
 ## 5. 验证
 
-- 2.6.6 修复版与 2.6.7 均本地 ISCC 编译通过（无警告）；
-- 静态核对：模板中已无 `InitializeSetup`，`{app}` 仅在 Wizard 初始化后使用；
-- 实机双击复测待用户确认（修复版发 2.6.7）。
+- 2.6.7 / 2.6.8 均本地 ISCC 编译通过（无警告）；
+- 新增契约测试拦截同类回归（见下）；
+- 2.6.7 实机复测已证实“移到 InitializeWizard”仍崩；2.6.8 实机双击复测待用户确认。
 
 ## 6. 涉及文件
 

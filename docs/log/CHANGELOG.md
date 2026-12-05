@@ -9,7 +9,7 @@
 
 | 系列 | 收录版本 | 位置 |
 |---|---|---|
-| 2.6.x | 2.6.0 — 2.6.7 | 本文文件 |
+| 2.6.x | 2.6.0 — 2.6.8 | 本文文件 |
 | 2.5.x | 2.5.0 – 2.5.4 | [changelog/v2.5.md](changelog/v2.5.md) |
 | 2.4.x | 2.4.0 | [changelog/v2.4.md](changelog/v2.4.md) |
 | 2.3.x | 2.3.0 – 2.3.5 | [changelog/v2.3.md](changelog/v2.3.md) |
@@ -18,6 +18,17 @@
 更早的版本记录见 GitHub Releases。
 
 ## [Unreleased]
+
+## [2.6.8] — 2026-12-05
+
+### 修复（安装器首屏后崩溃：{app} 在 wpSelectDir 前不可用）
+
+- 2.6.7 把 `IsUpgrade` 移到 `InitializeWizard()` 仍报同一错误（35:61）；官方资料确认
+  `{app}` 要等选择目录页之后才初始化。
+- 最终修复：`IsUpgrade` 改在 `CurPageChanged(wpSelectDir)` 计算；`/SILENT` 路径在
+  `PrepareToInstall()` 开头计算；`DeinitializeSetup` 对 `{app}` 展开加 `try/except`。
+- 新增 `tests/test_installer_iss_contract.py`：静态禁止在 `InitializeSetup` /
+  `InitializeWizard` 中使用 `{app}`，防止同类回归。
 
 ## [2.6.7] — 2026-12-05
 

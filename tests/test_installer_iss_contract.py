@@ -1,0 +1,71 @@
+"""安装器脚本契约：禁止在 {app} 初始化前展开它。
+
+Inno 的 ``{app}`` 常量在“选择目录页”（wpSelectDir）之后才可用；
+在 ``InitializeSetup`` / ``InitializeWizard`` 中展开会抛
+``An attempt was made to expand the "app" constant before it was initialized``
+（实机 2.6.6/2.6.7 连续踩中，见 docs/fixlogs/installer/
+installer-initialize-setup-app-constant-fix.md）。
+
+该测试直接扫模板文本，成本零、能在 CI 拦住同类回归。
+
+@author aceFelix
+@since 2026-12-05
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+TEMPLATE = Path(__file__).resolve().parents[1] / "packaging" / "installer" / "jarvis-setup.iss.in"
+
+
+def _template() -> str:
+    return TEMPLATE.read_text(encoding="utf-8")
+
+
+def _procedure_body(text: str, header: str) -> str:
+    """取 ``header`` 开始到下一个顶层 ``procedure``/``function`` 之前的正文。"""
+    start = text.index(header)
+    rest = text[start + len(header) :]
+    end = len(rest)
+    for marker in ("\nprocedure ", "\nfunction "):
+        pos = rest.find(marker)
+        if pos != -1:
+            end = min(end, pos)
+    return rest[:end]
+
+
+def _strip_line_comments(text: str) -> str:
+    """去掉 Pascal ``//`` 行注释，避免注释里的 {app} 误报。"""
+    return "\n".join(line.split("//", 1)[0] for line in text.splitlines())
+
+
+def test_no_initialize_setup_with_app_constant():
+    """不得再定义 InitializeSetup 去读 {app}（2.6.6 的启动崩溃根因）。"""
+    text = _template()
+    assert "function InitializeSetup" not in text
+
+
+def test_initialize_wizard_never_expands_app():
+    """InitializeWizard 阶段 {app} 仍不可用，正文里不得出现。"""
+    body = _procedure_body(_template(), "procedure InitializeWizard();")
+    code = _strip_line_comments(body)
+    assert "{app}" not in code
+    assert "ExpandConstant('{app}')" not in code
+
+
+def test_is_upgrade_computed_after_directory_page():
+    """IsUpgrade 必须在目录页之后计算，且静默安装路径也要算。"""
+    text = _template()
+    assert "CurPageID = wpSelectDir" in text
+    changed = _procedure_body(text, "procedure CurPageChanged(CurPageID: Integer);")
+    assert "IsUpgrade := FileExists" in changed
+
+    prepare = _procedure_body(text, "function PrepareToInstall(var NeedsRestart: Boolean): String;")
+    assert "IsUpgrade := FileExists" in prepare
+
+
+def test_deinitialize_setup_expands_app_inside_try():
+    """选择目录页之前退出时，{app} 仍不可用，必须容错。"""
+    body = _procedure_body(_template(), "procedure DeinitializeSetup();")
+    assert "try" in body and "except" in body
