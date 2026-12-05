@@ -266,16 +266,11 @@ begin
   end;
 end;
 
-function InitializeSetup(): Boolean;
-begin
-  // Existing install.json means an in-place upgrade: ValidateDir allows it and
-  // bootstrap reuses the existing runtime instead of rebuilding it.
-  IsUpgrade := FileExists(AddBackslash(ExpandConstant('{app}')) + 'install.json');
-  Result := True;
-end;
-
 procedure InitializeWizard();
 begin
+  // {app} 在 InitializeSetup 阶段尚未初始化（会抛 “expand the app constant
+  // before it was initialized” 启动即崩），必须放到 Wizard 初始化之后。
+  IsUpgrade := FileExists(AddBackslash(ExpandConstant('{app}')) + 'install.json');
   CustomPage := CreateCustomPage(wpSelectTasks, Txt('Installing dependencies', '正在安装运行环境'),
     Txt('JARVIS now installs its own private Python 3.13 and the packages you selected. This can take several minutes; you can cancel at any time.',
         'JARVIS 正在安装自带的独立 Python 3.13 与所选组件，可能需要几分钟；可随时取消。'));

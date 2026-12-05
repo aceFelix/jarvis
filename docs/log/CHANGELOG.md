@@ -9,7 +9,7 @@
 
 | 系列 | 收录版本 | 位置 |
 |---|---|---|
-| 2.6.x | 2.6.0 — 2.6.6 | 本文文件 |
+| 2.6.x | 2.6.0 — 2.6.7 | 本文文件 |
 | 2.5.x | 2.5.0 – 2.5.4 | [changelog/v2.5.md](changelog/v2.5.md) |
 | 2.4.x | 2.4.0 | [changelog/v2.4.md](changelog/v2.4.md) |
 | 2.3.x | 2.3.0 – 2.3.5 | [changelog/v2.3.md](changelog/v2.3.md) |
@@ -18,6 +18,17 @@
 更早的版本记录见 GitHub Releases。
 
 ## [Unreleased]
+
+## [2.6.7] — 2026-12-05
+
+### 修复（安装器双击即崩：{app} 常量过早展开）
+
+- 2.6.6 Release 安装器双击弹 `Runtime error (at 35:61): An attempt was made to
+  expand the "app" constant before it was initialized`。
+- 根因：为支持原地升级，在 `InitializeSetup()` 里用 `{app}` 读 `install.json`；
+  该常量在向导初始化后才可用。
+- 修复：删除 `InitializeSetup`，`IsUpgrade` 改到 `InitializeWizard()` 开头计算。
+- 复盘：`docs/fixlogs/installer/installer-initialize-setup-app-constant-fix.md`。
 
 ### 文档（2026-12-04）
 

@@ -350,3 +350,12 @@ Inno 写 HKCU PATH / PLAYWRIGHT_BROWSERS_PATH、开始菜单/桌面快捷方式�
 - USER_GUIDE：安装小节新增“Windows 安装器（无需预装 Python）”；
 - docs/guide/installation.md：新增安装器章节、默认路径表、`/update` 安装器渠道说明。
 - 健壮性补强（离线包、磁盘预检、企业环境、静默参数文档化与 CI 冒烟）按用户要求搁置，待后续排期。
+
+### A.18 2.6.7：安装器启动即崩修复（2026-12-05）
+
+- 现象：双击 2.6.6 Release 安装器弹 `Runtime error (at 35:61)`：
+  `An attempt was made to expand the "app" constant before it was initialized`。
+- 根因：为原地升级在 `InitializeSetup()` 里用 `{app}` 读 `install.json`，
+  但该常量在向导初始化后才可用。
+- 修复：删除 `InitializeSetup`，`IsUpgrade` 改到 `InitializeWizard()` 开头计算。
+- 复盘：`docs/fixlogs/installer/installer-initialize-setup-app-constant-fix.md`。
