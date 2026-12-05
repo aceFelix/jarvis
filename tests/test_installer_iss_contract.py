@@ -89,3 +89,13 @@ def test_retry_after_abort_is_allowed():
     assert "bootstrap.log') or" in text
     assert "install.status') or" in text
     assert "uv.exe') then" in text
+
+
+def test_no_mirror_task_and_npmmirror_playwright_fallback():
+    """安装器不再提供“国内镜像”勾选；Chromium 失败需自动走 npmmirror。"""
+    import json
+
+    cfg = json.loads((TEMPLATE.parent / "components.json").read_text(encoding="utf-8-sig"))
+    assert all(item.get("task") != "mirror" for item in cfg["switches"])
+    boot = (TEMPLATE.parent / "bootstrap.ps1").read_text(encoding="utf-8")
+    assert "cdn.npmmirror.com/binaries/playwright" in boot

@@ -14,6 +14,9 @@
 - 向导**首屏选语言**（简体中文 / English），任务名、页面说明、进度与错误提示均跟随语言；
 - 依赖安装有进度条，可随时取消（杀进程树并清理）；
 - 失败日志：`%LOCALAPPDATA%\Jarvis\setup-logs`（`bootstrap.log` / `uv.log`）；
+- **Chromium 下载**：官方 CDN 无响应时自动改用 `cdn.npmmirror.com` 镜像；仍失败会跳过
+  Chromium 继续安装（`install.json.playwright_error=true`），装完可用
+  `/health caps browser.selfcheck --repair` 补回；
 - **国内网络下载**：GitHub Release 直连不稳时，在官方下载地址前加加速前缀：
   `https://ghproxy.net/`（备选 `https://gh-proxy.com/`、`https://ghfast.top/`），
   例如 `https://ghproxy.net/https://github.com/aceFelix/jarvis/releases/download/v2.6.10/Jarvis-Setup-2.6.10.exe`；

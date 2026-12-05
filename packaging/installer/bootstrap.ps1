@@ -18,7 +18,6 @@ param(
     [Parameter(Mandatory = $true)][string]$Version,
     [string]$Extras = "",
     [switch]$Browser,
-    [switch]$Mirror,
     [string]$LogPath = "",
     [string]$UvPath = "",
     [string]$StatusPath = "",
@@ -212,22 +211,12 @@ try {
             try {
                 $prev = Get-Content $marker -Raw -Encoding UTF8 | ConvertFrom-Json
                 if (-not $Extras -and $prev.extras) { $Extras = ($prev.extras -join ',') }
-                if ($prev.mirror) { $Mirror = $true }
                 if (-not $Browser -and $prev.playwright) { $Browser = $true }
-                Log "Upgrade mode: extras=$Extras browser=$Browser mirror=$Mirror"
+                Log "Upgrade mode: extras=$Extras browser=$Browser"
             } catch {
                 Log "Upgrade: cannot read previous install.json: $($_.Exception.Message)"
             }
         }
-    }
-
-    if ($Mirror) {
-        # Tsinghua PyPI + NJU mirror of python-build-standalone (GitHub is often
-        # slow or blocked on mainland networks).
-        $env:UV_DEFAULT_INDEX = "https://pypi.tuna.tsinghua.edu.cn/simple"
-        $env:UV_INDEX_URL = "https://pypi.tuna.tsinghua.edu.cn/simple"
-        $env:UV_PYTHON_INSTALL_MIRROR = "https://mirror.nju.edu.cn/github-release/astral-sh/python-build-standalone"
-        Log "Using mirrors: $env:UV_DEFAULT_INDEX + $env:UV_PYTHON_INSTALL_MIRROR"
     }
 
     Step "Checking uv"
@@ -251,11 +240,7 @@ try {
         Step "Installing private Python 3.13"
         Set-Status 10 "Installing private Python 3.13"
         try {
-            if ($Mirror) {
-                Invoke-Native $uv @("python", "install", "3.13") "uv python install (mirror)" 1
-            } else {
-                Invoke-Native $uv @("python", "install", "3.13") "uv python install" 1
-            }
+            Invoke-Native $uv @("python", "install", "3.13") "uv python install" 1
             Invoke-Native $uv @("venv", $venvDir, "--python", "3.13", "--python-preference", "only-managed") "uv venv (managed)" 1
             $venvOk = $true
         } catch {
@@ -287,9 +272,18 @@ try {
     }
     Step "Installing $spec"
     Set-Status 45 "Installing jarvis-agent packages"
-    Invoke-Native $uv @("pip", "install", "--python", $py, "--no-progress", $spec) "uv pip install"
+    try {
+        Invoke-Native $uv @("pip", "install", "--python", $py, "--no-progress", $spec) "uv pip install"
+    } catch {
+        # 默认 PyPI 失败后才换清华源（不再让用户预先选镜像；部分网络下预选镜像反而更差）。
+        Log "PyPI install failed; retrying with Tsinghua mirror"
+        Set-Status 46 "Retrying with Tsinghua mirror"
+        $env:UV_DEFAULT_INDEX = "https://pypi.tuna.tsinghua.edu.cn/simple"
+        Invoke-Native $uv @("pip", "install", "--python", $py, "--no-progress", $spec) "uv pip install (mirror)" 1
+    }
     Set-Status 80 "Packages installed"
 
+    $browserFailed = $false
     if ($Browser) {
         $hasChromium = @(Get-ChildItem -Path $pwDir -Filter 'chromium-*' -Directory -ErrorAction SilentlyContinue).Count -gt 0
         if ($hasChromium) {
@@ -299,8 +293,24 @@ try {
             Step "Downloading chromium for playwright"
             Set-Status 82 "Downloading Chromium for Playwright"
             $env:PLAYWRIGHT_BROWSERS_PATH = $pwDir
-            Invoke-Native $py @("-m", "playwright", "install", "chromium") "playwright install"
-            Set-Status 92 "Chromium ready"
+            # CDN 无响应时快速失败，别让用户干等 10 分钟
+            $env:PLAYWRIGHT_DOWNLOAD_CONNECTION_TIMEOUT = "60000"
+            try {
+                Invoke-Native $py @("-m", "playwright", "install", "chromium") "playwright install" 2
+                Set-Status 92 "Chromium ready"
+            } catch {
+                Log "Playwright CDN failed; retrying via npmmirror"
+                Set-Status 84 "Retrying Chromium via mirror"
+                $env:PLAYWRIGHT_DOWNLOAD_HOST = "https://cdn.npmmirror.com/binaries/playwright"
+                try {
+                    Invoke-Native $py @("-m", "playwright", "install", "chromium") "playwright install (mirror)" 2
+                    Set-Status 92 "Chromium ready"
+                } catch {
+                    $browserFailed = $true
+                    Log "WARN: Chromium download failed; install continues without browser kernel"
+                    Set-Status 92 "Chromium skipped (can repair later)"
+                }
+            }
         }
     }
 
@@ -317,7 +327,7 @@ try {
         python       = $py
         python_source = $pythonSource
         playwright   = $(if ($Browser) { $pwDir } else { "" })
-        mirror       = [bool]$Mirror
+        playwright_error = [bool]$browserFailed
         runtime_dir  = $runtimeRoot
         installed_at = (Get-Date).ToString("s")
     }

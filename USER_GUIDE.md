@@ -49,6 +49,7 @@ npm install -g @acefelix/jarvis
 5. 装完新开终端执行 `jarvis --version` 验证；开始菜单会有 `JARVIS Terminal` 与 `JARVIS Launcher`。
 
 - 失败日志：`%LOCALAPPDATA%\Jarvis\setup-logs`（`bootstrap.log` / `uv.log`）；
+- Chromium 下载：官方 CDN 无响应时自动改用 npmmirror 镜像；仍失败会**跳过 Chromium 继续安装**，装完可用 `/health caps browser.selfcheck --repair` 补回；
 - **GitHub 下载慢/失败**：给下载地址加加速前缀 `https://ghproxy.net/`（备选 `https://gh-proxy.com/`、`https://ghfast.top/`）；`/update` 也会自动依次重试这些镜像。GitCode 仅镜像源码仓库，安装包只在 GitHub Release；
 - 升级：在 jarvis 里执行 `/update`，会下载对应版本的安装包、校验 sha256，退出后自动静默升级；
 - 卸载：设置 → 应用 → JARVIS，或安装目录下 `unins000.exe`；`~/.jarvis` 默认保留（卸载时会单独询问是否删除）。

@@ -9,7 +9,7 @@
 
 | 系列 | 收录版本 | 位置 |
 |---|---|---|
-| 2.6.x | 2.6.0 — 2.6.11 | 本文文件 |
+| 2.6.x | 2.6.0 — 2.6.12 | 本文文件 |
 | 2.5.x | 2.5.0 – 2.5.4 | [changelog/v2.5.md](changelog/v2.5.md) |
 | 2.4.x | 2.4.0 | [changelog/v2.4.md](changelog/v2.4.md) |
 | 2.3.x | 2.3.0 – 2.3.5 | [changelog/v2.3.md](changelog/v2.3.md) |
@@ -18,6 +18,18 @@
 更早的版本记录见 GitHub Releases。
 
 ## [Unreleased]
+
+## [2.6.12] — 2026-12-05
+
+### 修复（安装器：去掉国内镜像选项 + Chromium 卡死）
+
+- 移除“国内镜像”勾选任务；pip 默认走 PyPI，失败才自动切清华源（预选镜像反而更差）；
+- Chromium 下载：官方 CDN 连接超时 60s，失败自动改用 `cdn.npmmirror.com` 镜像；
+  仍失败则**跳过 Chromium 继续安装**，并在 `install.json` 记录 `playwright_error`，
+  装完可用 `/health caps browser.selfcheck --repair` 补回；
+- 依赖页日志改为同时监测 `uv.log` 大小变化，playwright 下载进度可实时滚动（之前只盯
+  `bootstrap.log`，长时间下载看起来像卡死）；
+- 契约测试新增：无 mirror 任务、npmmirror 回退存在。
 
 ### CI（2026-12-05）
 

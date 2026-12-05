@@ -96,6 +96,7 @@ var
   BootstrapLabel: TNewStaticText;
   BootstrapMemo: TNewMemo;
   LastLogSize: Longword;
+  LastUvSize: Longword;
   BootstrapTimerID: Longword;
   BootstrapLog: String;
   BootstrapStatus: String;
@@ -130,6 +131,8 @@ begin
   else if Pos('Creating virtual environment', S) > 0 then Result := '正在创建虚拟环境'
   else if Pos('Installing jarvis-agent', S) > 0 then Result := '正在安装 jarvis 组件'
   else if Pos('Downloading Chromium', S) > 0 then Result := '正在下载 Chromium'
+  else if Pos('Retrying Chromium', S) > 0 then Result := '正在通过镜像重试 Chromium'
+  else if Pos('Chromium skipped', S) > 0 then Result := 'Chromium 已跳过（可稍后修复）'
   else if Pos('Chromium ready', S) > 0 then Result := 'Chromium 就绪'
   else if Pos('Packages installed', S) > 0 then Result := '组件安装完成'
   else if Pos('Writing install metadata', S) > 0 then Result := '正在写入安装信息'
@@ -313,6 +316,7 @@ begin
   BootstrapMemo.ScrollBars := ssVertical;
   BootstrapMemo.WordWrap := False;
   LastLogSize := 0;
+  LastUvSize := 0;
 end;
 
 function FileLength(const FileName: String): Longword;
@@ -370,8 +374,9 @@ var
 begin
   if BootstrapMemo = nil then Exit;
   Size := FileLength(BootstrapLog);
-  if Size = LastLogSize then Exit;
+  if (Size = LastLogSize) and (FileLength(AddBackslash(ExpandConstant('{app}')) + 'uv.log') = LastUvSize) then Exit;
   LastLogSize := Size;
+  LastUvSize := FileLength(AddBackslash(ExpandConstant('{app}')) + 'uv.log');
 
   BootstrapMemo.Lines.Clear;
   if LoadStringsFromFile(BootstrapLog, Lines) then
@@ -413,8 +418,6 @@ begin
     Args := Args + ' -Upgrade';
   if WizardIsTaskSelected('browser') then
     Args := Args + ' -Browser';
-  if WizardIsTaskSelected('mirror') then
-    Args := Args + ' -Mirror';
 end;
 
 procedure StopBootstrapTimer();
