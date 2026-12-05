@@ -106,6 +106,37 @@ def test_run_installer_upgrade_downloads_verifies_and_spawns(tmp_path, monkeypat
     assert spawned and spawned[0][1] == app
 
 
+def test_run_installer_upgrade_falls_back_to_mirror(tmp_path, monkeypatch):
+    """官方直连失败时依次尝试国内镜像，校验通过后照常调度。"""
+    app = _make_app(tmp_path)
+    monkeypatch.setattr(update_mod, "install_root", lambda: app)
+    monkeypatch.setattr(update_mod, "_IS_WINDOWS", True)
+    payload = b"mirror-payload"
+    digest = hashlib.sha256(payload).hexdigest().encode()
+
+    def fake_download(url: str, dest: Path, timeout: float = 120.0) -> None:
+        if url.startswith("https://github.com/"):
+            raise OSError("connection reset")
+        dest.write_bytes(payload)
+
+    class _ShaResp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    monkeypatch.setattr(update_mod, "_http_download", fake_download)
+    monkeypatch.setattr(update_mod.urllib.request, "urlopen", lambda *a, **k: _ShaResp(digest))
+    spawned = []
+    monkeypatch.setattr(update_mod, "_spawn_deferred_installer", lambda *a: spawned.append(a))
+
+    ok, message = update_mod.run_installer_upgrade("9.9.9")
+    assert ok is True
+    assert "镜像" in message
+    assert spawned
+
+
 def test_run_installer_upgrade_rejects_bad_checksum(tmp_path, monkeypatch):
     app = _make_app(tmp_path)
     monkeypatch.setattr(update_mod, "install_root", lambda: app)

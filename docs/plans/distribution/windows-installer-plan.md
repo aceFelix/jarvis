@@ -369,3 +369,11 @@ Inno 写 HKCU PATH / PLAYWRIGHT_BROWSERS_PATH、开始菜单/桌面快捷方式�
   完成后回退可重跑；`ValidateDir` 放行带 `bootstrap.log`/`install.status`/`uv.exe` 的中止目录；
   `bootstrap.ps1` 已有 venv 即复用（重试友好）。
 - 复盘：`docs/fixlogs/installer/installer-dependency-page-log-controls-fix.md`。
+
+### A.20 2.6.11：`/update` 国内镜像回退（2026-12-05）
+
+- GitCode 仅镜像 git 仓库，不复制 GitHub Release 资产；国内直连 GitHub 资产不稳定。
+- `run_installer_upgrade` 在官方直连失败后依次尝试 `ghproxy.net` / `gh-proxy.com` /
+  `ghfast.top`，仍强制 sha256 校验，消息标注来源；
+- README / README.zh-CN / USER_GUIDE / 安装指南补充镜像下载说明；
+- 后续可选项：接入 GitCode Release 上传（需 `GITCODE_TOKEN` + 签名两步上传 API）。

@@ -169,6 +169,7 @@ Grab `Jarvis-Setup-<version>.exe` from [GitHub Releases](https://github.com/aceF
 - Logs on failure: `%LOCALAPPDATA%\Jarvis\setup-logs` (`bootstrap.log` + `uv.log`)
 - Uninstall removes program files, runtime, PATH and env vars; `~/.jarvis` is kept unless you tick “also delete user data”
 - `/update` downloads the matching setup, verifies its sha256 and installs it silently after you exit jarvis
+- **Mainland network tip**: GitHub Release downloads can be flaky. Prefix the release URL with a GitHub proxy — `https://ghproxy.net/` (fallbacks: `https://gh-proxy.com/`, `https://ghfast.top/`) — e.g. `https://ghproxy.net/https://github.com/aceFelix/jarvis/releases/download/v2.6.10/Jarvis-Setup-2.6.10.exe`. Always verify the `.sha256`. GitCode mirrors the **git repository only**; installer binaries live on the GitHub Release page.
 
 - Defaults to Alibaba DashScope (`qwen3.7-plus`, multimodal); or just `export DASHSCOPE_API_KEY=sk-xxx` and launch
 - No Python, just a GUI? Download the [jarvis-desktop installer](https://github.com/aceFelix/jarvis-desktop/releases/latest) (Windows — ships the frozen backend, no Python needed)

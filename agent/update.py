@@ -34,6 +34,12 @@ _PACKAGE = "jarvis-agent"
 _PYPI_JSON_URL = f"https://pypi.org/pypi/{_PACKAGE}/json"
 # GitHub Releases 基地址：CI 在 tag 上上传 Jarvis-Setup-<ver>.exe 与同名 .sha256
 _RELEASE_BASE = "https://github.com/aceFelix/jarvis/releases/download"
+# GitHub 下载加速镜像：官方直连失败时依次尝试（国内网络常见 443 超时/重置）
+_MIRROR_PREFIXES = (
+    "https://ghproxy.net/",
+    "https://gh-proxy.com/",
+    "https://ghfast.top/",
+)
 # 安装器写下的标记文件（位于安装根目录）
 _INSTALL_MARKER = "install.json"
 # 平台判定：安装器静默升级依赖 PowerShell/离屏进程，仅 Windows 可用
@@ -337,28 +343,43 @@ def run_installer_upgrade(latest: str | None = None) -> tuple[bool, str]:
 
     url = installer_setup_url(ver)
     setup = Path(tempfile.gettempdir()) / f"Jarvis-Setup-{ver}.exe"
-    try:
-        _http_download(url, setup)
-        sha_text = urllib.request.urlopen(
-            urllib.request.Request(url + ".sha256", headers={"User-Agent": f"jarvis/{current_version()}"}),
-            timeout=30,
-        ).read().decode("utf-8", "replace")
-    except Exception as e:
-        return False, f"下载新版安装器失败：{e}（请到 GitHub Releases 手动下载）"
-    if not _sha256_matches(setup, sha_text):
+    sources = [url] + [prefix + url for prefix in _MIRROR_PREFIXES]
+    sha_text = ""
+    source = ""
+    last_error = ""
+    for candidate in sources:
+        try:
+            _http_download(candidate, setup)
+            req = urllib.request.Request(
+                candidate + ".sha256",
+                headers={"User-Agent": f"jarvis/{current_version()}"},
+            )
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                sha_text = resp.read().decode("utf-8", "replace")
+            if _sha256_matches(setup, sha_text):
+                source = candidate
+                break
+            last_error = "sha256 校验失败"
+        except Exception as e:
+            last_error = str(e)
+    else:
         try:
             setup.unlink(missing_ok=True)
         except Exception:
             pass
-        return False, "安装器 sha256 校验失败，已删除下载文件（请到 GitHub Releases 手动下载）。"
+        return False, (
+            f"下载新版安装器失败：{last_error}"
+            "（已尝试官方直连与国内镜像；请稍后重试或到 Releases 手动下载）"
+        )
 
     log = Path(tempfile.gettempdir()) / f"jarvis-upgrade-{ver}.log"
     try:
         _spawn_deferred_installer(setup, root, log)
     except Exception as e:
         return False, f"无法启动升级进程：{e}"
+    via = "官方直连" if source == url else f"镜像 {source.split('/')[2]}"
     return True, (
-        f"新版 {ver} 已下载并通过 sha256 校验。退出 jarvis 后将自动静默升级，"
+        f"新版 {ver} 已通过{via}下载并完成 sha256 校验。退出 jarvis 后将自动静默升级，"
         f"完成后重新打开即可（日志：{log}）。"
     )
 

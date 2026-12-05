@@ -9,7 +9,7 @@
 
 | 系列 | 收录版本 | 位置 |
 |---|---|---|
-| 2.6.x | 2.6.0 — 2.6.10 | 本文文件 |
+| 2.6.x | 2.6.0 — 2.6.11 | 本文文件 |
 | 2.5.x | 2.5.0 – 2.5.4 | [changelog/v2.5.md](changelog/v2.5.md) |
 | 2.4.x | 2.4.0 | [changelog/v2.4.md](changelog/v2.4.md) |
 | 2.3.x | 2.3.0 – 2.3.5 | [changelog/v2.3.md](changelog/v2.3.md) |
@@ -18,6 +18,17 @@
 更早的版本记录见 GitHub Releases。
 
 ## [Unreleased]
+
+## [2.6.11] — 2026-12-05
+
+### 新增（/update 国内镜像回退 + 下载文档）
+
+- 安装器渠道 `/update` 在官方 GitHub 直连失败后，自动依次尝试
+  `ghproxy.net` / `gh-proxy.com` / `ghfast.top` 三个加速镜像，仍然强制 sha256 校验，
+  升级提示标注“官方直连/镜像来源”；
+- README / README.zh-CN / USER_GUIDE / 安装指南补充“国内网络下载”说明：
+  GitHub Release 直连不稳时给下载地址加镜像前缀；GitCode 仅镜像 git 仓库，不含安装包资产。
+- 测试：`test_run_installer_upgrade_falls_back_to_mirror`。
 
 ## [2.6.10] — 2026-12-05
 

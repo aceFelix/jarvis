@@ -14,6 +14,10 @@
 - 向导**首屏选语言**（简体中文 / English），任务名、页面说明、进度与错误提示均跟随语言；
 - 依赖安装有进度条，可随时取消（杀进程树并清理）；
 - 失败日志：`%LOCALAPPDATA%\Jarvis\setup-logs`（`bootstrap.log` / `uv.log`）；
+- **国内网络下载**：GitHub Release 直连不稳时，在官方下载地址前加加速前缀：
+  `https://ghproxy.net/`（备选 `https://gh-proxy.com/`、`https://ghfast.top/`），
+  例如 `https://ghproxy.net/https://github.com/aceFelix/jarvis/releases/download/v2.6.10/Jarvis-Setup-2.6.10.exe`；
+  `/update` 在官方直连失败时会自动依次尝试这些镜像。GitCode 只镜像 git 仓库，不含 Release 资产；
 - 卸载会清理程序、运行时（`<安装目录>\runtime`）、用户 PATH 与两个环境变量，并询问是否删除 `~/.jarvis`。
 
 ## 从 PyPI 安装（推荐）
