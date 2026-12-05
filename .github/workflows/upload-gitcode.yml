@@ -35,6 +35,7 @@ jobs:
   upload:
     name: Mirror installer to GitCode Release
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       GITCODE_TOKEN: ${{ secrets.GITCODE_TOKEN }}
       GH_TOKEN: ${{ github.token }}
@@ -64,7 +65,7 @@ jobs:
           set -euo pipefail
           tag="${{ inputs.tag }}"
           # 已存在时返回 4xx，忽略即可（后续 upload_url 仍可用）
-          curl -sS -o /tmp/create.json -w 'create_http=%{http_code}\n' \
+          curl -sS --max-time 120 --retry 2 --retry-delay 3 -o /tmp/create.json -w 'create_http=%{http_code}\n' \
             -X POST "https://api.gitcode.com/api/v5/repos/$REPO/releases" \
             -H "PRIVATE-TOKEN: $GITCODE_TOKEN" \
             -H "Content-Type: application/json" \
@@ -79,7 +80,7 @@ jobs:
           for f in dist/Jarvis-Setup-*.exe dist/Jarvis-Setup-*.exe.sha256; do
             name=$(basename "$f")
             echo "== uploading $name =="
-            resp=$(curl -sS "https://api.gitcode.com/api/v5/repos/$REPO/releases/$tag/upload_url?file_name=$name" \
+            resp=$(curl -sS --max-time 120 --retry 2 --retry-delay 3 "https://api.gitcode.com/api/v5/repos/$REPO/releases/$tag/upload_url?file_name=$name" \
               -H "PRIVATE-TOKEN: $GITCODE_TOKEN")
             url=$(echo "$resp" | jq -r '.url // empty')
             if [ -z "$url" ]; then
@@ -90,7 +91,7 @@ jobs:
             while IFS= read -r h; do
               [ -n "$h" ] && args+=(-H "$h")
             done < <(echo "$resp" | jq -r '.headers // {} | to_entries[] | "\(.key): \(.value)"')
-            code=$(curl -sS -o /tmp/put.out -w '%{http_code}' -X PUT "$url" "${args[@]}" --data-binary @"$f")
+            code=$(curl -sS --max-time 600 --retry 3 --retry-delay 5 --retry-all-errors -o /tmp/put.out -w '%{http_code}' -X PUT "$url" "${args[@]}" --data-binary @"$f")
             echo "put_http=$code"
             if [ "$code" -lt 200 ] || [ "$code" -ge 300 ]; then
               echo "::error::上传失败 $name ($code)"; cat /tmp/put.out; exit 1
