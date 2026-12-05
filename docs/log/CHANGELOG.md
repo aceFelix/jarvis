@@ -19,6 +19,11 @@
 
 ## [Unreleased]
 
+### CI（2026-12-05）
+
+- 新增 `upload-gitcode.yml`：把 GitHub Release 的安装器资产同步到 GitCode Release
+  （`GITCODE_TOKEN` 未配置时自动跳过）；`publish.yml` 发布后调用它，也可手动指定 tag 回填。
+
 ## [2.6.11] — 2026-12-05
 
 ### 新增（/update 国内镜像回退 + 下载文档）

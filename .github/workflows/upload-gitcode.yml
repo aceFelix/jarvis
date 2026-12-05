@@ -1,0 +1,99 @@
+# 把 GitHub Release 里的 Windows 安装器资产同步到 GitCode Release。
+#
+# 触发方式：
+#   1. 手动：Actions → "Upload release assets to GitCode" → Run workflow，填 tag（如 v2.6.11）
+#   2. 发布流程调用：publish.yml 的 publish-gitcode job（workflow_call）
+#
+# 前置：仓库 Secret 配置 GITCODE_TOKEN（GitCode 个人访问令牌，需仓库读写/发布权限）。
+# 未配置时所有步骤自动跳过，不会让发布流水线变红。
+#
+# @author aceFelix
+
+name: Upload release assets to GitCode
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Release tag, e.g. v2.6.11"
+        required: true
+        type: string
+    secrets:
+      GITCODE_TOKEN:
+        required: false
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, e.g. v2.6.11"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    name: Mirror installer to GitCode Release
+    runs-on: ubuntu-latest
+    env:
+      GITCODE_TOKEN: ${{ secrets.GITCODE_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+      REPO: acefelix/jarvis
+    steps:
+      - name: Check token
+        run: |
+          if [ -z "$GITCODE_TOKEN" ]; then
+            echo "::notice::GITCODE_TOKEN 未配置，跳过 GitCode 同步"
+          else
+            echo "GITCODE_TOKEN 已配置"
+          fi
+
+      - name: Download installer assets from GitHub Release
+        if: env.GITCODE_TOKEN != ''
+        run: |
+          set -euo pipefail
+          tag="${{ inputs.tag }}"
+          echo "tag=$tag"
+          mkdir -p dist
+          gh release download "$tag" --repo "$REPO" -p 'Jarvis-Setup-*.exe' -p 'Jarvis-Setup-*.exe.sha256' -D dist
+          ls -l dist
+
+      - name: Ensure GitCode release exists
+        if: env.GITCODE_TOKEN != ''
+        run: |
+          set -euo pipefail
+          tag="${{ inputs.tag }}"
+          # 已存在时返回 4xx，忽略即可（后续 upload_url 仍可用）
+          curl -sS -o /tmp/create.json -w 'create_http=%{http_code}\n' \
+            -X POST "https://api.gitcode.com/api/v5/repos/$REPO/releases" \
+            -H "PRIVATE-TOKEN: $GITCODE_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "{\"tag_name\":\"$tag\",\"name\":\"JARVIS $tag\",\"body\":\"JARVIS $tag Windows installer (mirror of GitHub Release)\"}" || true
+          cat /tmp/create.json || true
+
+      - name: Upload assets
+        if: env.GITCODE_TOKEN != ''
+        run: |
+          set -euo pipefail
+          tag="${{ inputs.tag }}"
+          for f in dist/Jarvis-Setup-*.exe dist/Jarvis-Setup-*.exe.sha256; do
+            name=$(basename "$f")
+            echo "== uploading $name =="
+            resp=$(curl -sS "https://api.gitcode.com/api/v5/repos/$REPO/releases/$tag/upload_url?file_name=$name" \
+              -H "PRIVATE-TOKEN: $GITCODE_TOKEN")
+            url=$(echo "$resp" | jq -r '.url // empty')
+            if [ -z "$url" ]; then
+              echo "::error::upload_url 获取失败：$resp"
+              exit 1
+            fi
+            args=()
+            while IFS= read -r h; do
+              [ -n "$h" ] && args+=(-H "$h")
+            done < <(echo "$resp" | jq -r '.headers // {} | to_entries[] | "\(.key): \(.value)"')
+            code=$(curl -sS -o /tmp/put.out -w '%{http_code}' -X PUT "$url" "${args[@]}" --data-binary @"$f")
+            echo "put_http=$code"
+            if [ "$code" -lt 200 ] || [ "$code" -ge 300 ]; then
+              echo "::error::上传失败 $name ($code)"; cat /tmp/put.out; exit 1
+            fi
+          done
+          echo "GitCode Release 同步完成：$tag"

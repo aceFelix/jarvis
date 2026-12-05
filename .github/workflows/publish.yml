@@ -300,3 +300,15 @@ jobs:
           draft: false
           prerelease: false
           generate_release_notes: false
+
+  # ─────────────────────────────────────────────────────────────
+  # Job 6: 同步安装器到 GitCode Release（需 GITCODE_TOKEN，未配置则内部跳过）
+  # ─────────────────────────────────────────────────────────────
+  publish-gitcode:
+    name: Publish installer to GitCode
+    needs: [release]
+    uses: ./.github/workflows/upload-gitcode.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets:
+      GITCODE_TOKEN: ${{ secrets.GITCODE_TOKEN }}
