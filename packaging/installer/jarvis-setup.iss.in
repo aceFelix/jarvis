@@ -445,7 +445,9 @@ begin
     if Pid <> '' then
     begin
       Cmd := '/PID ' + Pid + ' /T /F';
-      Exec(ExpandConstant('{sys}\taskkill.exe'), Cmd, '', SW_HIDE, ewWaitUntilTerminated, Code);
+      // 不等待 taskkill 完成：/F 发出后进程树立即开始终止，
+      // 等它返回只会让取消按钮多卡几秒。
+      Exec(ExpandConstant('{sys}\taskkill.exe'), Cmd, '', SW_HIDE, ewNoWait, Code);
     end;
   end;
 end;
@@ -620,6 +622,19 @@ begin
   end;
 end;
 
+procedure ScheduleCleanup(Dir: String);
+var
+  Code: Integer;
+  Cmd: String;
+begin
+  // 不在这里同步 DelTree（venv 几万个小文件会把窗口卡住）。
+  // 安排一个延迟 4s 的后台 cmd：等安装器完全退出后再删；若已有 install.json
+  // （安装已完成）则不动，避免竞态误删新安装。
+  if Dir = '' then Exit;
+  Cmd := '/c ping -n 5 127.0.0.1 >nul & if not exist "' + AddBackslash(Dir) + 'install.json" rmdir /s /q "' + Dir + '"';
+  Exec(ExpandConstant('{cmd}'), Cmd, '', SW_HIDE, ewNoWait, Code);
+end;
+
 procedure DeinitializeSetup();
 var
   AppDir: String;
@@ -641,11 +656,12 @@ begin
     end;
     if DirExists(AppDir) and
        (FileExists(AddBackslash(AppDir) + 'install.pid') or
-        FileExists(AddBackslash(AppDir) + 'install.status')) then
-      DelTree(AppDir, True, True, True);
-    DelTree(AddBackslash(AppDir) + 'runtime', True, True, True);
-    DelTree(ExpandConstant('{localappdata}\Jarvis\runtime'), True, True, True);
-    DelTree(ExpandConstant('{localappdata}\Jarvis\uv-cache'), True, True, True);
+        FileExists(AddBackslash(AppDir) + 'install.status') or
+        FileExists(AddBackslash(AppDir) + 'bootstrap.log')) then
+      ScheduleCleanup(AppDir);
+    // 兼容旧版遗留：LOCALAPPDATA 下的 runtime / cache 也交给后台清理
+    ScheduleCleanup(ExpandConstant('{localappdata}\Jarvis\runtime'));
+    ScheduleCleanup(ExpandConstant('{localappdata}\Jarvis\uv-cache'));
   end;
 end;
 

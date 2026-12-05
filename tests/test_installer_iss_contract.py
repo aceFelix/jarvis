@@ -75,6 +75,15 @@ def test_deinitialize_setup_expands_app_inside_try():
     assert "try" in body and "except" in body
 
 
+def test_cancel_uses_async_cleanup():
+    """取消时不得同步 DelTree（会卡住窗口），改用后台 cmd 延迟删除。"""
+    text = _template()
+    assert "procedure ScheduleCleanup(Dir: String);" in text
+    body = _procedure_body(text, "procedure DeinitializeSetup();")
+    assert "ScheduleCleanup(AppDir)" in body
+    assert "DelTree(AppDir" not in body
+
+
 def test_dependency_page_has_log_and_locks_back():
     """依赖页必须有滚动日志；运行期间禁用“上一步”。"""
     text = _template()

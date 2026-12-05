@@ -9,7 +9,7 @@
 
 | 系列 | 收录版本 | 位置 |
 |---|---|---|
-| 2.6.x | 2.6.0 — 2.6.12 | 本文文件 |
+| 2.6.x | 2.6.0 — 2.6.13 | 本文文件 |
 | 2.5.x | 2.5.0 – 2.5.4 | [changelog/v2.5.md](changelog/v2.5.md) |
 | 2.4.x | 2.4.0 | [changelog/v2.4.md](changelog/v2.4.md) |
 | 2.3.x | 2.3.0 – 2.3.5 | [changelog/v2.3.md](changelog/v2.3.md) |
@@ -18,6 +18,16 @@
 更早的版本记录见 GitHub Releases。
 
 ## [Unreleased]
+
+## [2.6.13] — 2026-12-05
+
+### 修复（安装器取消卡顿：同步删除改为后台清理）
+
+- `DeinitializeSetup` 不再同步 `DelTree`（UI 线程被卡住，venv 小文件多时尤其慢）；
+  改为 `ScheduleCleanup`：延迟 4s 后由后台 cmd `rmdir`，且发现 `install.json`
+  （安装已完成）就不删，避免竞态；
+- `taskkill /T /F` 改 `ewNoWait`，取消动作不再等进程树退出；
+- 契约测试新增“取消必须异步清理、不得同步 DelTree”。
 
 ## [2.6.12] — 2026-12-05
 
