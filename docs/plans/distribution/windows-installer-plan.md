@@ -359,3 +359,13 @@ Inno 写 HKCU PATH / PLAYWRIGHT_BROWSERS_PATH、开始菜单/桌面快捷方式�
   但该常量在向导初始化后才可用。
 - 修复：删除 `InitializeSetup`，`IsUpgrade` 改到 `InitializeWizard()` 开头计算。
 - 复盘：`docs/fixlogs/installer/installer-initialize-setup-app-constant-fix.md`。
+
+### A.19 2.6.8–2.6.10：{app} 生命周期与依赖页体验（2026-12-05）
+
+- 2.6.8：`IsUpgrade` 移到 `CurPageChanged(wpSelectDir)`；实机证实**目录页显示时仍不可用**。
+- 2.6.9：`IsUpgrade` 最终统一到 `WriteBootstrapArgs`（目录页之后的真实使用点）；
+  契约测试禁止 `InitializeWizard` / `CurPageChanged` 使用 `ExpandConstant('{app}')`。
+- 2.6.10：依赖页加只读滚动日志（`bootstrap.log` + `uv.log` 尾部）；运行期间禁用“上一步”；
+  完成后回退可重跑；`ValidateDir` 放行带 `bootstrap.log`/`install.status`/`uv.exe` 的中止目录；
+  `bootstrap.ps1` 已有 venv 即复用（重试友好）。
+- 复盘：`docs/fixlogs/installer/installer-dependency-page-log-controls-fix.md`。

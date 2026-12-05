@@ -94,6 +94,8 @@ function KillTimer(hWnd, uIDEvent: Longword): Boolean;
 var
   BootstrapBar: TNewProgressBar;
   BootstrapLabel: TNewStaticText;
+  BootstrapMemo: TNewMemo;
+  LastLogSize: Longword;
   BootstrapTimerID: Longword;
   BootstrapLog: String;
   BootstrapStatus: String;
@@ -231,6 +233,15 @@ begin
     Result := True;
     Exit;
   end;
+  // 上次安装中止/失败留下的目录：bootstrap.log / install.status / uv.exe 是
+  // 本安装器的标记，允许重试（bootstrap 会复用已有 venv）。
+  if FileExists(AddBackslash(Dir) + 'bootstrap.log') or
+     FileExists(AddBackslash(Dir) + 'install.status') or
+     FileExists(AddBackslash(Dir) + 'uv.exe') then
+  begin
+    Result := True;
+    Exit;
+  end;
   if DirExists(Dir) and DirHasEntries(Dir) then
   begin
     Error := 'The selected folder is not empty. Please choose an empty or new folder so uninstall can clean it up safely.';
@@ -290,6 +301,93 @@ begin
   BootstrapBar.Min := 0;
   BootstrapBar.Max := 100;
   BootstrapBar.Position := 0;
+
+  // 只读滚动日志：实时展示 bootstrap.log 与 uv.log 尾部，避免“空白大框”。
+  BootstrapMemo := TNewMemo.Create(CustomPage);
+  BootstrapMemo.Parent := CustomPage.Surface;
+  BootstrapMemo.Left := 0;
+  BootstrapMemo.Top := BootstrapBar.Top + BootstrapBar.Height + 12;
+  BootstrapMemo.Width := CustomPage.SurfaceWidth;
+  BootstrapMemo.Height := 170;
+  BootstrapMemo.ReadOnly := True;
+  BootstrapMemo.ScrollBars := ssVertical;
+  BootstrapMemo.WordWrap := False;
+  LastLogSize := 0;
+end;
+
+function FileLength(const FileName: String): Longword;
+var
+  FS: TFileStream;
+begin
+  Result := 0;
+  if not FileExists(FileName) then Exit;
+  try
+    FS := TFileStream.Create(FileName, fmOpenRead or fmShareDenyNone);
+    try
+      Result := FS.Size;
+    finally
+      FS.Free;
+    end;
+  except
+    Result := 0;
+  end;
+end;
+
+function ReadFileTail(const FileName: String; MaxBytes: Integer): String;
+var
+  FS: TFileStream;
+  Buf: AnsiString;
+  Size, StartPos: Int64;
+begin
+  Result := '';
+  if not FileExists(FileName) then Exit;
+  try
+    FS := TFileStream.Create(FileName, fmOpenRead or fmShareDenyNone);
+    try
+      Size := FS.Size;
+      if Size <= 0 then Exit;
+      if Size > MaxBytes then StartPos := Size - MaxBytes else StartPos := 0;
+      FS.Position := StartPos;
+      SetLength(Buf, Size - StartPos);
+      FS.ReadBuffer(Buf[1], Length(Buf));
+      Result := Buf;
+    finally
+      FS.Free;
+    end;
+  except
+    Result := '';
+  end;
+  if Length(Result) > 400 then
+    Result := Copy(Result, Length(Result) - 399, 400);
+end;
+
+procedure RefreshLogMemo();
+var
+  Lines: TArrayOfString;
+  I, N, Start: Integer;
+  Size: Longword;
+  UvTail: String;
+begin
+  if BootstrapMemo = nil then Exit;
+  Size := FileLength(BootstrapLog);
+  if Size = LastLogSize then Exit;
+  LastLogSize := Size;
+
+  BootstrapMemo.Lines.Clear;
+  if LoadStringsFromFile(BootstrapLog, Lines) then
+  begin
+    N := GetArrayLength(Lines);
+    if N > 80 then Start := N - 80 else Start := 0;
+    for I := Start to N - 1 do
+      BootstrapMemo.Lines.Add(Lines[I]);
+  end;
+  // uv.log 尾行：让 pip / playwright 的下载进度也能看到
+  UvTail := ReadFileTail(AddBackslash(ExpandConstant('{app}')) + 'uv.log', 2048);
+  if UvTail <> '' then
+  begin
+    BootstrapMemo.Lines.Add('--- uv ---');
+    BootstrapMemo.Lines.Add(UvTail);
+  end;
 end;
 
 procedure WriteBootstrapArgs(var Args: String);
@@ -431,6 +529,9 @@ begin
   WizardForm.NextButton.Enabled := False;
   BootstrapBar.Position := 0;
   BootstrapLabel.Caption := Txt('Starting...', '正在启动...');
+  // 下载/安装期间锁死“上一步”，避免退回目录页再校验报“目录非空”。
+  WizardForm.BackButton.Enabled := False;
+  WizardForm.NextButton.Enabled := False;
   if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), Args, '', SW_HIDE, ewNoWait, Code) then
   begin
     BootstrapRunning := False;
@@ -478,12 +579,14 @@ begin
   end;
   BootstrapBar.Position := Pct;
   BootstrapLabel.Caption := LocalizeStatus(Text);
+  RefreshLogMemo();
   if Pct >= 100 then
   begin
     StopBootstrapTimer();
     BootstrapRunning := False;
     BootstrapFinished := True;
     BootstrapLabel.Caption := Txt('Dependencies installed. Click Next to continue.', '环境安装完成，点击“下一步”继续。');
+    WizardForm.BackButton.Enabled := True;
     WizardForm.NextButton.Enabled := True;
   end;
 end;
@@ -496,6 +599,11 @@ begin
   begin
     if not BootstrapFinished then
       StartBootstrap();
+  end
+  else if BootstrapFinished then
+  begin
+    // 完成后又退回上一页（想改组件）：允许再次进入依赖页时重跑
+    BootstrapFinished := False;
   end;
 end;
 

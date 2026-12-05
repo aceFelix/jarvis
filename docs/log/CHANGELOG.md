@@ -9,7 +9,7 @@
 
 | 系列 | 收录版本 | 位置 |
 |---|---|---|
-| 2.6.x | 2.6.0 — 2.6.9 | 本文文件 |
+| 2.6.x | 2.6.0 — 2.6.10 | 本文文件 |
 | 2.5.x | 2.5.0 – 2.5.4 | [changelog/v2.5.md](changelog/v2.5.md) |
 | 2.4.x | 2.4.0 | [changelog/v2.4.md](changelog/v2.4.md) |
 | 2.3.x | 2.3.0 – 2.3.5 | [changelog/v2.3.md](changelog/v2.3.md) |
@@ -18,6 +18,18 @@
 更早的版本记录见 GitHub Releases。
 
 ## [Unreleased]
+
+## [2.6.10] — 2026-12-05
+
+### 修复（安装器依赖页体验：无日志/可后退/回退后卡死）
+
+- 依赖页新增只读滚动日志（`TNewMemo`）：实时显示 `bootstrap.log` 阶段与
+  `uv.log` 尾部（pip / playwright 下载进度），不再是大片空白；
+- 安装期间同时禁用“上一步”（之前只禁 Next），避免退回目录页；
+  完成后可回退改组件，再进入依赖页会重跑；
+- `ValidateDir` 识别上次中止/失败留下的 `bootstrap.log` / `install.status` / `uv.exe`，
+  允许原目录重试；`bootstrap.ps1` 只要已有 venv 就复用（重试不再重建）；
+- 契约测试新增日志控件、Back 锁定、重试目录放行断言。
 
 ## [2.6.9] — 2026-12-05
 

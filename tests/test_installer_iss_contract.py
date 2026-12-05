@@ -73,3 +73,19 @@ def test_deinitialize_setup_expands_app_inside_try():
     """选择目录页之前退出时，{app} 仍不可用，必须容错。"""
     body = _procedure_body(_template(), "procedure DeinitializeSetup();")
     assert "try" in body and "except" in body
+
+
+def test_dependency_page_has_log_and_locks_back():
+    """依赖页必须有滚动日志；运行期间禁用“上一步”。"""
+    text = _template()
+    assert "TNewMemo.Create(CustomPage)" in text
+    assert "BootstrapMemo.Lines.Add" in text
+    assert "WizardForm.BackButton.Enabled := False" in text
+
+
+def test_retry_after_abort_is_allowed():
+    """中止/失败目录（bootstrap.log/install.status/uv.exe）允许重试。"""
+    text = _template()
+    assert "bootstrap.log') or" in text
+    assert "install.status') or" in text
+    assert "uv.exe') then" in text

@@ -239,9 +239,11 @@ try {
     # python-build-standalone tarball and extract it (no junctions, 448-safe).
     $pythonSource = "managed"
     $venvOk = $false
-    if ($Upgrade -and (Test-Path (Join-Path $venvDir 'Scripts\python.exe'))) {
-        Step "Upgrade: reusing existing runtime"
-        Set-Status 30 "Updating existing installation"
+    # Reuse an existing runtime on upgrade *or* retry after a previously aborted
+    # install (ValidateDir allows a directory that carries our own markers).
+    if (Test-Path (Join-Path $venvDir 'Scripts\python.exe')) {
+        Step "Reusing existing runtime"
+        Set-Status 30 "Reusing existing runtime"
         $venvOk = $true
         $pythonSource = "existing"
     }
