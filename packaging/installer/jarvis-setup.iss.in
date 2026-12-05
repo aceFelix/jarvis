@@ -296,6 +296,10 @@ procedure WriteBootstrapArgs(var Args: String);
 var
   AppDir, Extras: String;
 begin
+  // 只在这里读 install.json：此时必在目录页之后（自定义页或 ssInstall），
+  // {app} 已初始化。InitializeSetup/InitializeWizard/CurPageChanged(wpSelectDir)
+  // 里读它都会报 “expand the app constant before it was initialized”。
+  IsUpgrade := FileExists(AddBackslash(ExpandConstant('{app}')) + 'install.json');
   AppDir := ExpandConstant('{app}');
   Extras := GetSelectedExtras;
   Args := '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\bootstrap.ps1') + '"';
@@ -380,8 +384,6 @@ var
   Code: Integer;
 begin
   Result := '';
-  // {app} 在 /SILENT 下也已就绪（目录页已过或 /DIR 给定）
-  IsUpgrade := FileExists(AddBackslash(ExpandConstant('{app}')) + 'install.json');
   // Interactive installs run bootstrap from the custom dependency page; silent
   // installs (/update) skip wizard pages entirely, so run it synchronously here.
   if not WizardSilent() then
@@ -488,10 +490,8 @@ end;
 
 procedure CurPageChanged(CurPageID: Integer);
 begin
-  // {app} 从目录页开始可用：在此计算是否原地升级，供任务页/依赖页
-  // 的 WriteBootstrapArgs 使用。-Upgrade 只影响启动参数，不影响页面。
-  if CurPageID = wpSelectDir then
-    IsUpgrade := FileExists(AddBackslash(ExpandConstant('{app}')) + 'install.json');
+  // 注意：这里也不能读 {app}（wpSelectDir 页显示时仍未初始化，会报 73:53）。
+  // IsUpgrade 统一在 WriteBootstrapArgs 里算。
   if (CustomPage <> nil) and (CurPageID = CustomPage.ID) then
   begin
     if not BootstrapFinished then

@@ -54,15 +54,19 @@ def test_initialize_wizard_never_expands_app():
     assert "ExpandConstant('{app}')" not in code
 
 
-def test_is_upgrade_computed_after_directory_page():
-    """IsUpgrade 必须在目录页之后计算，且静默安装路径也要算。"""
+def test_is_upgrade_computed_in_write_bootstrap_args():
+    """IsUpgrade 只能在真正生成 bootstrap 参数时计算（目录页之后）。"""
     text = _template()
-    assert "CurPageID = wpSelectDir" in text
-    changed = _procedure_body(text, "procedure CurPageChanged(CurPageID: Integer);")
-    assert "IsUpgrade := FileExists" in changed
+    body = _procedure_body(text, "procedure WriteBootstrapArgs(var Args: String);")
+    assert "IsUpgrade := FileExists" in body
 
-    prepare = _procedure_body(text, "function PrepareToInstall(var NeedsRestart: Boolean): String;")
-    assert "IsUpgrade := FileExists" in prepare
+    # 初始化与目录页事件都不允许提前展开 {app}
+    for header in (
+        "procedure InitializeWizard();",
+        "procedure CurPageChanged(CurPageID: Integer);",
+    ):
+        code = _strip_line_comments(_procedure_body(text, header))
+        assert "ExpandConstant('{app}')" not in code
 
 
 def test_deinitialize_setup_expands_app_inside_try():

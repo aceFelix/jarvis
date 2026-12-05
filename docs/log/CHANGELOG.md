@@ -9,7 +9,7 @@
 
 | 系列 | 收录版本 | 位置 |
 |---|---|---|
-| 2.6.x | 2.6.0 — 2.6.8 | 本文文件 |
+| 2.6.x | 2.6.0 — 2.6.9 | 本文文件 |
 | 2.5.x | 2.5.0 – 2.5.4 | [changelog/v2.5.md](changelog/v2.5.md) |
 | 2.4.x | 2.4.0 | [changelog/v2.4.md](changelog/v2.4.md) |
 | 2.3.x | 2.3.0 – 2.3.5 | [changelog/v2.3.md](changelog/v2.3.md) |
@@ -18,6 +18,17 @@
 更早的版本记录见 GitHub Releases。
 
 ## [Unreleased]
+
+## [2.6.9] — 2026-12-05
+
+### 修复（安装器目标目录页仍崩：{app} 在离开目录页前不可用）
+
+- 2.6.8 把 `IsUpgrade` 放到 `CurPageChanged(wpSelectDir)`，目录页一显示就报
+  `Runtime error (at 73:100)`——`{app}` 要等用户离开目录页后才完成初始化。
+- 最终方案：`IsUpgrade` 统一移到 `WriteBootstrapArgs()` 里计算——只在真正需要生成
+  bootstrap 参数时（自定义依赖页 / `/SILENT` 的 `PrepareToInstall`）才读 `install.json`。
+- 契约测试同步：禁止 `InitializeWizard` 与 `CurPageChanged` 内出现
+  `ExpandConstant('{app}')`。
 
 ## [2.6.8] — 2026-12-05
 

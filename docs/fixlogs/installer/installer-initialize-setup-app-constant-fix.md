@@ -35,21 +35,26 @@ before it was initialized.
 `{app}` 要等 `wpSelectDir`（选择目录页）之后才初始化，
 `InitializeSetup` 与 `InitializeWizard` 里都不能展开它。
 
-**2.6.8 最终修复**：
+**2.6.8 第二次修复（仍差一步）**：把 `IsUpgrade` 改到 `CurPageChanged(wpSelectDir)`。
+实机复测在**目标目录页一显示**就报 `Runtime error (at 73:100)`——`{app}` 是用户
+离开目录页时才完成初始化的，该页的 CurPageChanged 仍太早。
 
-- `IsUpgrade` 改到 `CurPageChanged(wpSelectDir)` 计算（目录页已过，常量可用）；
-- `/SILENT` 路径在 `PrepareToInstall()` 开头计算（目录已定或 `/DIR` 已给）；
+**2.6.9 最终修复（当前）**：
+
+- `IsUpgrade` 统一放到 `WriteBootstrapArgs()` 里计算（自定义依赖页 or `/SILENT` 的
+  `PrepareToInstall`，均为目录页之后），在此之前任何页面事件都不读 `{app}`；
 - `DeinitializeSetup()` 的 `{app}` 展开加 `try/except`：用户在选择目录页之前退出时
-  静默跳过清理，不再二次崩溃；
-- 新增 `tests/test_installer_iss_contract.py`：静态禁止在 `InitializeSetup` /
-  `InitializeWizard` 中出现 `{app}` 或 `ExpandConstant('{app}')`，并要求
-  `IsUpgrade` 在 `CurPageChanged` 与 `PrepareToInstall` 内赋值。
+  静默跳过清理；
+- 契约测试 `tests/test_installer_iss_contract.py`：禁止 `InitializeWizard` /
+  `CurPageChanged` 内出现 `ExpandConstant('{app}')`，并要求 `IsUpgrade` 在
+  `WriteBootstrapArgs` 内赋值。
 
 ## 5. 验证
 
-- 2.6.7 / 2.6.8 均本地 ISCC 编译通过（无警告）；
-- 新增契约测试拦截同类回归（见下）；
-- 2.6.7 实机复测已证实“移到 InitializeWizard”仍崩；2.6.8 实机双击复测待用户确认。
+- 2.6.7 / 2.6.8 / 2.6.9 均本地 ISCC 编译通过（无警告）；
+- 契约测试拦截同类回归（见下）；
+- 实机复测：2.6.7（InitializeWizard）→ 首屏后崩；2.6.8（wpSelectDir CurPageChanged）
+  → 目录页崩；2.6.9 改为 WriteBootstrapArgs 后待实机确认。
 
 ## 6. 涉及文件
 
