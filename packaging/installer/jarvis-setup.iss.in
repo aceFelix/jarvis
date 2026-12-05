@@ -54,12 +54,14 @@ Name: "zh"; MessagesFile: "languages\ChineseSimplified.isl"
 [Files]
 Source: ".vendor\uv.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "bootstrap.ps1"; DestDir: "{app}"; Flags: ignoreversion
+Source: "enable_resident.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "components.json"; DestDir: "{app}"; Flags: ignoreversion
 Source: "jarvis.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 ; Runtime copies for the dependency page (extracted to {tmp} on demand).
 Source: ".vendor\uv.exe"; Flags: dontcopy
 Source: "bootstrap.ps1"; Flags: dontcopy
+Source: "enable_resident.py"; Flags: dontcopy
 Source: "components.json"; Flags: dontcopy
 
 [Registry]
@@ -130,6 +132,7 @@ begin
   else if Pos('Downloading Python archive', S) > 0 then Result := '正在下载 Python 独立包'
   else if Pos('Creating virtual environment', S) > 0 then Result := '正在创建虚拟环境'
   else if Pos('Installing jarvis-agent', S) > 0 then Result := '正在安装 jarvis 组件'
+  else if Pos('Enabling resident tray', S) > 0 then Result := '正在启用常驻托盘'
   else if Pos('Downloading Chromium', S) > 0 then Result := '正在下载 Chromium'
   else if Pos('Retrying Chromium', S) > 0 then Result := '正在通过镜像重试 Chromium'
   else if Pos('Chromium skipped', S) > 0 then Result := 'Chromium 已跳过（可稍后修复）'
@@ -473,11 +476,13 @@ begin
   AppDir := ExpandConstant('{app}');
   ExtractTemporaryFile('uv.exe');
   ExtractTemporaryFile('bootstrap.ps1');
+  ExtractTemporaryFile('enable_resident.py');
   ExtractTemporaryFile('components.json');
   // Run from the install dir instead of %TEMP%: security software is much
   // more likely to block an unsigned exe that executes out of a temp path.
   CopyFile(ExpandConstant('{tmp}\uv.exe'), AddBackslash(AppDir) + 'uv.exe', False);
   CopyFile(ExpandConstant('{tmp}\bootstrap.ps1'), AddBackslash(AppDir) + 'bootstrap.ps1', False);
+  CopyFile(ExpandConstant('{tmp}\enable_resident.py'), AddBackslash(AppDir) + 'enable_resident.py', False);
   CopyFile(ExpandConstant('{tmp}\components.json'), AddBackslash(AppDir) + 'components.json', False);
 end;
 

@@ -22,6 +22,10 @@
   例如 `https://ghproxy.net/https://github.com/aceFelix/jarvis/releases/download/v2.6.10/Jarvis-Setup-2.6.10.exe`；
   `/update` 在官方直连失败时会自动依次尝试这些镜像。GitCode 只镜像 git 仓库，不含 Release 资产；
 - 卸载会清理程序、运行时（`<安装目录>\runtime`）、用户 PATH 与两个环境变量，并询问是否删除 `~/.jarvis`。
+- 勾选「常驻托盘」时，安装器会自动将 `~/.jarvis/settings.toml` 的 `[resident] enabled`
+  置为 `true`；「JARVIS Launcher」启动后托盘即常驻（只改这一项，其余配置原样保留）。
+- 桌面图标位置由 Windows 决定：开启“自动排列图标”时新图标会落入首个空位；
+  需固定位置请取消自动排列后手动拖动。
 
 ## 从 PyPI 安装（推荐）
 

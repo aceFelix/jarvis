@@ -377,3 +377,11 @@ Inno 写 HKCU PATH / PLAYWRIGHT_BROWSERS_PATH、开始菜单/桌面快捷方式�
   `ghfast.top`，仍强制 sha256 校验，消息标注来源；
 - README / README.zh-CN / USER_GUIDE / 安装指南补充镜像下载说明；
 - 后续可选项：接入 GitCode Release 上传（需 `GITCODE_TOKEN` + 签名两步上传 API）。
+
+### A.21 2.6.14：托盘自动启用与桌面图标说明（2026-12-05）
+
+- 反馈：勾选托盘后快捷方式只开终端、无托盘。根因是 `[resident] enabled` 默认 false，
+  启动器按设计不拉托盘。
+- 修复：`enable_resident.py` 只改 `[resident] enabled`；bootstrap 在 extras 含 resident 时调用。
+- 桌面图标：Windows 自动排列会把新图标放首个空位，安装器无法追加到末尾；任务说明与文档写明。
+- 复盘：`docs/fixlogs/installer/installer-resident-tray-not-starting-fix.md`。

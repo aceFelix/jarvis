@@ -24,7 +24,7 @@
     {"task": "wechat",  "extra": "wechat",   "name": "微信接入", "name_en": "WeChat integration", "size": "5MB"}
   ],
   "switches": [
-    {"task": "desktopicon", "name": "创建桌面图标", "name_en": "Create a desktop shortcut"}
+    {"task": "desktopicon", "name": "创建桌面图标（Windows 自动排列，可能占用首个空位）", "name_en": "Create a desktop shortcut (Windows may place it in the first free slot)"}
   ]
 }
 

@@ -9,7 +9,7 @@
 
 | 系列 | 收录版本 | 位置 |
 |---|---|---|
-| 2.6.x | 2.6.0 — 2.6.13 | 本文文件 |
+| 2.6.x | 2.6.0 — 2.6.14 | 本文文件 |
 | 2.5.x | 2.5.0 – 2.5.4 | [changelog/v2.5.md](changelog/v2.5.md) |
 | 2.4.x | 2.4.0 | [changelog/v2.4.md](changelog/v2.4.md) |
 | 2.3.x | 2.3.0 – 2.3.5 | [changelog/v2.3.md](changelog/v2.3.md) |
@@ -18,6 +18,17 @@
 更早的版本记录见 GitHub Releases。
 
 ## [Unreleased]
+
+## [2.6.14] — 2026-12-05
+
+### 修复（安装器：勾选托盘后没有常驻托盘）
+
+- 根因：安装器只装了 `resident` extra 与启动器快捷方式，但 `~/.jarvis/settings.toml` 的
+  `[resident] enabled` 默认 false，启动器按设计不会拉托盘；
+- 新增 `packaging/installer/enable_resident.py`：只改 `[resident] enabled` 一项、幂等；
+  `bootstrap.ps1` 在 extras 含 `resident` 时调用，失败仅告警；
+- 桌面图标任务说明补充：Windows 自动排列会把新图标放入首个空位（无法追加到末尾）；
+- 测试：`tests/test_enable_resident.py` 4 例 + 安装器契约断言。
 
 ## [2.6.13] — 2026-12-05
 

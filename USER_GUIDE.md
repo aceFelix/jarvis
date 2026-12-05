@@ -46,7 +46,12 @@ npm install -g @acefelix/jarvis
 2. 选择安装目录（默认 `%LOCALAPPDATA%\Jarvis`；Program Files 等受保护目录会被拒绝）；
 3. 勾选能力组件（常驻托盘 / 语音 / 浏览器 / 桌面操作 / 系统集成 / MCP / 摄像头 / 视觉 / 微信），全部不勾＝核心终端版；
 4. 依赖安装页会显示进度，可随时取消；安装器**自带独立 Python 3.13**，不碰你系统里的 Python；
-5. 装完新开终端执行 `jarvis --version` 验证；开始菜单会有 `JARVIS Terminal` 与 `JARVIS Launcher`。
+5. 装完新开终端执行 `jarvis --version` 验证；开始菜单会有 `JARVIS Terminal` 与 `JARVIS Launcher`；
+   勾选「常驻托盘」时安装器会自动把 `~/.jarvis/settings.toml` 的 `[resident] enabled` 置为 `true`，
+   「JARVIS Launcher」启动后托盘即常驻。
+
+> 桌面图标位置由 Windows 资源管理器决定：开启“自动排列图标”时，新快捷方式会落在首个空位；
+> 想固定在末尾，请右键桌面 → 查看 → 取消“自动排列图标”后手动拖动。
 
 - 失败日志：`%LOCALAPPDATA%\Jarvis\setup-logs`（`bootstrap.log` / `uv.log`）；
 - Chromium 下载：官方 CDN 无响应时自动改用 npmmirror 镜像；仍失败会**跳过 Chromium 继续安装**，装完可用 `/health caps browser.selfcheck --repair` 补回；

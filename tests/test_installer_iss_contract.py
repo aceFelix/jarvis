@@ -100,6 +100,15 @@ def test_retry_after_abort_is_allowed():
     assert "uv.exe') then" in text
 
 
+def test_resident_setting_helper_is_shipped_and_called():
+    """勾选托盘时，安装器必须写入 resident.enabled=true。"""
+    text = _template()
+    assert 'Source: "enable_resident.py"' in text
+    boot = (TEMPLATE.parent / "bootstrap.ps1").read_text(encoding="utf-8")
+    assert "enable_resident.py" in boot
+    assert "resident" in boot
+
+
 def test_no_mirror_task_and_npmmirror_playwright_fallback():
     """安装器不再提供“国内镜像”勾选；Chromium 失败需自动走 npmmirror。"""
     import json

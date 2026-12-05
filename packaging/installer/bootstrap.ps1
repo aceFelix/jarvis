@@ -283,6 +283,19 @@ try {
     }
     Set-Status 80 "Packages installed"
 
+    # 勾选“常驻托盘”时打开 [resident] enabled，否则启动器只开终端不拉托盘。
+    $extraList = @()
+    if ($Extras) { $extraList = $Extras.Split(",") | ForEach-Object { $_.Trim().ToLower() } }
+    if ($extraList -contains "resident") {
+        Step "Enabling resident tray"
+        Set-Status 86 "Enabling resident tray"
+        try {
+            Invoke-Native $py @((Join-Path $AppDir 'enable_resident.py')) "enable resident setting" 1
+        } catch {
+            Log "WARN: could not enable resident setting: $($_.Exception.Message)"
+        }
+    }
+
     $browserFailed = $false
     if ($Browser) {
         $hasChromium = @(Get-ChildItem -Path $pwDir -Filter 'chromium-*' -Directory -ErrorAction SilentlyContinue).Count -gt 0
