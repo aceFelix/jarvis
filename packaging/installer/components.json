@@ -15,7 +15,7 @@
   "components": [
     {"task": "tray",    "extra": "resident", "name": "常驻托盘 + 反应炉粒子", "name_en": "Resident tray + arc reactor", "size": "680MB"},
     {"task": "voice",   "extra": "voice",    "name": "语音对话（/voice、/talk）", "name_en": "Voice chat (/voice, /talk)", "size": "60MB"},
-    {"task": "browser", "extra": "browser",  "name": "浏览器自动化（含 chromium 内核）", "name_en": "Browser automation (with Chromium)", "size": "260MB"},
+    {"task": "browser", "extra": "browser",  "name": "浏览器自动化（下一步可选 Edge/Chrome，免下载或 ~120MB）", "name_en": "Browser automation (pick system Edge/Chrome next; no download or ~120 MB)", "size": "0-120MB"},
     {"task": "gui",     "extra": "gui",      "name": "桌面操作（鼠标/键盘/截图）", "name_en": "Desktop control (mouse/keyboard/screenshots)", "size": "20MB"},
     {"task": "system",  "extra": "daemon",   "name": "系统集成（键盘打断/Outlook/psutil）", "name_en": "System integration (hotkey interrupt/Outlook/psutil)", "size": "30MB"},
     {"task": "mcp",     "extra": "mcp",      "name": "MCP 扩展", "name_en": "MCP extensions", "size": "5MB"},

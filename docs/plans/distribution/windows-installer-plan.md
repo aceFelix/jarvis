@@ -417,3 +417,9 @@ Inno 写 HKCU PATH / PLAYWRIGHT_BROWSERS_PATH、开始菜单/桌面快捷方式�
   Firefox 只能下载自带构建（Playwright 不支持系统 Firefox）；
 - 选择写入 `install.json` 的 `browser_kernel` / `browser_channel`；
   `browser.py` 按 channel 启动 msedge/chrome，firefox 走 `firefox.launch()`，失败回退 chromium。
+
+### A.26 2.6.20：内核页顺序修复（2026-12-06）
+
+- 实测 2.6.19 内核页不显示：两个 `CreateCustomPage(wpSelectTasks)` 时，
+  后建的依赖页被插到前面；依赖页改挂 `KernelPage.ID`，顺序固定任务页→内核页→依赖页。
+- 复盘：`docs/fixlogs/installer/installer-kernel-page-order-fix.md`。

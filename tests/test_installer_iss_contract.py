@@ -89,6 +89,9 @@ def test_kernel_choice_page_and_system_browser_support():
     text = _template()
     for token in ("KernelPage", "KernelEdge", "KernelChrome", "KernelFirefox", "' -Kernel '"):
         assert token in text
+    # 依赖页必须排在内核页之后：同一 AfterID 时后建页面会插到前面（2.6.19 实测 bug）
+    assert "CreateCustomPage(KernelPage.ID" in text
+    assert "CreateCustomPage(wpSelectTasks, Txt('Installing" not in text
     boot = (TEMPLATE.parent / "bootstrap.ps1").read_text(encoding="utf-8")
     assert "Find-BrowserExe" in boot
     assert "--only-shell" in boot

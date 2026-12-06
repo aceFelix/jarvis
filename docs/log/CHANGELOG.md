@@ -25,6 +25,15 @@
   残留清理（runtime、PATH、环境变量、注册表）、用户数据与 keyring 凭据说明；
   中英文 README 与安装指南均已入口。
 
+## [2.6.20] — 2026-12-06
+
+### 修复（安装器：浏览器内核页不显示）
+
+- 根因：内核页与依赖页同挂 `wpSelectTasks`，后创建的依赖页被插到内核页前面；
+- 依赖页 AfterID 改为 `KernelPage.ID`，顺序固定为任务页 → 内核页 → 依赖页；
+- 浏览器任务文案更新为“下一步可选 Edge/Chrome，免下载或 ~120MB”；
+- 契约测试新增页面顺序断言；复盘见 `docs/fixlogs/installer/installer-kernel-page-order-fix.md`。
+
 ## [2.6.19] — 2026-12-06
 
 ### 新增（浏览器内核可选：Edge / Chrome / Chromium / Firefox）

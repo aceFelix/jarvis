@@ -342,7 +342,7 @@ begin
   // 注意：{app} 在 wpSelectDir 页面之后才可用，InitializeSetup 和
   // InitializeWizard 里都不能展开它（否则双击/首屏即报 35:61）。
   // IsUpgrade 改为在 CurPageChanged(wpSelectDir) 里计算。
-  CustomPage := CreateCustomPage(wpSelectTasks, Txt('Installing dependencies', '正在安装运行环境'),
+  CustomPage := CreateCustomPage(KernelPage.ID, Txt('Installing dependencies', '正在安装运行环境'),
     Txt('JARVIS now installs its own private Python 3.13 and the packages you selected. This can take several minutes; you can cancel at any time.',
         'JARVIS 正在安装自带的独立 Python 3.13 与所选组件，可能需要几分钟；可随时取消。'));
   BootstrapLabel := TNewStaticText.Create(CustomPage);
