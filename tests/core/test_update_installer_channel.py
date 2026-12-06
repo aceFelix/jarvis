@@ -1,4 +1,4 @@
-"""安装器渠道升级（P2）单元测试：识别、URL、sha256 校验与调度。
+﻿"""安装器渠道升级（P2）单元测试：识别、URL、sha256 校验与调度。
 
 覆盖 ``agent.update`` 新增的 installer 渠道逻辑：detect_installer 优先
 返回 installer、Release URL 拼接、sha256 校验、run_upgrade 分发到下载
@@ -76,7 +76,7 @@ def test_sha256_matches(tmp_path):
 def test_run_upgrade_dispatches_to_installer(tmp_path, monkeypatch):
     app = _make_app(tmp_path)
     monkeypatch.setattr(update_mod, "install_root", lambda: app)
-    monkeypatch.setattr(update_mod, "run_installer_upgrade", lambda: (True, "scheduled"))
+    monkeypatch.setattr(update_mod, "run_installer_upgrade", lambda **kw: (True, "scheduled"))
     assert update_mod.run_upgrade() == (True, "scheduled")
 
 
@@ -88,7 +88,7 @@ def test_run_installer_upgrade_downloads_verifies_and_spawns(tmp_path, monkeypat
     payload = b"fake-setup-binary"
     digest = hashlib.sha256(payload).hexdigest().encode()
 
-    def fake_download(url: str, dest: Path, timeout: float = 120.0) -> None:
+    def fake_download(url: str, dest: Path, timeout: float = 120.0, on_progress=None) -> None:
         dest.write_bytes(payload)
 
     class _ShaResp(io.BytesIO):
@@ -141,7 +141,7 @@ def test_run_installer_upgrade_falls_back_to_mirror(tmp_path, monkeypatch):
     payload = b"mirror-payload"
     digest = hashlib.sha256(payload).hexdigest().encode()
 
-    def fake_download(url: str, dest: Path, timeout: float = 120.0) -> None:
+    def fake_download(url: str, dest: Path, timeout: float = 120.0, on_progress=None) -> None:
         if "gitcode.com" in url or url.startswith("https://github.com/"):
             raise OSError("connection reset")
         dest.write_bytes(payload)
@@ -168,7 +168,7 @@ def test_run_installer_upgrade_rejects_bad_checksum(tmp_path, monkeypatch):
     app = _make_app(tmp_path)
     monkeypatch.setattr(update_mod, "install_root", lambda: app)
     monkeypatch.setattr(update_mod, "_IS_WINDOWS", True)
-    monkeypatch.setattr(update_mod, "_http_download", lambda url, dest, timeout=120.0: dest.write_bytes(b"x"))
+    monkeypatch.setattr(update_mod, "_http_download", lambda url, dest, timeout=120.0, on_progress=None: dest.write_bytes(b"x"))
 
     class _ShaResp(io.BytesIO):
         def __enter__(self):

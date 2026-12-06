@@ -90,6 +90,22 @@ def test_version_key_ordering() -> None:
     assert update._version_key("2.1.1") == update._version_key("2.1.1")
 
 
+def test_cached_latest_reads_fresh_cache(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(update, "_cache_path", lambda: tmp_path / "update_check.json")
+    (tmp_path / "update_check.json").write_text(
+        json.dumps({"ts": time.time(), "latest": "9.9.9"}), encoding="utf-8"
+    )
+    assert update.cached_latest() == "9.9.9"
+
+
+def test_cached_latest_ignores_stale_cache(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(update, "_cache_path", lambda: tmp_path / "update_check.json")
+    (tmp_path / "update_check.json").write_text(
+        json.dumps({"ts": time.time() - 999999, "latest": "9.9.9"}), encoding="utf-8"
+    )
+    assert update.cached_latest() is None
+
+
 def test_latest_version_falls_back_to_gitcode(monkeypatch: pytest.MonkeyPatch) -> None:
     """PyPI 不可达时（国内常见），用 GitCode Releases 取最高版本。"""
 

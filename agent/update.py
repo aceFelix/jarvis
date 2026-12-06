@@ -317,15 +317,42 @@ def installer_setup_urls(latest: str) -> list[str]:
     return [gitcode, github] + [prefix + github for prefix in _MIRROR_PREFIXES]
 
 
-def _http_download(url: str, dest: Path, timeout: float = 120.0) -> None:
-    """下载 URL 到本地文件（无进度，异常向上抛）。"""
+def cached_latest() -> str | None:
+    """读取 24h 内的缓存版本（不联网，供启动时询问升级）。"""
+    cache = _read_cache()
+    latest = cache.get("latest")
+    if not latest:
+        return None
+    if time.time() - float(cache.get("ts", 0)) >= _CHECK_INTERVAL_SECONDS:
+        return None
+    return str(latest)
+
+
+def _http_download(
+    url: str, dest: Path, timeout: float = 120.0, on_progress=None
+) -> None:
+    """下载 URL 到本地文件（异常向上抛）。
+
+    @param on_progress: 可选回调 (已下载字节, 总字节)；总字节未知时为 0。
+    """
     req = urllib.request.Request(url, headers={"User-Agent": f"jarvis/{current_version()}"})
     with urllib.request.urlopen(req, timeout=timeout) as resp, dest.open("wb") as fh:
+        try:
+            total = int(resp.headers.get("Content-Length") or 0)
+        except Exception:
+            total = 0
+        done = 0
         while True:
             chunk = resp.read(1 << 20)
             if not chunk:
                 break
             fh.write(chunk)
+            done += len(chunk)
+            if on_progress is not None:
+                try:
+                    on_progress(done, total)
+                except Exception:
+                    pass
 
 
 def _sha256_matches(path: Path, sha_text: str) -> bool:
@@ -376,7 +403,9 @@ def _spawn_deferred_installer(setup: Path, app_dir: Path, log: Path) -> None:
         raise
 
 
-def run_installer_upgrade(latest: str | None = None) -> tuple[bool, str]:
+def run_installer_upgrade(
+    latest: str | None = None, on_progress=None
+) -> tuple[bool, str]:
     """安装器渠道升级：下载新版 Setup → 校验 sha256 → 退出后静默安装。
 
     @param latest: 目标版本；缺省时联网查询 PyPI
@@ -399,7 +428,7 @@ def run_installer_upgrade(latest: str | None = None) -> tuple[bool, str]:
     last_error = ""
     for candidate in sources:
         try:
-            _http_download(candidate, setup)
+            _http_download(candidate, setup, on_progress=on_progress)
             req = urllib.request.Request(
                 candidate + ".sha256",
                 headers={"User-Agent": f"jarvis/{current_version()}"},
@@ -459,7 +488,7 @@ def upgrade_command() -> list[str] | None:
     return None
 
 
-def run_upgrade() -> tuple[bool, str]:
+def run_upgrade(on_progress=None) -> tuple[bool, str]:
     """执行一键升级（阻塞，供 /update 命令调用）。
 
     安装器渠道：下载新版 Setup + 校验 + 安排退出后静默升级；
@@ -468,7 +497,7 @@ def run_upgrade() -> tuple[bool, str]:
     @return (是否成功/已安排, 子进程输出)
     """
     if detect_installer() == "installer":
-        return run_installer_upgrade()
+        return run_installer_upgrade(on_progress=on_progress)
     cmd = upgrade_command()
     if cmd is None:
         installer = detect_installer()
