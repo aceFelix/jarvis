@@ -9,7 +9,7 @@
 
 | 系列 | 收录版本 | 位置 |
 |---|---|---|
-| 2.6.x | 2.6.0 — 2.6.16 | 本文文件 |
+| 2.6.x | 2.6.0 — 2.6.17 | 本文文件 |
 | 2.5.x | 2.5.0 – 2.5.4 | [changelog/v2.5.md](changelog/v2.5.md) |
 | 2.4.x | 2.4.0 | [changelog/v2.4.md](changelog/v2.4.md) |
 | 2.3.x | 2.3.0 – 2.3.5 | [changelog/v2.3.md](changelog/v2.3.md) |
@@ -18,6 +18,13 @@
 更早的版本记录见 GitHub Releases。
 
 ## [Unreleased]
+
+## [2.6.17] — 2026-12-06
+
+### 变更（安装器图标统一为 docs/assets/jarvis.ico）
+
+- `packaging/installer/jarvis.ico` 替换为仓库品牌图标（`docs/assets/jarvis.ico`，88,720 B）；
+  安装器 exe、开始菜单/桌面快捷方式、卸载器图标均使用该图标。
 
 ## [2.6.16] — 2026-12-06
 
