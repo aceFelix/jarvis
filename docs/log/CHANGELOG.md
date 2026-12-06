@@ -9,7 +9,7 @@
 
 | 系列 | 收录版本 | 位置 |
 |---|---|---|
-| 2.6.x | 2.6.0 — 2.6.14 | 本文文件 |
+| 2.6.x | 2.6.0 — 2.6.15 | 本文文件 |
 | 2.5.x | 2.5.0 – 2.5.4 | [changelog/v2.5.md](changelog/v2.5.md) |
 | 2.4.x | 2.4.0 | [changelog/v2.4.md](changelog/v2.4.md) |
 | 2.3.x | 2.3.0 – 2.3.5 | [changelog/v2.3.md](changelog/v2.3.md) |
@@ -18,6 +18,16 @@
 更早的版本记录见 GitHub Releases。
 
 ## [Unreleased]
+
+## [2.6.15] — 2026-12-06
+
+### 修复（安装器：Chromium 卡死无降级 + 日志框过小）
+
+- `Invoke-NativeTimed`：每次尝试硬超时（`WaitForExit(ms)`，到时 taskkill 进程树）；
+  Chromium 官方 CDN / npmmirror 各 180s，仍失败则跳过并继续安装；
+  `PLAYWRIGHT_DOWNLOAD_CONNECTION_TIMEOUT` 30s 辅助；
+- 依赖页日志 Memo 高度改为 `SurfaceHeight - Top - 8`，填满下方空白；
+- 契约测试新增硬超时/自适应高度断言。
 
 ## [2.6.14] — 2026-12-05
 

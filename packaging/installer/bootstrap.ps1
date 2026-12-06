@@ -152,6 +152,33 @@ function Quote([string]$s) {
     if ($s -match '[\s"]') { return '"' + ($s -replace '"', '\"') + '"' }
     return $s
 }
+function Invoke-NativeTimed([string]$Exe, [string[]]$Arguments, [string]$Label, [int]$TimeoutSec, [int]$Attempts = 1) {
+    # 与 Invoke-Native 相同，但每次尝试都有硬超时：playwright 下载卡在 socket 读时
+    # 进程不会自己返回，没有硬超时就永远触发不了镜像回退。超时后 taskkill 进程树。
+    $quoted = ($Arguments | ForEach-Object { Quote $_ }) -join ' '
+    $inner = '"' + $Exe + '" ' + $quoted + ' >> "' + $uvLog + '" 2>&1'
+    for ($attempt = 1; $attempt -le $Attempts; $attempt++) {
+        Log "==> $Label (attempt $attempt/$Attempts, timeout ${TimeoutSec}s)"
+        try {
+            $proc = Start-Process -FilePath $env:ComSpec `
+                -ArgumentList @('/d', '/s', '/c', ('"' + $inner + '"')) `
+                -PassThru -WindowStyle Hidden
+        } catch {
+            Log "$Label failed to start: $($_.Exception.Message)"
+            continue
+        }
+        if (-not $proc.WaitForExit($TimeoutSec * 1000)) {
+            Log "$Label timed out after ${TimeoutSec}s; killing process tree"
+            & $env:ComSpec /d /s /c ('taskkill /PID ' + $proc.Id + ' /T /F >NUL 2>&1')
+            continue
+        }
+        if ($proc.ExitCode -eq 0) { return }
+        Log "$Label exited $($proc.ExitCode)"
+        Start-Sleep -Seconds 3
+    }
+    throw "$Label failed after $Attempts attempts"
+}
+
 function Invoke-Native([string]$Exe, [string[]]$Arguments, [string]$Label, [int]$Attempts = 3) {
     # Run through cmd.exe with >>uv.log 2>&1 so uv/playwright's stderr is kept:
     # PowerShell 5.1 turns native stderr into terminating errors under
@@ -306,17 +333,17 @@ try {
             Step "Downloading chromium for playwright"
             Set-Status 82 "Downloading Chromium for Playwright"
             $env:PLAYWRIGHT_BROWSERS_PATH = $pwDir
-            # CDN 无响应时快速失败，别让用户干等 10 分钟
-            $env:PLAYWRIGHT_DOWNLOAD_CONNECTION_TIMEOUT = "60000"
+            # 连接超时先设短；真正的保险是 Invoke-NativeTimed 的 180s 硬超时。
+            $env:PLAYWRIGHT_DOWNLOAD_CONNECTION_TIMEOUT = "30000"
             try {
-                Invoke-Native $py @("-m", "playwright", "install", "chromium") "playwright install" 2
+                Invoke-NativeTimed $py @("-m", "playwright", "install", "chromium") "playwright install" 180 1
                 Set-Status 92 "Chromium ready"
             } catch {
-                Log "Playwright CDN failed; retrying via npmmirror"
+                Log "Playwright CDN failed/timeout; retrying via npmmirror"
                 Set-Status 84 "Retrying Chromium via mirror"
                 $env:PLAYWRIGHT_DOWNLOAD_HOST = "https://cdn.npmmirror.com/binaries/playwright"
                 try {
-                    Invoke-Native $py @("-m", "playwright", "install", "chromium") "playwright install (mirror)" 2
+                    Invoke-NativeTimed $py @("-m", "playwright", "install", "chromium") "playwright install (mirror)" 180 1
                     Set-Status 92 "Chromium ready"
                 } catch {
                     $browserFailed = $true

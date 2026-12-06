@@ -385,3 +385,11 @@ Inno 写 HKCU PATH / PLAYWRIGHT_BROWSERS_PATH、开始菜单/桌面快捷方式�
 - 修复：`enable_resident.py` 只改 `[resident] enabled`；bootstrap 在 extras 含 resident 时调用。
 - 桌面图标：Windows 自动排列会把新图标放首个空位，安装器无法追加到末尾；任务说明与文档写明。
 - 复盘：`docs/fixlogs/installer/installer-resident-tray-not-starting-fix.md`。
+
+### A.22 2.6.15：Chromium 硬超时与日志框自适应（2026-12-06）
+
+- 反馈：Chromium 卡 10 分钟，镜像降级不触发；日志框只有 170px。
+- 根因：降级在进程返回后才执行，而下载卡在 socket 读时进程不返回；Invoke-Native 无整体超时。
+- 修复：`Invoke-NativeTimed`（WaitForExit 硬超时 + taskkill 进程树），官方 CDN/npmmirror 各 180s；
+  日志 Memo 高度改为 `SurfaceHeight - Top - 8`。
+- 复盘：`docs/fixlogs/installer/installer-chromium-hard-timeout-fix.md`。

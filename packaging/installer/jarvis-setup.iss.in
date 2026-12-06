@@ -314,7 +314,9 @@ begin
   BootstrapMemo.Left := 0;
   BootstrapMemo.Top := BootstrapBar.Top + BootstrapBar.Height + 12;
   BootstrapMemo.Width := CustomPage.SurfaceWidth;
-  BootstrapMemo.Height := 170;
+  BootstrapMemo.Height := CustomPage.SurfaceHeight - BootstrapMemo.Top - 8;
+  if BootstrapMemo.Height < 170 then
+    BootstrapMemo.Height := 170;
   BootstrapMemo.ReadOnly := True;
   BootstrapMemo.ScrollBars := ssVertical;
   BootstrapMemo.WordWrap := False;

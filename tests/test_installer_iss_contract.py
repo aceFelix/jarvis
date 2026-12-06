@@ -84,6 +84,16 @@ def test_cancel_uses_async_cleanup():
     assert "DelTree(AppDir" not in body
 
 
+def test_chromium_has_hard_timeout_and_memo_fills_page():
+    """Chromium 下载必须有硬超时，否则卡住时永远触发不了镜像回退；日志框自适应高度。"""
+    boot = (TEMPLATE.parent / "bootstrap.ps1").read_text(encoding="utf-8")
+    assert "function Invoke-NativeTimed" in boot
+    assert "WaitForExit($TimeoutSec * 1000)" in boot
+    assert "taskkill /PID" in boot
+    text = _template()
+    assert "CustomPage.SurfaceHeight - BootstrapMemo.Top" in text
+
+
 def test_dependency_page_has_log_and_locks_back():
     """依赖页必须有滚动日志；运行期间禁用“上一步”。"""
     text = _template()
