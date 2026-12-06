@@ -629,6 +629,30 @@ begin
   end;
 end;
 
+procedure SchedulePurge(Dir: String);
+var
+  Code: Integer;
+  Cmd: String;
+begin
+  // 卸载后的彻底清理：延迟 5s（等卸载器自身退出），先用 robocopy 空目录镜像清空
+  // （能处理长路径/深层 venv），再 rmdir。全部静默，失败也不阻断卸载。
+  if Dir = '' then Exit;
+  Cmd := '/c ping -n 6 127.0.0.1 >nul & md "%TEMP%\__jarvis_empty" >nul 2>&1 & robocopy "%TEMP%\__jarvis_empty" "' + Dir + '" /MIR /NFL /NDL /NJH /NJS /NC /NS >nul 2>&1 & rmdir /s /q "' + Dir + '" >nul 2>&1 & rmdir /s /q "%TEMP%\__jarvis_empty" >nul 2>&1';
+  Exec(ExpandConstant('{cmd}'), Cmd, '', SW_HIDE, ewNoWait, Code);
+end;
+
+procedure KillRuntimeProcesses();
+var
+  Code: Integer;
+  Ps: String;
+begin
+  // 退出托盘/启动器释放 venv 文件锁；只杀可执行文件位于 Jarvis runtime 下的进程。
+  Ps := '-NoProfile -ExecutionPolicy Bypass -Command "' +
+        'Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.ExecutablePath -like ''*\Jarvis\runtime\*'' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }' +
+        '"';
+  Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), Ps, '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
 procedure ScheduleCleanup(Dir: String);
 var
   Code: Integer;
@@ -729,6 +753,7 @@ var
 begin
   if CurStep = usUninstall then
   begin
+    KillRuntimeProcesses();
     RemoveFromUserPath(UninstallRuntimeDir() + '\venv\Scripts');
     DeleteEnvIfMatches('PLAYWRIGHT_BROWSERS_PATH', UninstallRuntimeDir() + '\ms-playwright');
     DeleteEnvIfMatches('JARVIS_INSTALL_DIR', ExpandConstant('{app}'));
@@ -740,5 +765,13 @@ begin
                 mbConfirmation, MB_YESNO) = IDYES then
         DelTree(UserData, True, True, True);
     end;
+  end;
+  if CurStep = usPostUninstall then
+  begin
+    // 强制清掉 Inno 没删净的运行时/程序目录（长路径、锁定文件、半删状态）
+    SchedulePurge(ExpandConstant('{app}\runtime'));
+    SchedulePurge(ExpandConstant('{app}'));
+    SchedulePurge(ExpandConstant('{localappdata}\Jarvis\runtime'));
+    SchedulePurge(ExpandConstant('{localappdata}\Jarvis\uv-cache'));
   end;
 end;

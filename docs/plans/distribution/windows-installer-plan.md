@@ -393,3 +393,12 @@ Inno 写 HKCU PATH / PLAYWRIGHT_BROWSERS_PATH、开始菜单/桌面快捷方式�
 - 修复：`Invoke-NativeTimed`（WaitForExit 硬超时 + taskkill 进程树），官方 CDN/npmmirror 各 180s；
   日志 Memo 高度改为 `SurfaceHeight - Top - 8`。
 - 复盘：`docs/fixlogs/installer/installer-chromium-hard-timeout-fix.md`。
+
+### A.23 2.6.16：卸载后运行时残留（2026-12-06）
+
+- 反馈：卸载后 `<安装目录>\runtime` 仍存在。根因：Inno 单遍同步删除遇锁定/长路径时
+  中止子项且不报错，卸载前也未结束占用进程。
+- 修复：`KillRuntimeProcesses()`（WMI 按 ExecutablePath 匹配 Jarvis runtime 强杀）
+  + `SchedulePurge`（延迟 5s，robocopy 空目录 /MIR + rmdir，清理 app/runtime、app、
+  旧版 LOCALAPPDATA runtime/uv-cache）。
+- 复盘：`docs/fixlogs/installer/installer-uninstall-runtime-leftover-fix.md`。

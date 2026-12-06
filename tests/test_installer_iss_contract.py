@@ -84,6 +84,16 @@ def test_cancel_uses_async_cleanup():
     assert "DelTree(AppDir" not in body
 
 
+def test_uninstall_purges_runtime_and_kills_holders():
+    """卸载必须结束占用运行时的进程，并在后台强制清掉 {app}\\runtime（长路径/锁定文件）。"""
+    text = _template()
+    assert "procedure SchedulePurge(Dir: String);" in text
+    assert "procedure KillRuntimeProcesses();" in text
+    body = _procedure_body(text, "procedure CurUninstallStepChanged(CurStep: TUninstallStep);")
+    assert "KillRuntimeProcesses();" in body
+    assert "SchedulePurge(ExpandConstant('{app}\\runtime'))" in body
+
+
 def test_chromium_has_hard_timeout_and_memo_fills_page():
     """Chromium 下载必须有硬超时，否则卡住时永远触发不了镜像回退；日志框自适应高度。"""
     boot = (TEMPLATE.parent / "bootstrap.ps1").read_text(encoding="utf-8")

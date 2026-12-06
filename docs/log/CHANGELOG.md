@@ -9,7 +9,7 @@
 
 | 系列 | 收录版本 | 位置 |
 |---|---|---|
-| 2.6.x | 2.6.0 — 2.6.15 | 本文文件 |
+| 2.6.x | 2.6.0 — 2.6.16 | 本文文件 |
 | 2.5.x | 2.5.0 – 2.5.4 | [changelog/v2.5.md](changelog/v2.5.md) |
 | 2.4.x | 2.4.0 | [changelog/v2.4.md](changelog/v2.4.md) |
 | 2.3.x | 2.3.0 – 2.3.5 | [changelog/v2.3.md](changelog/v2.3.md) |
@@ -18,6 +18,17 @@
 更早的版本记录见 GitHub Releases。
 
 ## [Unreleased]
+
+## [2.6.16] — 2026-12-06
+
+### 修复（安装器：卸载后运行时残留）
+
+- 卸载开始先 `KillRuntimeProcesses()`：强杀可执行路径在 `*\Jarvis\runtime\*` 下的
+  进程（托盘/启动器），释放 venv 文件锁；
+- 卸载完成后由 `SchedulePurge` 延迟 5s 强制清理（robocopy 空目录 /MIR + rmdir），
+  覆盖 `{app}\runtime`、`{app}`、旧版 LOCALAPPDATA runtime/uv-cache；
+  可处理长路径与 Inno 单遍删除失败的残留；
+- 契约测试新增卸载清理断言。
 
 ## [2.6.15] — 2026-12-06
 
