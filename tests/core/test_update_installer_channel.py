@@ -113,6 +113,26 @@ def test_run_installer_upgrade_downloads_verifies_and_spawns(tmp_path, monkeypat
     assert spawned and spawned[0][1] == app
 
 
+def test_spawn_deferred_installer_uses_waitpid(monkeypatch):
+    """升级安装器必须带 /WAITPID，由安装器自己等旧进程退出。"""
+    calls = []
+
+    class _P:
+        pass
+
+    monkeypatch.setattr(
+        update_mod.subprocess,
+        "Popen",
+        lambda args, **kw: calls.append((args, kw)) or _P(),
+    )
+    update_mod._spawn_deferred_installer(
+        Path("setup.exe"), Path("app"), Path("upgrade.log")
+    )
+    args = calls[0][0]
+    assert any(str(a).startswith("/WAITPID=") for a in args)
+    assert "/SILENT" in args
+
+
 def test_run_installer_upgrade_falls_back_to_mirror(tmp_path, monkeypatch):
     """官方直连失败时依次尝试国内镜像，校验通过后照常调度。"""
     app = _make_app(tmp_path)

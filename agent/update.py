@@ -341,27 +341,39 @@ def _sha256_matches(path: Path, sha_text: str) -> bool:
 
 
 def _spawn_deferred_installer(setup: Path, app_dir: Path, log: Path) -> None:
-    """等当前进程退出后，以静默方式运行新版安装器。
+    """启动新版安装器（由安装器自己等待当前进程退出，/WAITPID）。
 
-    让安装器“等 jarvis 退出”是必要的：Windows 会锁住运行中的
-    ``python.exe``，在线替换 venv 会失败。
+    旧实现用后台 PowerShell 等进程退出再启动安装器；实测该后台子进程可能
+    不存活，导致“下载成功但永远没升级”。现在直接启动安装器，等待逻辑放进
+    安装器 InitializeSetup（/WAITPID），GUI 进程不依赖父进程存活。
     """
-    def _q(value: str) -> str:
-        return value.replace("'", "''")
-
-    ps = (
-        f"$p={os.getpid()}; "
-        "Wait-Process -Id $p -ErrorAction SilentlyContinue -Timeout 600; "
-        f"Start-Process -FilePath '{_q(str(setup))}' "
-        f"-ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR={_q(str(app_dir))}','/LOG={_q(str(log))}' "
-        "-Wait"
-    )
-    flags = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
-    subprocess.Popen(
-        ["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps],
-        creationflags=flags,
-        close_fds=True,
-    )
+    debug = Path(tempfile.gettempdir()) / "jarvis-upgrade-spawn.log"
+    pid = os.getpid()
+    try:
+        with debug.open("a", encoding="utf-8") as fh:
+            fh.write(f"[{time.strftime('%F %T')}] spawn {setup} waitpid={pid}\n")
+        subprocess.Popen(
+            [
+                str(setup),
+                "/SILENT",
+                "/SUPPRESSMSGBOXES",
+                "/NORESTART",
+                f"/DIR={app_dir}",
+                f"/LOG={log}",
+                f"/WAITPID={pid}",
+            ],
+            close_fds=True,
+            creationflags=0x08000000,  # CREATE_NO_WINDOW
+        )
+        with debug.open("a", encoding="utf-8") as fh:
+            fh.write("spawned ok\n")
+    except Exception as e:
+        try:
+            with debug.open("a", encoding="utf-8") as fh:
+                fh.write(f"spawn failed: {e}\n")
+        except Exception:
+            pass
+        raise
 
 
 def run_installer_upgrade(latest: str | None = None) -> tuple[bool, str]:
@@ -423,8 +435,11 @@ def run_installer_upgrade(latest: str | None = None) -> tuple[bool, str]:
     else:
         via = f"镜像 {source.split('/')[2]}"
     return True, (
-        f"新版 {ver} 已通过{via}下载并完成 sha256 校验。退出 jarvis 后将自动静默升级，"
-        f"完成后重新打开即可（日志：{log}）。"
+        f"新版 {ver} 已通过{via}下载并完成 sha256 校验，升级安装器已启动。\n"
+        "退出 jarvis 后会出现安装进度窗口并自动升级；完成后重新执行 "
+        f"`jarvis --version` 应显示 {ver}。\n"
+        f"若 1 分钟后仍是旧版本，请查看安装日志 {log} 与 "
+        f"{Path(tempfile.gettempdir()) / 'jarvis-upgrade-spawn.log'}。"
     )
 
 

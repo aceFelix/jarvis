@@ -41,9 +41,13 @@ def _strip_line_comments(text: str) -> str:
 
 
 def test_no_initialize_setup_with_app_constant():
-    """不得再定义 InitializeSetup 去读 {app}（2.6.6 的启动崩溃根因）。"""
+    """InitializeSetup 不得展开 {app}（2.6.6 的启动崩溃根因）；允许无 {app} 的等待逻辑。"""
     text = _template()
-    assert "function InitializeSetup" not in text
+    if "function InitializeSetup" not in text:
+        return
+    body = _procedure_body(text, "function InitializeSetup(): Boolean;")
+    assert "ExpandConstant('{app}')" not in body
+    assert "{app}" not in body
 
 
 def test_initialize_wizard_never_expands_app():
@@ -96,6 +100,14 @@ def test_kernel_choice_page_and_system_browser_support():
     assert "Find-BrowserExe" in boot
     assert "--only-shell" in boot
     assert "'msedge'" in boot and "'chrome'" in boot
+
+
+def test_silent_upgrade_waits_for_parent_pid():
+    """安装器必须支持 /WAITPID，在旧进程退出前不覆盖 runtime。"""
+    text = _template()
+    assert "WaitForParentExit" in text
+    assert "'/WAITPID='" in text or "/WAITPID=" in text
+    assert "WaitForSingleObject(Handle" in text
 
 
 def test_installer_refreshes_icon_cache():
