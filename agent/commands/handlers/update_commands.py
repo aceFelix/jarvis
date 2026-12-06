@@ -30,7 +30,7 @@ def handle_update(ctx: "CommandContext", stripped: str) -> bool:
     # 强制联网查询（用户显式发起，忽略 24h 节流）
     latest = update_mod.latest_version()
     if not latest:
-        ui.info(f"当前版本 {cur}；无法连接 PyPI 检查更新（离线或网络受限）。")
+        ui.info(f"当前版本 {cur}；无法连接 PyPI / GitCode 检查更新（离线或网络受限）。")
         return True
 
     if not update_mod.is_newer(latest, cur):

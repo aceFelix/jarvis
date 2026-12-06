@@ -58,6 +58,13 @@ def test_installer_setup_url():
     assert url.startswith("https://github.com/")
 
 
+def test_installer_setup_urls_prefers_gitcode():
+    urls = update_mod.installer_setup_urls("2.7.0")
+    assert "gitcode.com" in urls[0]
+    assert "github.com" in urls[1]
+    assert any("ghproxy.net" in u for u in urls)
+
+
 def test_sha256_matches(tmp_path):
     target = tmp_path / "setup.exe"
     target.write_bytes(b"jarvis-installer")
@@ -115,7 +122,7 @@ def test_run_installer_upgrade_falls_back_to_mirror(tmp_path, monkeypatch):
     digest = hashlib.sha256(payload).hexdigest().encode()
 
     def fake_download(url: str, dest: Path, timeout: float = 120.0) -> None:
-        if url.startswith("https://github.com/"):
+        if "gitcode.com" in url or url.startswith("https://github.com/"):
             raise OSError("connection reset")
         dest.write_bytes(payload)
 

@@ -25,6 +25,14 @@
   残留清理（runtime、PATH、环境变量、注册表）、用户数据与 keyring 凭据说明；
   中英文 README 与安装指南均已入口。
 
+## [2.6.22] — 2026-12-06
+
+### 修复（/update 国内网络不可用）
+
+- 版本检查：PyPI 不可达时自动回退 **GitCode Releases**（取最高 tag，不依赖列表顺序）；
+- 安装器下载顺序改为 **GitCode → GitHub → ghproxy/gh-proxy/ghfast**，仍强制 sha256；
+- 提示文案与失败引导改为 PyPI / GitCode 双通道；新增对应单测。
+
 ## [2.6.21] — 2026-12-06
 
 ### 新增（/models 自动拉取厂商最新模型）

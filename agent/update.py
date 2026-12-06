@@ -34,6 +34,9 @@ _PACKAGE = "jarvis-agent"
 _PYPI_JSON_URL = f"https://pypi.org/pypi/{_PACKAGE}/json"
 # GitHub Releases 基地址：CI 在 tag 上上传 Jarvis-Setup-<ver>.exe 与同名 .sha256
 _RELEASE_BASE = "https://github.com/aceFelix/jarvis/releases/download"
+# GitCode Release：国内直连，CI 会同步同一份安装器与 .sha256
+_GITCODE_RELEASE_BASE = "https://gitcode.com/acefelix/jarvis/releases/download"
+_GITCODE_RELEASES_API = "https://api.gitcode.com/api/v5/repos/acefelix/jarvis/releases?per_page=20"
 # GitHub 下载加速镜像：官方直连失败时依次尝试（国内网络常见 443 超时/重置）
 _MIRROR_PREFIXES = (
     "https://ghproxy.net/",
@@ -93,13 +96,21 @@ def _dist_available() -> bool:
 
 
 def latest_version(timeout: float = _HTTP_TIMEOUT_SECONDS) -> str | None:
-    """查询 PyPI 上 ``jarvis-agent`` 的最新版本。
+    """查询最新版本：PyPI 优先，失败后回退 GitCode Release。
 
-    任何网络/解析异常（离线、超时、代理、JSON 异常）都返回 None，不抛出。
+    国内网络常连不上 pypi.org，但 GitCode 可用；两者都失败才返回 None。
 
-    @param timeout: 请求超时秒数
+    @param timeout: 单次请求超时秒数
     @return 最新版本字符串；不可用时为 None
     """
+    pypi = _latest_from_pypi(timeout)
+    if pypi:
+        return pypi
+    return _latest_from_gitcode(max(timeout, 4.0))
+
+
+def _latest_from_pypi(timeout: float) -> str | None:
+    """从 PyPI JSON 取最新版本（异常返回 None）。"""
     try:
         req = urllib.request.Request(
             _PYPI_JSON_URL,
@@ -109,6 +120,25 @@ def latest_version(timeout: float = _HTTP_TIMEOUT_SECONDS) -> str | None:
             data = json.loads(resp.read().decode("utf-8"))
         latest = data.get("info", {}).get("version")
         return str(latest) if latest else None
+    except Exception:
+        return None
+
+
+def _latest_from_gitcode(timeout: float = 4.0) -> str | None:
+    """从 GitCode Releases 列表取最高版本（列表返回顺序不可靠，按版本号取 max）。"""
+    try:
+        req = urllib.request.Request(
+            _GITCODE_RELEASES_API,
+            headers={"User-Agent": f"jarvis/{current_version()}"},
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            rows = json.loads(resp.read().decode("utf-8"))
+        tags = []
+        for row in rows if isinstance(rows, list) else []:
+            tag = str(row.get("tag_name") or "").strip()
+            if tag.startswith("v") and len(tag) > 1:
+                tags.append(tag[1:])
+        return max(tags, key=_version_key) if tags else None
     except Exception:
         return None
 
@@ -275,8 +305,16 @@ def install_root() -> Path | None:
 
 
 def installer_setup_url(latest: str) -> str:
-    """拼出 GitHub Releases 上对应版本的安装器地址。"""
+    """拼出 GitHub Releases 上对应版本的安装器地址（保留兼容）。"""
     return f"{_RELEASE_BASE}/v{latest}/Jarvis-Setup-{latest}.exe"
+
+
+def installer_setup_urls(latest: str) -> list[str]:
+    """安装器下载地址：GitCode（国内快）→ GitHub → 加速镜像。"""
+    name = f"Jarvis-Setup-{latest}.exe"
+    github = f"{_RELEASE_BASE}/v{latest}/{name}"
+    gitcode = f"{_GITCODE_RELEASE_BASE}/v{latest}/{name}"
+    return [gitcode, github] + [prefix + github for prefix in _MIRROR_PREFIXES]
 
 
 def _http_download(url: str, dest: Path, timeout: float = 120.0) -> None:
@@ -343,7 +381,7 @@ def run_installer_upgrade(latest: str | None = None) -> tuple[bool, str]:
 
     url = installer_setup_url(ver)
     setup = Path(tempfile.gettempdir()) / f"Jarvis-Setup-{ver}.exe"
-    sources = [url] + [prefix + url for prefix in _MIRROR_PREFIXES]
+    sources = installer_setup_urls(ver)
     sha_text = ""
     source = ""
     last_error = ""
@@ -369,7 +407,8 @@ def run_installer_upgrade(latest: str | None = None) -> tuple[bool, str]:
             pass
         return False, (
             f"下载新版安装器失败：{last_error}"
-            "（已尝试官方直连与国内镜像；请稍后重试或到 Releases 手动下载）"
+            "（已尝试 GitCode、GitHub 与国内加速镜像；也可到 "
+            "https://gitcode.com/acefelix/jarvis/releases 手动下载）"
         )
 
     log = Path(tempfile.gettempdir()) / f"jarvis-upgrade-{ver}.log"
@@ -377,7 +416,12 @@ def run_installer_upgrade(latest: str | None = None) -> tuple[bool, str]:
         _spawn_deferred_installer(setup, root, log)
     except Exception as e:
         return False, f"无法启动升级进程：{e}"
-    via = "官方直连" if source == url else f"镜像 {source.split('/')[2]}"
+    if "gitcode.com" in source:
+        via = "GitCode"
+    elif source == url:
+        via = "GitHub 直连"
+    else:
+        via = f"镜像 {source.split('/')[2]}"
     return True, (
         f"新版 {ver} 已通过{via}下载并完成 sha256 校验。退出 jarvis 后将自动静默升级，"
         f"完成后重新打开即可（日志：{log}）。"

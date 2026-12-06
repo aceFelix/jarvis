@@ -90,6 +90,37 @@ def test_version_key_ordering() -> None:
     assert update._version_key("2.1.1") == update._version_key("2.1.1")
 
 
+def test_latest_version_falls_back_to_gitcode(monkeypatch: pytest.MonkeyPatch) -> None:
+    """PyPI 不可达时（国内常见），用 GitCode Releases 取最高版本。"""
+
+    class _Resp:
+        def __init__(self, payload: bytes) -> None:
+            self._payload = payload
+
+        def read(self) -> bytes:
+            return self._payload
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def fake_urlopen(req, timeout=0):
+        url = req.full_url if hasattr(req, "full_url") else str(req)
+        if "pypi.org" in url:
+            raise OSError("pypi blocked")
+        rows = [
+            {"tag_name": "v2.6.9"},
+            {"tag_name": "v2.6.21"},
+            {"tag_name": "v2.6.20"},
+        ]
+        return _Resp(json.dumps(rows).encode())
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    assert update.latest_version() == "2.6.21"
+
+
 def test_latest_version_returns_none_on_network_error(monkeypatch: pytest.MonkeyPatch) -> None:
     """网络异常（离线/超时）必须静默返回 None，不抛异常。"""
     def _boom(*args, **kwargs):
