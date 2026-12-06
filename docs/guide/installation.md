@@ -1,6 +1,6 @@
 # 安装指南
 
-> [← 返回 README](../../README.md) · [命令参考](commands.md) · [语音系统](voice.md) · [核心机制](concepts.md)
+> [← 返回 README](../../README.md) · [命令参考](commands.md) · [语音系统](voice.md) · [核心机制](concepts.md) · [卸载指南](uninstall.md)
 
 ---
 

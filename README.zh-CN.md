@@ -168,6 +168,7 @@ jarvis           # 开聊：自然语言直接说，"/" 弹命令面板，Tab �
 - 失败日志：`%LOCALAPPDATA%\Jarvis\setup-logs`（`bootstrap.log` / `uv.log`）
 - 卸载会清理程序、运行时（`<安装目录>\runtime`）、用户 PATH 与两个环境变量，并询问是否删除 `~/.jarvis`
 - 装好后 `/update` 会下载对应版本的安装包、校验 sha256，退出后自动静默升级
+- **需要卸载？** 安装器 / pip / uv / npm / 源码五种方式的完整卸载与残留清理（运行时、PATH、环境变量、用户数据）见 [卸载指南](docs/guide/uninstall.md)。
 - **国内网络提示**：GitHub Release 直连不稳定时，给下载地址加 GitHub 加速前缀——`https://ghproxy.net/`（备选 `https://gh-proxy.com/`、`https://ghfast.top/`），例如 `https://ghproxy.net/https://github.com/aceFelix/jarvis/releases/download/v2.6.10/Jarvis-Setup-2.6.10.exe`；下完务必核对同页 `.sha256`。GitCode 只镜像 **git 仓库**，安装包二进制只放在 GitHub Release。
 
 - 默认接阿里云 DashScope（`qwen3.7-plus` 多模态），也可 `export DASHSCOPE_API_KEY=sk-xxx` 后直接启动
