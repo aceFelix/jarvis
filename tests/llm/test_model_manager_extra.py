@@ -217,6 +217,13 @@ class TestAddCustomModelFlow:
         assert mm._vendor_env_key("zhipu") == "z"
         assert mm._vendor_env_key("moonshot") == "k"
 
+    def test_zhipu_ranking_prefers_glm_5_4(self) -> None:
+        import agent.model_manager as mm
+
+        models = ["glm-4.5", "glm-4.5-air", "glm-4.6", "glm-4.7", "glm-5", "glm-5.3", "glm-5.4"]
+        ranked = mm._rank_catalog_models("zhipu", models)[:5]
+        assert ranked[:3] == ["glm-5.4", "glm-5.3", "glm-5"]
+
     def test_dashscope_ranking_prefers_new_version_and_alias(self) -> None:
         import agent.model_manager as mm
 

@@ -169,6 +169,17 @@ def _rank_catalog_models(vendor: str, models: list[str]) -> list[str]:
         "diffusion", "flux", "sam",
     )
     chat = [m for m in models if not any(n in m.lower() for n in noise)] or models
+    if vendor == "zhipu":
+        def _glm_key(mid: str) -> tuple:
+            m = re.search(r"glm[-_]?(\d+(?:\.\d+)?)", mid.lower())
+            if not m:
+                return (-1.0, -1, mid)
+            low = mid.lower()
+            base = 0 if "air" in low else 1
+            return (float(m.group(1)), base, mid)
+        glm = [m for m in chat if "glm" in m.lower()]
+        others = [m for m in chat if "glm" not in m.lower()]
+        return sorted(glm, key=_glm_key, reverse=True) + others if glm else chat
     if vendor != "dashscope":
         return chat
 
