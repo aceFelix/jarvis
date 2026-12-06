@@ -273,11 +273,12 @@ def pick_model(
 # 简单测试
 if __name__ == "__main__":
     test_models = {
-        "qwen3.7-plus": "通义千问 3.7 Plus（默认，带视觉）",
-        "qwen3.6-plus": "通义千问 3.6 Plus",
-        "qwen3.6-flash": "通义千问 3.6 Flash（快）",
-        "qwen3.5-plus": "通义千问 3.5 Plus",
-        "qwen3.5-flash": "通义千问 3.5 Flash（快）",
+        "qwen3.7-plus": "通义千问 3.7 Plus（默认，多模态）",
+        "qwen4-max": "通义千问 4 Max（多模态）",
+        "qwen3.8-max": "通义千问 3.8 Max（多模态）",
+        "qwen3.8-flash": "通义千问 3.8 Flash（多模态）",
+        "qwen3.7-max": "通义千问 3.7 Max（多模态）",
+        "qwen3.7-flash": "通义千问 3.7 Flash（多模态）",
         "qwen3.0-plus": "通义千问 3.0 Plus",
         "qwen3.0-flash": "通义千问 3.0 Flash（快）",
         "deepseek-chat": "DeepSeek V3",

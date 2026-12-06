@@ -25,6 +25,18 @@
   残留清理（runtime、PATH、环境变量、注册表）、用户数据与 keyring 凭据说明；
   中英文 README 与安装指南均已入口。
 
+## [2.6.25] — 2026-12-06
+
+### 修复（模型目录：智谱/Kimi 拉不到、DashScope 列表偏旧）
+
+- 环境变量映射对齐实际用法：智谱支持 `ZAI_API_KEY`，Kimi 支持 `KIMI_API_KEY`，
+  小米支持 `MIMO_API_KEY`（保留旧名兼容）；
+- DashScope 模型目录按 qwen 版本号 + 档位（max > plus > flash）排序，过滤
+  embedding/tts/asr/rerank/image 等非对话模型，同版本日期快照让位于别名；
+- 默认 DashScope 模型更新：保留 `qwen3.7-plus`，新增 `qwen4-max` / `qwen3.8-max` /
+  `qwen3.8-flash` / `qwen3.7-max` / `qwen3.7-flash`，移除 3.6/3.5 系列；
+- 新增排序/环境变量单测。
+
 ## [2.6.24] — 2026-12-06
 
 ### 变更（/models 表单内即时选择模型）

@@ -207,6 +207,34 @@ class TestAddCustomModelFlow:
         monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
         assert mm._vendor_catalog_options({"模型厂商": "deepseek", "API Key": ""}) == []
 
+    def test_vendor_env_keys_match_actual_names(self, monkeypatch) -> None:
+        """智谱/Kimi 实际使用 ZAI_API_KEY / KIMI_API_KEY。"""
+        import agent.model_manager as mm
+
+        monkeypatch.setattr(mm, "_vendor_api_key", lambda v: "")
+        monkeypatch.setenv("ZAI_API_KEY", "z")
+        monkeypatch.setenv("KIMI_API_KEY", "k")
+        assert mm._vendor_env_key("zhipu") == "z"
+        assert mm._vendor_env_key("moonshot") == "k"
+
+    def test_dashscope_ranking_prefers_new_version_and_alias(self) -> None:
+        import agent.model_manager as mm
+
+        models = [
+            "qwen3.5-omni-flash-2026-03-15",
+            "deepseek-v4-pro-0813",
+            "qwen3.6-flash",
+            "qwen3.7-plus",
+            "qwen3.8-flash",
+            "qwen3.8-max-2026-11-01",
+            "qwen4-max",
+            "qwen3.8-max",
+            "text-embedding-v3",
+        ]
+        ranked = mm._rank_catalog_models("dashscope", models)[:5]
+        assert ranked[:3] == ["qwen4-max", "qwen3.8-max", "qwen3.8-flash"]
+        assert "text-embedding-v3" not in ranked
+
 
     def test_cancel_returns_false(self, monkeypatch) -> None:
         _patch_form_input(monkeypatch, None)

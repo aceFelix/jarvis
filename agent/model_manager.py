@@ -135,13 +135,13 @@ def _vendor_env_key(vendor: str) -> str:
     names = {
         "dashscope": ("DASHSCOPE_API_KEY",),
         "deepseek": ("DEEPSEEK_API_KEY",),
-        "openai": ("OPENAI_API_KEY",),
-        "zhipu": ("ZHIPU_API_KEY", "ZHIPUAI_API_KEY"),
+        "openai": ("OPENAI_API_KEY", "JARVIS_API_KEY"),
+        "zhipu": ("ZAI_API_KEY", "ZHIPU_API_KEY", "ZHIPUAI_API_KEY"),
         "anthropic": ("ANTHROPIC_API_KEY",),
-        "moonshot": ("MOONSHOT_API_KEY",),
+        "moonshot": ("KIMI_API_KEY", "MOONSHOT_API_KEY"),
         "minimax": ("MINIMAX_API_KEY",),
         "siliconflow": ("SILICONFLOW_API_KEY",),
-        "xiaomimimo": ("XIAOMIMIMO_API_KEY", "MIMO_API_KEY"),
+        "xiaomimimo": ("MIMO_API_KEY", "XIAOMIMIMO_API_KEY"),
         "google": ("GOOGLE_API_KEY", "GEMINI_API_KEY"),
     }.get(vendor, ())
     for name in names:
@@ -149,6 +149,51 @@ def _vendor_env_key(vendor: str) -> str:
         if value:
             return value
     return ""
+
+
+def _rank_catalog_models(vendor: str, models: list[str]) -> list[str]:
+    """过滤专用模型并按“版本新→旧”排序（尤其 DashScope 不按时间返回）。
+
+    Args:
+        vendor: 厂商 key；DashScope 会按 qwen 版本号/档位排序。
+        models: 厂商返回的模型 id。
+
+    @author aceFelix
+    @since 2026-12-06
+    """
+    import re
+
+    noise = (
+        "embedding", "embed", "rerank", "tts", "asr", "whisper",
+        "cosyvoice", "paraformer", "wanx", "ocr", "image", "video",
+        "diffusion", "flux", "sam",
+    )
+    chat = [m for m in models if not any(n in m.lower() for n in noise)] or models
+    if vendor != "dashscope":
+        return chat
+
+    def _key(mid: str) -> tuple:
+        m = re.search(r"qwen(\d+(?:\.\d+)?)", mid.lower())
+        if not m:
+            return (-1.0, 0, -1, mid)
+        version = float(m.group(1))
+        low = mid.lower()
+        tier = 3 if "max" in low else 2 if "plus" in low else 1 if "flash" in low else 0
+        alias = 0 if re.search(r"-\d{4}-\d{2}-\d{2}$", low) else 1
+        return (version, alias, tier, mid)
+
+    qwen = [m for m in chat if "qwen" in m.lower()]
+    if not qwen:
+        return chat
+    # 同一版本+档位已有别名时，丢掉日期快照（避免占满前 5）
+    aliases = {
+        (_key(m)[0], _key(m)[2])
+        for m in qwen
+        if _key(m)[1] == 1
+    }
+    qwen = [m for m in qwen if not (_key(m)[1] == 0 and (_key(m)[0], _key(m)[2]) in aliases)]
+    others = [m for m in chat if "qwen" not in m.lower()]
+    return sorted(qwen, key=_key, reverse=True) + others
 
 
 def _vendor_catalog_options(values: dict[str, str]) -> list[tuple[str, str]]:
@@ -174,10 +219,9 @@ def _vendor_catalog_options(values: dict[str, str]) -> list[tuple[str, str]]:
         base_url=base_url,
         api_key=key,
         timeout=6.0,
-        limit=5,
-        newest_first=True,
     )
-    return [(m, m) for m in models]
+    ranked = _rank_catalog_models(vendor, models)[:5]
+    return [(m, m) for m in ranked]
 
 
 def _add_custom_model_flow(ui: RichCLI, settings: Settings) -> bool:

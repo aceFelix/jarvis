@@ -52,11 +52,12 @@ thinking_budget = 800
 # ⚠️ 表头 [llm.models] 一行不可省略！缺了它，模型条目会被解析进 [llm]，
 #    /models 列表退回内置默认模型，新增模型不生效（解析失败还会被静默忽略）。
 [llm.models]
-"qwen3.7-plus" = "通义千问 3.7 Plus（默认，带视觉）"
-"qwen3.6-plus" = "通义千问 3.6 Plus"
-"qwen3.6-flash" = "通义千问 3.6 Flash（快）"
-"qwen3.5-plus" = "通义千问 3.5 Plus"
-"qwen3.5-flash" = "通义千问 3.5 Flash（快）"
+"qwen3.7-plus" = "通义千问 3.7 Plus（默认，多模态）"
+"qwen4-max" = "通义千问 4 Max（多模态）"
+"qwen3.8-max" = "通义千问 3.8 Max（多模态）"
+"qwen3.8-flash" = "通义千问 3.8 Flash（多模态）"
+"qwen3.7-max" = "通义千问 3.7 Max（多模态）"
+"qwen3.7-flash" = "通义千问 3.7 Flash（多模态）"
 
 # ---- 自定义模型（/models 添加，或按下面格式手写）----
 # provider_type = 接口协议（openai / anthropic / dashscope / zai）
