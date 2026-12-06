@@ -84,6 +84,15 @@ def test_cancel_uses_async_cleanup():
     assert "DelTree(AppDir" not in body
 
 
+def test_installer_refreshes_icon_cache():
+    """安装后必须通知外壳刷新图标缓存，否则桌面快捷方式仍显示旧图标。"""
+    text = _template()
+    assert "procedure SHChangeNotify" in text
+    assert "procedure RefreshIconCache();" in text
+    assert "SHChangeNotify($08000000" in text
+    assert "ie4uinit.exe" in text
+
+
 def test_uninstall_purges_runtime_and_kills_holders():
     """卸载必须结束占用运行时的进程，并在后台强制清掉 {app}\\runtime（长路径/锁定文件）。"""
     text = _template()

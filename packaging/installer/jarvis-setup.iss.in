@@ -86,6 +86,10 @@ Type: filesandordirs; Name: "{localappdata}\Jarvis\uv-cache"
 Type: filesandordirs; Name: "{app}"
 
 [Code]
+// 通知外壳刷新图标缓存（快捷方式图标路径不变时，Explorer 会继续用旧缓存）
+procedure SHChangeNotify(wEventID, uFlags, dwItem1, dwItem2: Longword);
+  external 'SHChangeNotify@shell32.dll stdcall';
+
 // Inno Pascal Script has no TTimer class (checked against the bundled examples):
 // use the Win32 timer plus CreateCallback, like Examples\CodeDll.iss does.
 function SetTimer(hWnd, nIDEvent, uElapse, lpTimerFunc: Longword): Longword;
@@ -741,8 +745,25 @@ begin
   end;
 end;
 
+procedure RefreshIconCache();
+var
+  Code: Integer;
+begin
+  // SHCNE_ASSOCCHANGED：让外壳重新读取关联/图标；
+  // ie4uinit -show：Win10 重建图标缓存（两招叠加，避免只刷新一部分）。
+  try
+    SHChangeNotify($08000000, $0000, 0, 0);
+  except
+  end;
+  Exec(ExpandConstant('{sys}\ie4uinit.exe'), '-show', '', SW_HIDE, ewNoWait, Code);
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
+  if CurStep = ssPostInstall then
+  begin
+    RefreshIconCache();
+  end;
   if CurStep = ssDone then
     InstallCompleted := True;
 end;

@@ -9,7 +9,7 @@
 
 | 系列 | 收录版本 | 位置 |
 |---|---|---|
-| 2.6.x | 2.6.0 — 2.6.17 | 本文文件 |
+| 2.6.x | 2.6.0 — 2.6.18 | 本文文件 |
 | 2.5.x | 2.5.0 – 2.5.4 | [changelog/v2.5.md](changelog/v2.5.md) |
 | 2.4.x | 2.4.0 | [changelog/v2.4.md](changelog/v2.4.md) |
 | 2.3.x | 2.3.0 – 2.3.5 | [changelog/v2.3.md](changelog/v2.3.md) |
@@ -18,6 +18,15 @@
 更早的版本记录见 GitHub Releases。
 
 ## [Unreleased]
+
+## [2.6.18] — 2026-12-06
+
+### 修复（安装器：桌面图标仍显示旧图标）
+
+- 根因：快捷方式图标路径未变，Windows 按“路径+索引”缓存位图，文件换了仍显示旧图；
+- 修复：安装完成（ssPostInstall）调用 `SHChangeNotify(SHCNE_ASSOCCHANGED)`
+  + `ie4uinit.exe -show` 刷新图标缓存；
+- 契约测试新增断言；复盘：`docs/fixlogs/installer/installer-icon-cache-refresh-fix.md`。
 
 ## [2.6.17] — 2026-12-06
 

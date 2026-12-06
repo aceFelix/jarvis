@@ -402,3 +402,10 @@ Inno 写 HKCU PATH / PLAYWRIGHT_BROWSERS_PATH、开始菜单/桌面快捷方式�
   + `SchedulePurge`（延迟 5s，robocopy 空目录 /MIR + rmdir，清理 app/runtime、app、
   旧版 LOCALAPPDATA runtime/uv-cache）。
 - 复盘：`docs/fixlogs/installer/installer-uninstall-runtime-leftover-fix.md`。
+
+### A.24 2.6.17–2.6.18：图标替换与图标缓存刷新（2026-12-06）
+
+- 2.6.17：安装器图标替换为 `docs/assets/jarvis.ico`（88,720 B），setup/快捷方式/卸载器统一。
+- 2.6.18：桌面仍显示旧图标→Windows 按路径缓存位图；`ssPostInstall` 调用
+  `SHChangeNotify(SHCNE_ASSOCCHANGED)` + `ie4uinit.exe -show` 刷新。
+- 复盘：`docs/fixlogs/installer/installer-icon-cache-refresh-fix.md`。
