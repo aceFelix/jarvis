@@ -25,6 +25,15 @@
   残留清理（runtime、PATH、环境变量、注册表）、用户数据与 keyring 凭据说明；
   中英文 README 与安装指南均已入口。
 
+## [2.6.21] — 2026-12-06
+
+### 新增（/models 自动拉取厂商最新模型）
+
+- 添加自定义模型时「模型名」可留空：jarvis 用表单 Key / keyring / 厂商环境变量
+  向厂商查询，按 `created` 取**最新 5 个**让用户选；失败回退手输并说明原因；
+- `model_catalog.fetch_with_reason` 新增 `limit` / `newest_first`（缺 created 保持原序）；
+- 新增 `tests/llm/test_model_catalog_newest.py`；USER_GUIDE 补“懒人模式”说明。
+
 ## [2.6.20] — 2026-12-06
 
 ### 修复（安装器：浏览器内核页不显示）

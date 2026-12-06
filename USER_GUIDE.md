@@ -605,6 +605,10 @@ model_type = "text"       # "text" 纯文本 / "multimodal" 多模态
 
 支持的接口：OpenAI 兼容 / Anthropic / DashScope SDK。
 
+> **懒人模式（2.6.21+）**：添加时「模型名」留空直接回车，jarvis 会用表单里填的 Key
+> （或 keyring / 环境变量里的同厂商 Key）向厂商查询，按创建时间取**最新 5 个**让你选；
+> 拉取失败会说明原因并回退到手输。
+
 ### 修改与删除自定义模型
 
 桌面壳（jarvis-desktop）左栏「模型」面板的模型项交互与会话列表一致（2026-09 起）：

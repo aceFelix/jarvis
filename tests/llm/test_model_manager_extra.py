@@ -192,12 +192,29 @@ class TestAddCustomModelFlow:
         assert _add_custom_model_flow(ui, settings) is False
         assert ("info", "已取消") in ui.calls
 
-    def test_empty_name_warns(self, monkeypatch) -> None:
-        _patch_form_input(monkeypatch, {"模型名": "   "})
+    def test_empty_name_uses_catalog_picker(self, monkeypatch) -> None:
+        _patch_form_input(monkeypatch, {
+            "模型厂商": "deepseek", "模型名": "  ", "API Key": "k1",
+            "接口类型": "openai", "Base URL": "", "模型类型": "text",
+        })
+        import agent.model_manager as mm
+        monkeypatch.setattr(mm, "_pick_model_from_catalog", lambda *a: "auto-model")
+        save_mock = _patch_save_custom_model(monkeypatch, True)
+        ui = StubUI()
+        settings = _make_settings()
+        assert _add_custom_model_flow(ui, settings) is True
+        assert "auto-model" in settings.custom_models
+        save_mock.assert_called_once()
+
+    def test_empty_name_catalog_cancel(self, monkeypatch) -> None:
+        _patch_form_input(monkeypatch, {
+            "模型厂商": "deepseek", "模型名": "", "API Key": "k1",
+            "接口类型": "openai", "Base URL": "", "模型类型": "text",
+        })
+        import agent.model_manager as mm
+        monkeypatch.setattr(mm, "_pick_model_from_catalog", lambda *a: "")
         ui = StubUI()
         assert _add_custom_model_flow(ui, _make_settings()) is False
-        assert ui.calls[0][0] == "warn"
-        assert "模型名不能为空" in ui.calls[0][1]
 
     def test_success(self, monkeypatch) -> None:
         _patch_form_input(monkeypatch, {
