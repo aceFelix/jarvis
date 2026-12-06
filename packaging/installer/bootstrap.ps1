@@ -18,6 +18,8 @@ param(
     [Parameter(Mandatory = $true)][string]$Version,
     [string]$Extras = "",
     [switch]$Browser,
+    [ValidateSet('auto', 'edge', 'chrome', 'chromium', 'firefox')]
+    [string]$Kernel = 'auto',
     [string]$LogPath = "",
     [string]$UvPath = "",
     [string]$StatusPath = "",
@@ -152,6 +154,30 @@ function Quote([string]$s) {
     if ($s -match '[\s"]') { return '"' + ($s -replace '"', '\"') + '"' }
     return $s
 }
+function Find-BrowserExe([string]$Kind) {
+    # 只查标准安装路径；返回 '' 表示系统未装。
+    $candidates = @()
+    $pf86 = ${env:ProgramFiles(x86)}
+    if (-not $pf86) { $pf86 = $env:ProgramFiles }
+    if ($Kind -eq 'edge') {
+        $candidates = @(
+            (Join-Path $pf86 'Microsoft\Edge\Application\msedge.exe'),
+            (Join-Path $env:ProgramFiles 'Microsoft\Edge\Application\msedge.exe'),
+            (Join-Path $env:LOCALAPPDATA 'Microsoft\Edge\Application\msedge.exe')
+        )
+    } elseif ($Kind -eq 'chrome') {
+        $candidates = @(
+            (Join-Path $env:ProgramFiles 'Google\Chrome\Application\chrome.exe'),
+            (Join-Path $pf86 'Google\Chrome\Application\chrome.exe'),
+            (Join-Path $env:LOCALAPPDATA 'Google\Chrome\Application\chrome.exe')
+        )
+    }
+    foreach ($p in $candidates) {
+        if ($p -and (Test-Path $p)) { return $p }
+    }
+    return ''
+}
+
 function Invoke-NativeTimed([string]$Exe, [string[]]$Arguments, [string]$Label, [int]$TimeoutSec, [int]$Attempts = 1) {
     # 与 Invoke-Native 相同，但每次尝试都有硬超时：playwright 下载卡在 socket 读时
     # 进程不会自己返回，没有硬超时就永远触发不了镜像回退。超时后 taskkill 进程树。
@@ -239,6 +265,9 @@ try {
                 $prev = Get-Content $marker -Raw -Encoding UTF8 | ConvertFrom-Json
                 if (-not $Extras -and $prev.extras) { $Extras = ($prev.extras -join ',') }
                 if (-not $Browser -and $prev.playwright) { $Browser = $true }
+                if ($prev.browser_kernel -and -not $PSBoundParameters.ContainsKey('Kernel')) {
+                    $Kernel = [string]$prev.browser_kernel
+                }
                 Log "Upgrade mode: extras=$Extras browser=$Browser"
             } catch {
                 Log "Upgrade: cannot read previous install.json: $($_.Exception.Message)"
@@ -324,31 +353,57 @@ try {
     }
 
     $browserFailed = $false
+    $browserChannel = ''
     if ($Browser) {
-        $hasChromium = @(Get-ChildItem -Path $pwDir -Filter 'chromium-*' -Directory -ErrorAction SilentlyContinue).Count -gt 0
-        if ($hasChromium) {
-            Log "Chromium already present; skipping download"
-            Set-Status 92 "Chromium ready"
+        $kernelKind = $Kernel
+        $channel = ''
+        if ($kernelKind -in @('auto', 'edge', 'chrome')) {
+            if ($kernelKind -ne 'chrome' -and (Find-BrowserExe 'edge')) { $channel = 'msedge' }
+            elseif ($kernelKind -ne 'edge' -and (Find-BrowserExe 'chrome')) { $channel = 'chrome' }
+            if (-not $channel) {
+                Log "No system Edge/Chrome found; downloading kernel instead"
+                $kernelKind = 'chromium'
+            }
+        }
+        if ($channel) {
+            Step "Using system browser: $channel"
+            Set-Status 92 "Using system browser"
+            $browserChannel = $channel
+            Log "System browser selected: $channel (no kernel download)"
         } else {
-            Step "Downloading chromium for playwright"
-            Set-Status 82 "Downloading Chromium for Playwright"
-            $env:PLAYWRIGHT_BROWSERS_PATH = $pwDir
-            # 连接超时先设短；真正的保险是 Invoke-NativeTimed 的 180s 硬超时。
-            $env:PLAYWRIGHT_DOWNLOAD_CONNECTION_TIMEOUT = "30000"
-            try {
-                Invoke-NativeTimed $py @("-m", "playwright", "install", "chromium") "playwright install" 180 1
-                Set-Status 92 "Chromium ready"
-            } catch {
-                Log "Playwright CDN failed/timeout; retrying via npmmirror"
-                Set-Status 84 "Retrying Chromium via mirror"
-                $env:PLAYWRIGHT_DOWNLOAD_HOST = "https://cdn.npmmirror.com/binaries/playwright"
+            $pkg = $(if ($kernelKind -eq 'firefox') { 'firefox' } else { 'chromium' })
+            $hasKernel = @(Get-ChildItem -Path $pwDir -Filter "$($pkg)-*" -Directory -ErrorAction SilentlyContinue).Count -gt 0
+            if (-not $hasKernel) {
+                $hasKernel = @(Get-ChildItem -Path $pwDir -Filter "$($pkg)_headless_shell-*" -Directory -ErrorAction SilentlyContinue).Count -gt 0
+            }
+            if ($hasKernel) {
+                Log "$pkg already present; skipping download"
+                Set-Status 92 "Browser kernel ready"
+                $browserChannel = $pkg
+            } else {
+                Step "Downloading $pkg for playwright"
+                Set-Status 82 "Downloading $pkg for Playwright"
+                $env:PLAYWRIGHT_BROWSERS_PATH = $pwDir
+                $env:PLAYWRIGHT_DOWNLOAD_CONNECTION_TIMEOUT = "30000"
+                $installArgs = @("-m", "playwright", "install", $pkg)
+                if ($pkg -eq 'chromium') { $installArgs += '--only-shell' }
                 try {
-                    Invoke-NativeTimed $py @("-m", "playwright", "install", "chromium") "playwright install (mirror)" 180 1
-                    Set-Status 92 "Chromium ready"
+                    Invoke-NativeTimed $py $installArgs "playwright install $pkg" 600 1
+                    Set-Status 92 "Browser kernel ready"
+                    $browserChannel = $pkg
                 } catch {
-                    $browserFailed = $true
-                    Log "WARN: Chromium download failed; install continues without browser kernel"
-                    Set-Status 92 "Chromium skipped (can repair later)"
+                    Log "Playwright CDN failed/timeout; retrying via npmmirror"
+                    Set-Status 84 "Retrying browser kernel via mirror"
+                    $env:PLAYWRIGHT_DOWNLOAD_HOST = "https://cdn.npmmirror.com/binaries/playwright"
+                    try {
+                        Invoke-NativeTimed $py $installArgs "playwright install $pkg (mirror)" 600 1
+                        Set-Status 92 "Browser kernel ready"
+                        $browserChannel = $pkg
+                    } catch {
+                        $browserFailed = $true
+                        Log "WARN: $pkg download failed; install continues without browser kernel"
+                        Set-Status 92 "Browser kernel skipped (can repair later)"
+                    }
                 }
             }
         }
@@ -368,6 +423,8 @@ try {
         python_source = $pythonSource
         playwright   = $(if ($Browser) { $pwDir } else { "" })
         playwright_error = [bool]$browserFailed
+        browser_kernel = $(if ($Browser) { $Kernel } else { "" })
+        browser_channel = $(if ($Browser) { $browserChannel } else { "" })
         runtime_dir  = $runtimeRoot
         installed_at = (Get-Date).ToString("s")
     }

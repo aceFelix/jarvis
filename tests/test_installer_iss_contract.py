@@ -84,6 +84,17 @@ def test_cancel_uses_async_cleanup():
     assert "DelTree(AppDir" not in body
 
 
+def test_kernel_choice_page_and_system_browser_support():
+    """安装器提供内核选择（自动/Edge/Chrome/Chromium/Firefox），并传递 -Kernel。"""
+    text = _template()
+    for token in ("KernelPage", "KernelEdge", "KernelChrome", "KernelFirefox", "' -Kernel '"):
+        assert token in text
+    boot = (TEMPLATE.parent / "bootstrap.ps1").read_text(encoding="utf-8")
+    assert "Find-BrowserExe" in boot
+    assert "--only-shell" in boot
+    assert "'msedge'" in boot and "'chrome'" in boot
+
+
 def test_installer_refreshes_icon_cache():
     """安装后必须通知外壳刷新图标缓存，否则桌面快捷方式仍显示旧图标。"""
     text = _template()

@@ -17,6 +17,11 @@
 - **Chromium 下载**：官方 CDN 无响应时自动改用 `cdn.npmmirror.com` 镜像；仍失败会跳过
   Chromium 继续安装（`install.json.playwright_error=true`），装完可用
   `/health caps browser.selfcheck --repair` 补回；
+- **浏览器内核选择**（勾选浏览器自动化时出现）：
+  - 自动（默认）：优先复用系统 Edge → Chrome，都没有才下载无头 Chromium（约120MB）；
+  - 系统 Edge / 系统 Chrome：免下载，直接驱动本机浏览器；
+  - Playwright Firefox：只能下载自带内核（约90MB），不支持系统 Firefox；
+  - 选择写入 `install.json` 的 `browser_channel`，卸载重装/升级会沿用；
 - **国内网络下载**：GitHub Release 直连不稳时，在官方下载地址前加加速前缀：
   `https://ghproxy.net/`（备选 `https://gh-proxy.com/`、`https://ghfast.top/`），
   例如 `https://ghproxy.net/https://github.com/aceFelix/jarvis/releases/download/v2.6.10/Jarvis-Setup-2.6.10.exe`；

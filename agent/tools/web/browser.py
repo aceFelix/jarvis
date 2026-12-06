@@ -26,6 +26,11 @@ from __future__ import annotations
 import asyncio
 import atexit
 import io
+import json
+import logging
+import os
+import sys
+from pathlib import Path
 from typing import Any
 
 from agent.core.context import ToolContext
@@ -36,6 +41,45 @@ from agent.core.context import ToolContext
 from agent.core.images import encode_pil_image, image_receipt, vision_hint
 from agent.core.result import PermissionResult, ToolResult, ValidationResult
 from agent.core.tool import JSONSchema, PermissionMatcher, Tool
+
+logger = logging.getLogger(__name__)
+
+
+# ---------------------------------------------------------------------------
+# 浏览器内核选择（安装器写入 install.json，也可用环境变量覆盖）
+# ---------------------------------------------------------------------------
+
+
+def installed_kernel_channel() -> str:
+    """返回安装器选择的内核渠道：chromium / msedge / chrome / firefox。
+
+    优先级：JARVIS_BROWSER_CHANNEL 环境变量 > <安装目录>/install.json 的
+    browser_channel 字段 > chromium。仅读取，不抛异常。
+
+    @author aceFelix
+    @since 2026-12-06
+    """
+    env = os.environ.get("JARVIS_BROWSER_CHANNEL", "").strip().lower()
+    if env:
+        return env
+    roots: list[Path] = []
+    install_dir = os.environ.get("JARVIS_INSTALL_DIR", "").strip()
+    if install_dir:
+        roots.append(Path(install_dir))
+    # venv 布局：<安装目录>/runtime/venv/Scripts/python.exe
+    roots.append(Path(sys.executable).resolve().parents[3])
+    for root in roots:
+        marker = root / "install.json"
+        if not marker.is_file():
+            continue
+        try:
+            data = json.loads(marker.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        channel = str(data.get("browser_channel") or "").strip().lower()
+        if channel:
+            return channel
+    return "chromium"
 
 
 # ---------------------------------------------------------------------------
@@ -96,7 +140,20 @@ class _BrowserManager:
                 ) from e
 
             self._playwright = await async_playwright().start()
-            self._browser = await self._playwright.chromium.launch(headless=headless)
+            channel = installed_kernel_channel()
+            try:
+                if channel == "firefox":
+                    self._browser = await self._playwright.firefox.launch(headless=headless)
+                elif channel in ("msedge", "chrome"):
+                    self._browser = await self._playwright.chromium.launch(
+                        headless=headless, channel=channel
+                    )
+                else:
+                    self._browser = await self._playwright.chromium.launch(headless=headless)
+            except Exception:
+                # 系统 Edge/Chrome 被卸载或渠道不可用时，回退自带 Chromium
+                logger.warning("浏览器内核 %s 启动失败，回退 chromium", channel)
+                self._browser = await self._playwright.chromium.launch(headless=headless)
             self._context = await self._browser.new_context(
                 viewport={"width": 1280, "height": 720},
                 locale="zh-CN",

@@ -409,3 +409,11 @@ Inno 写 HKCU PATH / PLAYWRIGHT_BROWSERS_PATH、开始菜单/桌面快捷方式�
 - 2.6.18：桌面仍显示旧图标→Windows 按路径缓存位图；`ssPostInstall` 调用
   `SHChangeNotify(SHCNE_ASSOCCHANGED)` + `ie4uinit.exe -show` 刷新。
 - 复盘：`docs/fixlogs/installer/installer-icon-cache-refresh-fix.md`。
+
+### A.25 2.6.19：浏览器内核可选（Edge/Chrome/Chromium/Firefox）（2026-12-06）
+
+- 安装器新增内核选择页（仅勾选浏览器自动化时显示），自动优先系统 Edge → Chrome；
+  两者都无则 `playwright install chromium --only-shell`（600s 硬超时，官方→npmmirror）；
+  Firefox 只能下载自带构建（Playwright 不支持系统 Firefox）；
+- 选择写入 `install.json` 的 `browser_kernel` / `browser_channel`；
+  `browser.py` 按 channel 启动 msedge/chrome，firefox 走 `firefox.launch()`，失败回退 chromium。

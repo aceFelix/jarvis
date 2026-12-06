@@ -9,7 +9,7 @@
 
 | 系列 | 收录版本 | 位置 |
 |---|---|---|
-| 2.6.x | 2.6.0 — 2.6.18 | 本文文件 |
+| 2.6.x | 2.6.0 — 2.6.19 | 本文文件 |
 | 2.5.x | 2.5.0 – 2.5.4 | [changelog/v2.5.md](changelog/v2.5.md) |
 | 2.4.x | 2.4.0 | [changelog/v2.4.md](changelog/v2.4.md) |
 | 2.3.x | 2.3.0 – 2.3.5 | [changelog/v2.3.md](changelog/v2.3.md) |
@@ -24,6 +24,17 @@
 - 新增 `docs/guide/uninstall.md`：覆盖安装器 / pip / uv / npm / 源码五种安装方式的卸载、
   残留清理（runtime、PATH、环境变量、注册表）、用户数据与 keyring 凭据说明；
   中英文 README 与安装指南均已入口。
+
+## [2.6.19] — 2026-12-06
+
+### 新增（浏览器内核可选：Edge / Chrome / Chromium / Firefox）
+
+- 安装器新增「浏览器内核」页（仅勾选浏览器自动化时显示）：自动 / 系统 Edge /
+  系统 Chrome / 下载无头 Chromium（约 120MB）/ 下载 Playwright Firefox（约 90MB）；
+- 自动模式：优先复用系统 Edge → Chrome（免下载），都没有才下载内核；
+- Chromium 改为 `--only-shell`（不再下 190MB 完整包），硬超时 600s，仍失败则跳过；
+- 安装器把 `browser_kernel` / `browser_channel` 写入 install.json；
+  `agent/tools/web/browser.py` 按渠道启动 Edge/Chrome（channel）或 Firefox，失败回退 Chromium。
 
 ## [2.6.18] — 2026-12-06
 

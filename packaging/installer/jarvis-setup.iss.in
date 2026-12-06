@@ -113,6 +113,13 @@ var
   InstallCompleted: Boolean;
   IsUpgrade: Boolean;
   CustomPage: TWizardPage;
+  KernelPage: TWizardPage;
+  KernelAuto: TNewRadioButton;
+  KernelEdge: TNewRadioButton;
+  KernelChrome: TNewRadioButton;
+  KernelChromium: TNewRadioButton;
+  KernelFirefox: TNewRadioButton;
+  KernelChoice: String;
 
 function RuntimeDir(): String;
 begin
@@ -140,6 +147,12 @@ begin
   else if Pos('Downloading Chromium', S) > 0 then Result := '正在下载 Chromium'
   else if Pos('Retrying Chromium', S) > 0 then Result := '正在通过镜像重试 Chromium'
   else if Pos('Chromium skipped', S) > 0 then Result := 'Chromium 已跳过（可稍后修复）'
+  else if Pos('Using system browser', S) > 0 then Result := '正在使用系统浏览器'
+  else if Pos('Downloading firefox', S) > 0 then Result := '正在下载 Firefox 内核'
+  else if Pos('Downloading chromium', S) > 0 then Result := '正在下载 Chromium 内核'
+  else if Pos('Browser kernel ready', S) > 0 then Result := '浏览器内核就绪'
+  else if Pos('Retrying browser kernel', S) > 0 then Result := '正在通过镜像重试内核'
+  else if Pos('Browser kernel skipped', S) > 0 then Result := '内核已跳过（可稍后修复）'
   else if Pos('Chromium ready', S) > 0 then Result := 'Chromium 就绪'
   else if Pos('Packages installed', S) > 0 then Result := '组件安装完成'
   else if Pos('Writing install metadata', S) > 0 then Result := '正在写入安装信息'
@@ -287,8 +300,45 @@ begin
   end;
 end;
 
+procedure KernelRadioClick(Sender: TObject);
+begin
+  if Sender = KernelAuto then KernelChoice := 'auto'
+  else if Sender = KernelEdge then KernelChoice := 'edge'
+  else if Sender = KernelChrome then KernelChoice := 'chrome'
+  else if Sender = KernelChromium then KernelChoice := 'chromium'
+  else if Sender = KernelFirefox then KernelChoice := 'firefox';
+end;
+
+function CreateKernelRadio(const ACaption: String; ATop: Integer): TNewRadioButton;
+begin
+  Result := TNewRadioButton.Create(KernelPage);
+  Result.Parent := KernelPage.Surface;
+  Result.Left := 0;
+  Result.Top := ATop;
+  Result.Width := KernelPage.SurfaceWidth;
+  Result.Caption := ACaption;
+  Result.OnClick := @KernelRadioClick;
+end;
+
 procedure InitializeWizard();
 begin
+  // 内核选择页（仅在勾选「浏览器自动化」时显示）：Edge/Chrome 复用系统浏览器免下载。
+  KernelChoice := 'auto';
+  KernelPage := CreateCustomPage(wpSelectTasks, Txt('Browser engine', '浏览器内核'),
+    Txt('Choose how browser automation runs. Edge/Chrome reuse the system browser with no download; Firefox must download its own build.',
+        '选择浏览器自动化使用的内核。Edge/Chrome 直接复用系统浏览器，无需下载；Firefox 只能下载 Playwright 自带版本。'));
+  KernelAuto := CreateKernelRadio(Txt('Automatic: system Edge/Chrome if present, otherwise download headless Chromium',
+    '自动：优先系统 Edge/Chrome，否则下载无头 Chromium'), 0);
+  KernelEdge := CreateKernelRadio(Txt('Use system Microsoft Edge (no download)',
+    '使用系统 Microsoft Edge（免下载）'), 28);
+  KernelChrome := CreateKernelRadio(Txt('Use system Google Chrome (no download)',
+    '使用系统 Google Chrome（免下载）'), 56);
+  KernelChromium := CreateKernelRadio(Txt('Download headless Chromium (~120 MB)',
+    '下载 Chromium 无头内核（约 120MB）'), 84);
+  KernelFirefox := CreateKernelRadio(Txt('Download Playwright Firefox (~90 MB)',
+    '下载 Playwright Firefox 内核（约 90MB）'), 112);
+  KernelAuto.Checked := True;
+
   // 注意：{app} 在 wpSelectDir 页面之后才可用，InitializeSetup 和
   // InitializeWizard 里都不能展开它（否则双击/首屏即报 35:61）。
   // IsUpgrade 改为在 CurPageChanged(wpSelectDir) 里计算。
@@ -427,6 +477,8 @@ begin
     Args := Args + ' -Upgrade';
   if WizardIsTaskSelected('browser') then
     Args := Args + ' -Browser';
+  if WizardIsTaskSelected('browser') then
+    Args := Args + ' -Kernel ' + KernelChoice;
 end;
 
 procedure StopBootstrapTimer();
@@ -605,6 +657,14 @@ begin
     WizardForm.BackButton.Enabled := True;
     WizardForm.NextButton.Enabled := True;
   end;
+end;
+
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := False;
+  if (KernelPage <> nil) and (PageID = KernelPage.ID) and
+     (not WizardIsTaskSelected('browser')) then
+    Result := True;
 end;
 
 procedure CurPageChanged(CurPageID: Integer);
