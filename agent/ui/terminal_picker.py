@@ -431,10 +431,12 @@ def form_input(
 ) -> dict[str, str | None] | None:
     """在终端内弹出内联表单——多个字段在同一屏输入。
 
-    内联表单——多个字段在同一屏输入，支持三种字段类型:
+    内联表单——多个字段在同一屏输入，支持四种字段类型:
     - text: 普通文本输入
     - password: 密码模式（输入显示为 *）
     - select: 选择列表（↑↓ 在列表项中移动，Tab 切换字段）
+    - catalog: 焦点进入时调用 ``loader(当前值)`` 拉取动态选项（如厂商模型列表），
+      拉取失败/为空自动退化为 text 手输；选项末项为“手动输入模型名…”。
 
     Args:
         title: 表单标题
@@ -469,6 +471,13 @@ def form_input(
                     break
             fs["options"] = options
             fs["index"] = idx
+        elif ftype == "catalog":
+            fs["options"] = []
+            fs["index"] = 0
+            fs["loader"] = f.get("loader")
+            fs["loaded"] = False
+            fs["loaded_key"] = None
+            fs["hint"] = f.get("placeholder", "移动到此处自动拉取模型…")
         else:
             fs["buffer"] = f.get("default", "")
             fs["placeholder"] = f.get("placeholder", "")
@@ -477,44 +486,86 @@ def form_input(
     focused = [0]
     cancelled = [False]
 
+    def _values() -> dict[str, str]:
+        """当前已填值（供 catalog loader 使用）。"""
+        out: dict[str, str] = {}
+        for fs in field_state:
+            if fs["type"] in ("text", "password"):
+                out[fs["name"]] = fs.get("buffer", "")
+            elif fs["type"] == "select" and fs.get("options"):
+                out[fs["name"]] = fs["options"][fs["index"]][0]
+            elif fs["type"] == "catalog":
+                out[fs["name"]] = ""
+        return out
+
+    def _load_catalog(fs: dict) -> None:
+        """焦点进入 catalog 字段时拉取选项；失败退化为 text。"""
+        if fs["type"] != "catalog":
+            return
+        values = _values()
+        reload_key = (values.get("模型厂商"), values.get("API Key"))
+        if fs.get("loaded") and fs.get("loaded_key") == reload_key:
+            return
+        loader = fs.get("loader")
+        options: list[tuple[str, str]] = []
+        if loader:
+            try:
+                options = list(loader(values) or [])
+            except Exception:
+                options = []
+        if not options:
+            fs["type"] = "text"
+            fs["buffer"] = ""
+            fs["placeholder"] = "未拉取到模型，请手动输入模型名"
+            fs["loaded"] = True
+            return
+        options = options + [("__manual__", "手动输入模型名…")]
+        fs["options"] = options
+        fs["index"] = 0
+        fs["loaded"] = True
+        fs["loaded_key"] = reload_key
+
+    def _focus(idx: int) -> None:
+        focused[0] = idx % len(field_state)
+        _load_catalog(field_state[focused[0]])
+
     kb = KeyBindings()
 
     @kb.add("tab")
     def _tab(event):
-        focused[0] = (focused[0] + 1) % len(field_state)
+        _focus(focused[0] + 1)
 
     @kb.add("s-tab")
     def _s_tab(event):
-        focused[0] = (focused[0] - 1) % len(field_state)
+        _focus(focused[0] - 1)
 
     @kb.add("down")
     def _down(event):
         fs = field_state[focused[0]]
-        # select 字段展开时，↓ 在选项列表中移动；否则切换字段焦点
-        if fs["type"] == "select" and fs.get("options"):
+        # select/catalog 展开时，↓ 在选项列表中移动；否则切换字段焦点
+        if fs["type"] in ("select", "catalog") and fs.get("options"):
             fs["index"] = (fs["index"] + 1) % len(fs["options"])
         else:
-            focused[0] = (focused[0] + 1) % len(field_state)
+            _focus(focused[0] + 1)
 
     @kb.add("up")
     def _up(event):
         fs = field_state[focused[0]]
-        # select 字段展开时，↑ 在选项列表中移动；否则切换字段焦点
-        if fs["type"] == "select" and fs.get("options"):
+        if fs["type"] in ("select", "catalog") and fs.get("options"):
             fs["index"] = (fs["index"] - 1) % len(fs["options"])
         else:
-            focused[0] = (focused[0] - 1) % len(field_state)
+            _focus(focused[0] - 1)
 
     @kb.add("left")
     def _left(event):
         fs = field_state[focused[0]]
-        if fs["type"] == "select" and fs.get("options"):
+        if fs["type"] in ("select", "catalog") and fs.get("options"):
             fs["index"] = (fs["index"] - 1) % len(fs["options"])
 
     @kb.add("right")
     def _right(event):
         fs = field_state[focused[0]]
-        if fs["type"] == "select" and fs.get("options"):
+        if fs["type"] in ("select", "catalog") and fs.get("options"):
             fs["index"] = (fs["index"] + 1) % len(fs["options"])
 
     @kb.add("backspace")
@@ -538,11 +589,20 @@ def form_input(
 
     @kb.add("enter")
     def _enter(event):
+        fs = field_state[focused[0]]
+        # catalog 选中“手动输入…”：就地转为文本字段，继续编辑
+        if fs["type"] == "catalog" and fs.get("options"):
+            value = fs["options"][fs["index"]][0]
+            if value == "__manual__":
+                fs["type"] = "text"
+                fs["buffer"] = ""
+                fs["placeholder"] = "请输入模型名"
+                return
         # 最后一个字段：提交。否则跳下一字段（类标准表单行为）
         if focused[0] == len(field_state) - 1:
             event.app.exit(result=True)
         else:
-            focused[0] = (focused[0] + 1) % len(field_state)
+            _focus(focused[0] + 1)
 
     @kb.add("escape")
     @kb.add("c-c")
@@ -568,11 +628,11 @@ def form_input(
                 lines.append(("", f"    {label}"))
             lines.append(("", "\n"))
 
-            if ftype == "select":
+            if ftype in ("select", "catalog"):
                 options = fs.get("options", [])
                 idx = fs.get("index", 0)
                 if not options:
-                    lines.append(("dim #444444", "      （无选项）"))
+                    lines.append(("dim #666666", f"      {fs.get('hint', '')}"))
                 elif is_focused:
                     # 焦点在 select 上时展开竖向列表，↑↓ 直接选择
                     for j, (val, opt_label) in enumerate(options):
@@ -636,7 +696,7 @@ def form_input(
 
     result: dict[str, str | None] = {}
     for fs in field_state:
-        if fs["type"] == "select":
+        if fs["type"] in ("select", "catalog"):
             options = fs.get("options", [])
             idx = fs.get("index", 0)
             result[fs["name"]] = options[idx][0] if idx < len(options) else None

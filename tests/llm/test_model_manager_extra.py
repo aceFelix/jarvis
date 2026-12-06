@@ -185,6 +185,29 @@ class TestInferBaseUrlExtra:
 class TestAddCustomModelFlow:
     """添加自定义模型流程。"""
 
+    def test_vendor_catalog_options_uses_env_key(self, monkeypatch) -> None:
+        """模型名 catalog 字段：用表单/环境 Key 拉取最新模型。"""
+        import agent.model_manager as mm
+        from agent.llm import model_catalog
+
+        monkeypatch.setenv("DEEPSEEK_API_KEY", "k")
+        monkeypatch.setattr(mm, "_vendor_api_key", lambda v: "")
+        monkeypatch.setattr(
+            model_catalog,
+            "fetch_with_reason",
+            lambda **kw: (["deepseek-v4-pro", "deepseek-flash"], ""),
+        )
+        opts = mm._vendor_catalog_options({"模型厂商": "deepseek", "API Key": ""})
+        assert opts == [("deepseek-v4-pro", "deepseek-v4-pro"), ("deepseek-flash", "deepseek-flash")]
+
+    def test_vendor_catalog_options_without_key(self, monkeypatch) -> None:
+        import agent.model_manager as mm
+
+        monkeypatch.setattr(mm, "_vendor_api_key", lambda v: "")
+        monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+        assert mm._vendor_catalog_options({"模型厂商": "deepseek", "API Key": ""}) == []
+
+
     def test_cancel_returns_false(self, monkeypatch) -> None:
         _patch_form_input(monkeypatch, None)
         ui = StubUI()
@@ -192,13 +215,11 @@ class TestAddCustomModelFlow:
         assert _add_custom_model_flow(ui, settings) is False
         assert ("info", "已取消") in ui.calls
 
-    def test_empty_name_uses_catalog_picker(self, monkeypatch) -> None:
+    def test_catalog_selection_adds_model(self, monkeypatch) -> None:
         _patch_form_input(monkeypatch, {
-            "模型厂商": "deepseek", "模型名": "  ", "API Key": "k1",
+            "模型厂商": "deepseek", "API Key": "k1", "模型名": "auto-model",
             "接口类型": "openai", "Base URL": "", "模型类型": "text",
         })
-        import agent.model_manager as mm
-        monkeypatch.setattr(mm, "_pick_model_from_catalog", lambda *a: "auto-model")
         save_mock = _patch_save_custom_model(monkeypatch, True)
         ui = StubUI()
         settings = _make_settings()
@@ -206,19 +227,18 @@ class TestAddCustomModelFlow:
         assert "auto-model" in settings.custom_models
         save_mock.assert_called_once()
 
-    def test_empty_name_catalog_cancel(self, monkeypatch) -> None:
+    def test_empty_model_aborts(self, monkeypatch) -> None:
         _patch_form_input(monkeypatch, {
-            "模型厂商": "deepseek", "模型名": "", "API Key": "k1",
+            "模型厂商": "deepseek", "API Key": "k1", "模型名": "",
             "接口类型": "openai", "Base URL": "", "模型类型": "text",
         })
-        import agent.model_manager as mm
-        monkeypatch.setattr(mm, "_pick_model_from_catalog", lambda *a: "")
         ui = StubUI()
         assert _add_custom_model_flow(ui, _make_settings()) is False
+        assert any("未选择模型" in c[1] for c in ui.calls if c[0] == "warn")
 
     def test_success(self, monkeypatch) -> None:
         _patch_form_input(monkeypatch, {
-            "模型厂商": "deepseek", "模型名": "deepseek-v4-pro", "API Key": "k1",
+            "模型厂商": "deepseek", "API Key": "k1", "模型名": "deepseek-v4-pro",
             "接口类型": "openai", "Base URL": "", "模型类型": "text",
         })
         save_mock = _patch_save_custom_model(monkeypatch, True)
@@ -238,7 +258,7 @@ class TestAddCustomModelFlow:
 
     def test_save_failed_warns(self, monkeypatch) -> None:
         _patch_form_input(monkeypatch, {
-            "模型厂商": "deepseek", "模型名": "m", "API Key": "",
+            "模型厂商": "deepseek", "API Key": "", "模型名": "m",
             "接口类型": "openai", "Base URL": "", "模型类型": "text",
         })
         _patch_save_custom_model(monkeypatch, False)
@@ -249,7 +269,7 @@ class TestAddCustomModelFlow:
 
     def test_save_exception_errors(self, monkeypatch) -> None:
         _patch_form_input(monkeypatch, {
-            "模型厂商": "deepseek", "模型名": "m", "API Key": "",
+            "模型厂商": "deepseek", "API Key": "", "模型名": "m",
             "接口类型": "openai", "Base URL": "", "模型类型": "text",
         })
         import agent.config.settings as cs

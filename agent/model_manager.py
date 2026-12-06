@@ -151,61 +151,40 @@ def _vendor_env_key(vendor: str) -> str:
     return ""
 
 
-def _pick_model_from_catalog(
-    ui: RichCLI, vendor: str, provider_type: str, base_url: str, api_key: str
-) -> str:
-    """模型名留空时：拉取该厂商最新模型（最多 5 个）让用户选，失败则回退手输。
+def _vendor_catalog_options(values: dict[str, str]) -> list[tuple[str, str]]:
+    """表单“模型名”字段的动态选项：拉取该厂商最新 5 个模型。
+
+    Key 依次取表单 > keyring > 厂商环境变量；无 Key/拉取失败返回空列表，
+    字段会自动退化为手动输入。
 
     @author aceFelix
     @since 2026-12-06
     """
     from agent.llm import model_catalog
-    from agent.ui.terminal_picker import pick_from_list
 
-    key = api_key or _vendor_api_key(vendor) or _vendor_env_key(vendor)
+    vendor = (values.get("模型厂商") or "deepseek").strip()
+    key = (values.get("API Key") or "").strip()
+    key = key or _vendor_api_key(vendor) or _vendor_env_key(vendor)
     if not key:
-        ui.warn("未找到该厂商的 API Key（表单留空、keyring 与环境变量都没有），请手动输入模型名")
-        return _ask_model_name(ui)
-
-    resolved_base = base_url or _infer_base_url(vendor, provider_type)
-    ui.info(f"正在向 {vendor} 查询可用模型（最多展示最新 5 个）…")
-    models, reason = model_catalog.fetch_with_reason(
-        api_format="anthropic" if provider_type == "anthropic" else "openai",
-        base_url=resolved_base,
+        return []
+    api_format = "anthropic" if vendor == "anthropic" else "openai"
+    base_url = _infer_base_url(vendor, api_format)
+    models, _reason = model_catalog.fetch_with_reason(
+        api_format=api_format,
+        base_url=base_url,
         api_key=key,
+        timeout=6.0,
         limit=5,
         newest_first=True,
     )
-    if not models:
-        ui.warn((reason or "未拉到模型") + "；请手动输入模型名")
-        return _ask_model_name(ui)
-
-    ui.info(f"已拉取 {len(models)} 个模型（按创建时间最新优先），选择或手动输入")
-    options = [(m, m, "") for m in models]
-    options.append(("__manual__", "手动输入模型名…", "列表里没有你要的？自己填"))
-    chosen = pick_from_list(options, title="选择模型")
-    if chosen is None:
-        ui.info("已取消")
-        return ""
-    if chosen == "__manual__":
-        return _ask_model_name(ui)
-    return chosen
-
-
-def _ask_model_name(ui: RichCLI) -> str:
-    """交互式手输模型名；取消返回空串。"""
-    try:
-        return (ui.ask_user("模型名") or "").strip()
-    except (EOFError, KeyboardInterrupt):
-        return ""
+    return [(m, m) for m in models]
 
 
 def _add_custom_model_flow(ui: RichCLI, settings: Settings) -> bool:
-    """单屏表单添加自定义模型。
+    """两步式添加自定义模型：填参数 → 拉取并选择模型。
 
-    用一个终端内联表单完成全部输入（不再切 5 次全屏）:
-    模型名 → 接口类型 → Base URL → API Key → 模型类型
-    持久化到 ~/.jarvis/models.toml，同时更新 settings.custom_models。
+    表单内「模型名」为 catalog 字段：焦点移入时即时拉取该厂商最新 5 个模型，
+    在字段下方展开供 ↑↓ 选择（也可手动输入），不需要提交后二次弹窗。
 
     Returns:
         True 表示添加成功（settings.custom_models 已更新）。
@@ -220,16 +199,16 @@ def _add_custom_model_flow(ui: RichCLI, settings: Settings) -> bool:
             "default": "deepseek",
         },
         {
-            "name": "模型名",
-            "type": "text",
-            "placeholder": "留空 → 自动拉取该厂商最新模型（最多 5 个）",
+            "name": "API Key",
+            "type": "password",
+            "placeholder": "留空使用全局 Key（keyring / 环境变量）",
             "default": "",
         },
         {
-            "name": "API Key",
-            "type": "password",
-            "placeholder": "留空使用全局 Key（环境变量）",
-            "default": "",
+            "name": "模型名",
+            "type": "catalog",
+            "loader": _vendor_catalog_options,
+            "placeholder": "移动到此处自动拉取该厂商最新 5 个模型…",
         },
         {
             "name": "接口类型",
@@ -262,7 +241,6 @@ def _add_custom_model_flow(ui: RichCLI, settings: Settings) -> bool:
         ui.info("已取消")
         return False
 
-    name = (result.get("模型名") or "").strip()
     provider_type = result["接口类型"]
     vendor = result.get("模型厂商", "deepseek") or "deepseek"
     base_url = (result.get("Base URL") or "").strip()
@@ -272,10 +250,10 @@ def _add_custom_model_flow(ui: RichCLI, settings: Settings) -> bool:
     api_key = (result.get("API Key") or "").strip()
     model_type = result["模型类型"]
 
+    name = (result.get("模型名") or "").strip()
     if not name:
-        name = _pick_model_from_catalog(ui, vendor, provider_type, base_url, api_key)
-        if not name:
-            return False
+        ui.warn("未选择模型（列表没拉到时可选手动输入）")
+        return False
 
     config = {
         "name": name,
