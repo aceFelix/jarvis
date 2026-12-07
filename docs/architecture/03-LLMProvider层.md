@@ -456,7 +456,7 @@ Provider 把内部 `ImageContent(data, media_type)` 转换成各自格式。
 
 ## 十二、自定义模型配置
 
-用户可通过 `/models` 添加自定义模型，持久化到 `~/.jarvis/settings.toml`：
+用户可通过 `/models` 添加自定义模型，持久化到 `~/.jarvis/models.toml`（与 `settings.toml` 同层；旧配置里留在 `settings.toml` 的模型键仍兼容）：
 
 ```toml
 [llm.custom_models."glm-4.7-flash"]
@@ -470,6 +470,15 @@ vendor = "zhipu"                 # 故障转移按 vendor 匹配
 启动时加载到 `settings.custom_models`，故障转移时按 `vendor` 查找备选模型
 （`_try_failover` 优先使用 `api_format` 字段重建 provider，兼容旧 `provider_type`）。
 API Key 同时存入系统 keyring（S-01），展示时经 [mask.py](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/utils/mask.py) 脱敏（S-03）。
+
+### 12.1 在线模型目录（/models 自动拉取）
+
+`agent/llm/model_catalog.py` 通过厂商 SDK 拉取账号可用的模型 id：
+
+- `fetch_with_reason(limit, newest_first)`：`limit>0` 只返回前 N 个，`newest_first` 按厂商返回的 `created` 降序；失败返回原因而不是抛异常，空 Key 不发请求。
+- `agent/model_manager.py` 的 `_vendor_catalog_options` 在表单「模型名」获得焦点时调用，最多展示 5 个；手动输入始终保留。
+- 排序：DashScope 按 qwen 版本/`max>plus>flash`/别名优先，智谱按 `glm-5.4 > 5.3 > 5 > 4.7…`，并过滤 embedding/tts/asr/rerank 等非对话模型。
+- Key 解析顺序：表单输入 > keyring > 厂商环境变量（`ZAI_API_KEY` / `KIMI_API_KEY` / `MIMO_API_KEY`，兼容旧变量名）。
 
 ## 十三、Prompt 缓存统计
 

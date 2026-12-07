@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-08T13:08:44Z",
-  "updated_at": "2026-12-06T16:59:53Z",
+  "updated_at": "2026-12-07T03:39:07Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -2696,9 +2696,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "b34f7663f2ba2a6cd3c2bd2383fccc3c434d677e454d8d0bcba400ded0e9fd6e",
-      "size": 264361,
-      "normalized_sha256": "b34f7663f2ba2a6cd3c2bd2383fccc3c434d677e454d8d0bcba400ded0e9fd6e"
+      "sha256": "bfb404e63da943d2ed7f59970c03d79f198fae266320856bde4f4da40e57550b",
+      "size": 264522,
+      "normalized_sha256": "bfb404e63da943d2ed7f59970c03d79f198fae266320856bde4f4da40e57550b"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -2976,15 +2976,15 @@
     },
     "docs/architecture/00-索引.md": {
       "role": "index",
-      "sha256": "b52a775d6d93062fa59cdd974f6079133ce8541315fc631c6ca17c2836e68f31",
-      "size": 12036,
-      "normalized_sha256": "b52a775d6d93062fa59cdd974f6079133ce8541315fc631c6ca17c2836e68f31"
+      "sha256": "5f638ff9c08018f2a9f8f09d4bfbfba7b950d7dffa0c626fb21ae7cb95789299",
+      "size": 12056,
+      "normalized_sha256": "5f638ff9c08018f2a9f8f09d4bfbfba7b950d7dffa0c626fb21ae7cb95789299"
     },
     "docs/architecture/01-总体架构.md": {
       "role": "index",
-      "sha256": "6fd5214379b51d174bea76c6b798c374535b5e988e5d042e0890e1c8a04681dd",
-      "size": 28670,
-      "normalized_sha256": "6fd5214379b51d174bea76c6b798c374535b5e988e5d042e0890e1c8a04681dd"
+      "sha256": "734ee279e9bf4f7e2615bf9371aa0558a3e5278710eefc6f6052c1c81b6eb723",
+      "size": 29759,
+      "normalized_sha256": "734ee279e9bf4f7e2615bf9371aa0558a3e5278710eefc6f6052c1c81b6eb723"
     },
     "docs/architecture/02-Agent运行时.md": {
       "role": "index",
@@ -2994,9 +2994,9 @@
     },
     "docs/architecture/03-LLMProvider层.md": {
       "role": "index",
-      "sha256": "50704c300ab29ed07bc56ac7f34f3ebca5cc8fcc5361c41a34bb2eeeaa9b4123",
-      "size": 33718,
-      "normalized_sha256": "50704c300ab29ed07bc56ac7f34f3ebca5cc8fcc5361c41a34bb2eeeaa9b4123"
+      "sha256": "cefac505d267a5aae05ed00791c780695b8e5157568b4314f35f86047320de39",
+      "size": 34599,
+      "normalized_sha256": "cefac505d267a5aae05ed00791c780695b8e5157568b4314f35f86047320de39"
     },
     "docs/architecture/04-权限系统.md": {
       "role": "index",
@@ -3018,9 +3018,9 @@
     },
     "docs/architecture/07-UI层.md": {
       "role": "index",
-      "sha256": "2fd7366d989cbe08022daacf932f911844460847f4510af950715d50b9f13488",
-      "size": 91843,
-      "normalized_sha256": "2fd7366d989cbe08022daacf932f911844460847f4510af950715d50b9f13488"
+      "sha256": "441c8b9970fadea3e09e58dfd31901ea24edfc237493201e566375e803f98a40",
+      "size": 92233,
+      "normalized_sha256": "441c8b9970fadea3e09e58dfd31901ea24edfc237493201e566375e803f98a40"
     },
     "docs/architecture/08-Daemon模式.md": {
       "role": "index",
@@ -3048,9 +3048,9 @@
     },
     "docs/architecture/12-配置系统.md": {
       "role": "index",
-      "sha256": "92a2ab03dfde3f1a19239d54c7b99c7fde3a5af5f04514cb11238d5b1e57d035",
-      "size": 69937,
-      "normalized_sha256": "92a2ab03dfde3f1a19239d54c7b99c7fde3a5af5f04514cb11238d5b1e57d035"
+      "sha256": "9e668e0f8052759c92b260fa83c436be93c4ee2fdd3fa16147058a26e24552d6",
+      "size": 70538,
+      "normalized_sha256": "9e668e0f8052759c92b260fa83c436be93c4ee2fdd3fa16147058a26e24552d6"
     },
     "docs/architecture/13-安全沙箱.md": {
       "role": "index",
@@ -3096,9 +3096,9 @@
     },
     "docs/architecture/20-能力自检与自我修复.md": {
       "role": "index",
-      "sha256": "a2632d26f4fbb82b0f138c8a5aeca6afd97b951134e39a1cf9ece42bc3df949c",
-      "size": 24538,
-      "normalized_sha256": "a2632d26f4fbb82b0f138c8a5aeca6afd97b951134e39a1cf9ece42bc3df949c"
+      "sha256": "a3d531214f6ff3cbb52bca5a87e98282e78291952c7e16efb88c1719f55dab29",
+      "size": 24677,
+      "normalized_sha256": "a3d531214f6ff3cbb52bca5a87e98282e78291952c7e16efb88c1719f55dab29"
     },
     "docs/architecture/21-语音Agent协作与委派.md": {
       "role": "index",
