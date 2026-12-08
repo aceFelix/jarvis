@@ -75,11 +75,11 @@ class TestResolve:
 
     def test_reuses_llm_key_only_when_llm_is_dashscope(self):
         """**核心回归**：LLM 不是 DashScope 时绝不能借它的 key 硬连阿里云。"""
-        deepseek = Settings(provider="deepseek", api_key="sk-deepseek")
+        deepseek = Settings(vendor="deepseek", api_key="sk-deepseek")
         assert voice_key.resolve(deepseek) == ""
         assert voice_key.source(deepseek) == ""
 
-        dashscope = Settings(provider="dashscope", api_key="sk-dashscope")
+        dashscope = Settings(vendor="dashscope", api_key="sk-dashscope")
         assert voice_key.resolve(dashscope) == "sk-dashscope"
         assert voice_key.source(dashscope) == "llm"
 
@@ -104,9 +104,9 @@ class TestReuseDefaultKey:
 
     def test_uses_top_level_key_when_last_model_switched_vendor(self):
         s = Settings(
-            provider="deepseek", api_key="sk-deepseek",
+            vendor="deepseek", api_key="sk-deepseek",
             base_url="https://api.deepseek.com/v1",
-            default_provider="dashscope",
+            default_vendor="dashscope",
             default_base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
             default_api_key="sk-bailian-top",
         )
@@ -116,21 +116,21 @@ class TestReuseDefaultKey:
     def test_running_dashscope_wins_over_default(self):
         """两层都能命中时优先当前运行中的（更贴近本会话）。"""
         s = Settings(
-            provider="dashscope", api_key="sk-current",
-            default_provider="dashscope", default_api_key="sk-top",
+            vendor="dashscope", api_key="sk-current",
+            default_vendor="dashscope", default_api_key="sk-top",
         )
         assert voice_key.resolve(s) == "sk-current"
         assert voice_key.source(s) == "llm"
 
     def test_non_dashscope_top_level_is_not_reused(self):
         s = Settings(
-            provider="deepseek", api_key="sk-deepseek",
-            default_provider="openai", default_api_key="sk-openai",
+            vendor="deepseek", api_key="sk-deepseek",
+            default_vendor="openai", default_api_key="sk-openai",
         )
         assert voice_key.resolve(s) == ""
 
     def test_default_without_key_is_not_configured(self):
-        s = Settings(default_provider="dashscope", default_api_key="")
+        s = Settings(default_vendor="dashscope", default_api_key="")
         assert voice_key.is_configured(s) is False
         # 提示必须说清是“顶层配了百炼但没填 key”，而不是笼统的“未取到 key”
         assert "顶层" in voice_key.missing_hint(s)
@@ -138,24 +138,24 @@ class TestReuseDefaultKey:
 
 class TestLlmIsDashscope:
     def test_by_provider(self):
-        assert voice_key.llm_is_dashscope(Settings(provider="dashscope")) is True
+        assert voice_key.llm_is_dashscope(Settings(vendor="dashscope")) is True
 
     def test_by_api_format(self):
-        """旧配置/SDK 自管端点时 ``api_format`` 可能是 ``dashscope``。"""
+        """旧配置/SDK 自管端点时 ``provider_sdk`` 可能是 ``dashscope``。"""
         assert voice_key.llm_is_dashscope(
-            Settings(provider="", api_format="dashscope")
+            Settings(vendor="", provider_sdk="dashscope")
         ) is True
 
     def test_by_base_url(self):
         """provider 手填成 openai、但地址指向百炼兼容端点——也得认出来。"""
         s = Settings(
-            provider="openai", api_format="openai",
+            vendor="openai", provider_sdk="openai",
             base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
         )
         assert voice_key.llm_is_dashscope(s) is True
 
     def test_other_vendor_is_not(self):
-        s = Settings(provider="deepseek", base_url="https://api.deepseek.com/v1")
+        s = Settings(vendor="deepseek", base_url="https://api.deepseek.com/v1")
         assert voice_key.llm_is_dashscope(s) is False
 
     def test_none_is_not(self):
@@ -172,18 +172,18 @@ class TestHints:
         assert "DASHSCOPE_API_KEY" in voice_key.describe(Settings())
         monkeypatch.delenv("DASHSCOPE_API_KEY")
         assert "复用主 LLM" in voice_key.describe(
-            Settings(provider="dashscope", api_key="sk-dash")
+            Settings(vendor="dashscope", api_key="sk-dash")
         )
         assert "复用配置顶层" in voice_key.describe(
             Settings(
-                provider="deepseek", api_key="sk-ds",
-                default_provider="dashscope", default_api_key="sk-top",
+                vendor="deepseek", api_key="sk-ds",
+                default_vendor="dashscope", default_api_key="sk-top",
             )
         )
 
     def test_missing_hint_says_why_llm_key_cannot_be_reused(self):
         """LLM 用别家时，提示里必须点明"不能复用主 key"，否则用户会一直试。"""
-        hint = voice_key.missing_hint(Settings(provider="deepseek"))
+        hint = voice_key.missing_hint(Settings(vendor="deepseek"))
         assert "不是 DashScope" in hint
         # 三条可用配法都要给到，含获取地址
         assert "/init" in hint and "dashscope_api_key" in hint
@@ -210,13 +210,13 @@ class TestVoiceConfigUsesSharedResolver:
         """**核心回归**：旧实现无条件回退 ``settings.api_key``。"""
         from agent.voice.voice_config import _voice_api_key
 
-        s = Settings(provider="deepseek", api_key="sk-deepseek")
+        s = Settings(vendor="deepseek", api_key="sk-deepseek")
         assert _voice_api_key(s) == ""
 
     def test_reuses_when_llm_is_dashscope(self):
         from agent.voice.voice_config import _voice_api_key
 
-        s = Settings(provider="dashscope", api_key="sk-dashscope")
+        s = Settings(vendor="dashscope", api_key="sk-dashscope")
         assert _voice_api_key(s) == "sk-dashscope"
 
 
@@ -330,7 +330,7 @@ class TestDescribeDetail:
         assert "配置文件" in voice_key.describe_detail(s)
 
     def test_reuse_explains_why(self):
-        s = Settings(provider="dashscope", api_key="sk-llmkey123456")
+        s = Settings(vendor="dashscope", api_key="sk-llmkey123456")
         assert "复用" in voice_key.describe_detail(s)
         assert "DashScope" in voice_key.describe_detail(s)
 
@@ -378,7 +378,7 @@ class TestInitVoice:
     def test_explains_when_llm_is_dashscope(self, _isolated):
         """LLM 就是百炼时语音本来就能用，得说清“为什么还要单独配”。"""
         ui = _UI(answers=[""])
-        self._run(ui, Settings(provider="dashscope", api_key="sk-llm"))
+        self._run(ui, Settings(vendor="dashscope", api_key="sk-llm"))
         assert "复用" in ui.text
 
     def test_blank_settings_does_not_crash(self, _isolated):

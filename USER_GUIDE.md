@@ -69,14 +69,14 @@ jarvis --init
 ```
 
 交互式引导：选择 LLM 厂商 → 确认模型名 → 选纯文本/多模态 → 输 API Key → 自动测试连接。
-支持 11 个厂商（DashScope / DeepSeek / OpenAI / 智谱 / Anthropic / Kimi / MiniMax / SiliconFlow / 小米 MiMo / Google Gemini / 自定义兼容服务）。
+支持 17 个厂商（DashScope / DeepSeek / 智谱BigModel / Moonshot AI / 小米MIMO / MINIMAX / 腾讯云TokenHub / StepFun / 火山方舟 / 百度千帆 / 华为云MaaS / OpenAI / Google AI / Anthropic / xAI / SiliconFlow / 自定义兼容服务）。
 
 > 也可手动配置环境变量：
 > ```bash
 > export DASHSCOPE_API_KEY=sk-xxx  # Linux / macOS
 > $env:DASHSCOPE_API_KEY = "sk-xxx"  # Windows PowerShell
 > ```
-> 支持厂商专属变量：`DASHSCOPE_API_KEY` / `DEEPSEEK_API_KEY` / `ZAI_API_KEY` / `ANTHROPIC_API_KEY` / `KIMI_API_KEY` / `MINIMAX_API_KEY` / `MIMO_API_KEY`。
+> 支持厂商专属变量：`DASHSCOPE_API_KEY` / `DEEPSEEK_API_KEY` / `ZAI_API_KEY` / `ANTHROPIC_API_KEY` / `KIMI_API_KEY` / `MINIMAX_API_KEY` / `MIMO_API_KEY` / `TOKENHUB_API_KEY` / `STEPFUN_API_KEY` / `ARK_API_KEY` / `QIANFAN_API_KEY` / `MAAS_API_KEY` / `XAI_API_KEY`。
 
 ### 3. 启动
 
@@ -594,11 +594,19 @@ log_max_kb = 512
 
 ### 添加自定义模型
 
+> **内置模型不用配（2026-12-08 起）**：内置清单不再来自 `models.toml` 的
+> `[llm.models]` 静态表，而是**运行时从阿里云百炼拉取最新前 10 个 Qwen 对话模型**
+> （排除语音 / 日期快照 / 专用模型）。Key 默认走环境变量 `DASHSCOPE_API_KEY`
+> （也可以在 `models.toml` 顶层写 `dashscope_api_key`，或在 `/models` 里给某个
+> 模型单独配），协议、端点、模型类型全部走默认，其余都不用自己配。
+> 没配 Key 或拉取失败时内置分组为空，会提示去配 Key；旧配置里的 `[llm.models]`
+> 留着不会报错，只是不再生效。
+
 通过 `/models` 交互式添加、桌面壳（jarvis-desktop）左栏模型面板列表末项「＋ 添加模型」表单（2026-09 起：与 `/models` 添加流程同口径六字段，提交写回下方同一份 `models.toml`），或手动编辑 `~/.jarvis/models.toml`：
 
 ```toml
 [llm.custom_models."deepseek-v4"]
-api_format = "openai"
+provider_sdk = "openai"
 base_url = "https://api.deepseek.com/v1"
 api_key = "sk-your-key"
 model_type = "text"       # "text" 纯文本 / "multimodal" 多模态
@@ -607,8 +615,9 @@ model_type = "text"       # "text" 纯文本 / "multimodal" 多模态
 支持的接口：OpenAI 兼容 / Anthropic / DashScope SDK。
 
 > **表单内直接选模型（2.6.24+）**：填写厂商与 Key 后，焦点移到「模型名」时
-> jarvis 会现场拉取该厂商**最新 5 个模型**，直接在字段下方展开（↑↓ 选择，
-> 末项「手动输入模型名…」）；不需要先把整张表填完再弹窗。
+> jarvis 会现场拉取该厂商**最新 20 个模型**（按厂商返回的 `created` 降序，新→旧），
+> 直接在字段下方展开（↑↓ 选择，末项「手动输入模型名…」）；不需要先把整张表填完再弹窗。
+> 列表第一项按 ↑ 会回到上一个字段（API Key / 模型厂商），`Shift+Tab` 同样可回退。
 
 ### 修改与删除自定义模型
 
@@ -616,7 +625,7 @@ model_type = "text"       # "text" 纯文本 / "multimodal" 多模态
 
 - **双击**某个模型 → 进入配置编辑表单（预填该模型现值：厂商 / 类型 / Base URL / 模型类型），
   改完保存即生效；**API Key 留空表示保持原 Key**（壳不回显密钥），要换 Key 才需重新填写。
-  内置模型（`[llm.models]`）的**名字锁定不可改**（改名只会凭空造出一个「幽灵模型」），
+  内置模型的**名字锁定不可改**（改名只会凭空造出一个「幽灵模型」），
   自定义模型可改名；若改的正是**当前运行模型**，保存后会按新配置重连，界面提示「已按新配置重连」。
 - **右键**某个模型 → 项内出现删除按钮，**再点一次才真删**（二次确认）；只有自定义模型能删，
   内置模型不显示删除按钮。删掉的若是当前模型，运行中的对话不受影响，只需再选一个模型即可。
@@ -750,7 +759,7 @@ Jarvis 共有 **76 个仓库内置工具定义**（包含核心、延迟加载�
 
 | 优先级 | 位置 | 说明 |
 |--------|------|------|
-| 最高 | CLI 参数（`--model` / `--provider` / `--api-key`） | 本次启动生效 |
+| 最高 | CLI 参数（`--model` / `--provider-sdk` / `--api-key`） | 本次启动生效 |
 | 高 | 环境变量 `JARVIS_*` / 厂商专属 `*_API_KEY` | 临时覆盖 |
 | 中高 | `~/.jarvis/models.toml` | 个人模型配置（模型选择 + 密钥） |
 | 中 | `~/.jarvis/settings.toml` | 个人持久配置（运行时/语音/记忆等） |
@@ -765,7 +774,7 @@ Jarvis 共有 **76 个仓库内置工具定义**（包含核心、延迟加载�
 
 ```toml
 # LLM（写在 ~/.jarvis/models.toml）
-provider = "dashscope"
+vendor = "dashscope"
 model = "qwen3.7-plus"
 max_tokens = 20480
 enable_thinking = true

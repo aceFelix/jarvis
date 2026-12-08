@@ -175,7 +175,15 @@ class LLMProvider(abc.ABC):
     """
 
     name: str = "base"
+    #: 厂商（Vendor）。与 ``name``（Provider SDK 名）刻意分开：2026-12-08 命名统一后，
+    #: ``name`` 只表示「用哪个 SDK 接入」，``vendor`` 才表示「哪家厂商」。
+    #: 默认回退到 ``name``（dashscope/zai/mock 这类 SDK 名与厂商同名的实现无需覆写）。
     default_model: str = ""
+
+    @property
+    def vendor(self) -> str:
+        """当前 provider 所属厂商（Vendor）。"""
+        return self.name
 
     @abc.abstractmethod
     async def stream(
@@ -234,6 +242,17 @@ class LLMProvider(abc.ABC):
     def is_thinking_effort(self) -> str | None:
         """返回当前思考强度档位。默认 None（未设置/不支持思考的 provider）。"""
         return None
+
+    def can_disable_thinking(self, model: str = "") -> bool:
+        """该厂商/型号是否允许真正关闭思考（默认 True）。
+
+        MiniMax 的 M4 / M3.1-Flash 等型号强制思考，传 ``disabled`` 会返回 400，
+        子类据此让 ``/think off`` 降档而不是照发关闭参数。
+
+        @author aceFelix
+        @since 2026-12-08
+        """
+        return True
 
     async def close(self) -> None:
         """释放资源（HTTP client 等）。默认空实现。"""

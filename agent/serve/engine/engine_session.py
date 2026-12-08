@@ -149,7 +149,7 @@ class EngineSessionMixin:
             target = s.model or getattr(new_provider, "default_model", "") or ""
             loop.switch_model(new_provider, target)
             self._provider = new_provider
-            return True, f"已切到 {target}（{s.provider}），下一轮请求生效"
+            return True, f"已切到 {target}（{s.vendor}），下一轮请求生效"
 
         set_llm_rebinder(_rebind_llm)
         register_apply_hook(APPLY_LLM, rebuild_llm_stack)
@@ -230,7 +230,7 @@ class EngineSessionMixin:
                 self._ui, self._messages,
                 workdir=self._settings.workdir,
                 model=self._model,
-                provider=self._settings.provider,
+                provider=self._settings.vendor,
                 session_name=self._session_name,
                 verbose=False,
                 dialog_count=self._dialog_count,

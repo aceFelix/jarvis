@@ -46,8 +46,8 @@ def _build_provider(
 ):
     """根据 settings 构造 LLM provider —— 配置表驱动。
 
-    A-04 改进：原 if-else 链已被 PROVIDER_REGISTRY 取代。
-    新增厂商只需在 provider_registry.py 加一行 ProviderMeta，
+    A-04 改进：原 if-else 链已被 PROVIDER_SDK_REGISTRY 取代。
+    新增厂商只需在 provider_sdk_registry.py 加一行 ProviderSDKMeta，
     无需修改此函数。
 
     Args:
@@ -62,14 +62,14 @@ def _build_provider(
             前台可用连接。仅 OpenAI 系 provider 支持，其余自动忽略。
             @author aceFelix
     """
-    from agent.llm.provider_registry import PROVIDER_REGISTRY
+    from agent.llm.provider_sdk_registry import PROVIDER_SDK_REGISTRY
 
-    fmt = settings.api_format.lower()
-    meta = PROVIDER_REGISTRY.get(fmt)
+    fmt = settings.provider_sdk.lower()
+    meta = PROVIDER_SDK_REGISTRY.get(fmt)
     if not meta:
         raise ValueError(
             f"未知 provider: {fmt}"
-            f"（可选: {', '.join(PROVIDER_REGISTRY.keys())}）"
+            f"（可选: {', '.join(PROVIDER_SDK_REGISTRY.keys())}）"
         )
 
     # 从 settings 收集构造参数（model_type 与 dedicated_client 是调用方传入的

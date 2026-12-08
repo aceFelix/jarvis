@@ -175,12 +175,15 @@ class TestQuickSetup:
         return asyncio.run(onboarding.run_quick_setup(ui, settings or Settings()))
 
     def _drive(self, ui, *, vendor="dashscope", model="qwen3.7-plus",
-               online=None, connection=True):
+               online=None, connection=True, builtin=None):
         """驱动一次完整三问。
 
         `pick_from_list` 会被调两次：第一次选厂商、第二次选模型；
         `ask_user` 的答案由调用方按顺序放进 `ui.answers`（key、手动模型名等）。
         返回保存时收到的 vendor dict，便于断言最终选了哪个模型。
+
+        `builtin` 是内置清单替身（2026-12-08 起运行时从阿里云拉取）：默认空，
+        单测绝不能发真实网络请求。
         """
         from agent.commands.handlers import init_command
 
@@ -193,6 +196,8 @@ class TestQuickSetup:
                    side_effect=[vendor, model]) as picker, \
              patch("agent.llm.model_catalog.fetch_with_reason",
                    return_value=(list(online or []), "" if online else "测试：网络超时")) as fetch, \
+             patch("agent.llm.builtin_models.fetch_builtin_models",
+                   return_value=dict(builtin or {})), \
              patch.object(init_command, "_save_config",
                           side_effect=lambda v, k, t: saved.append(dict(v, _key=k, _type=t))
                           or Path("models.toml")), \
@@ -213,6 +218,17 @@ class TestQuickSetup:
         assert "厂商返回 3 个可用模型" in ui.text
         assert onboarding.load_usage().onboarded is True
 
+    def test_online_catalog_is_newest_first(self, _isolated_home) -> None:
+        """2026-12-08 修复：首启在线目录也必须按 created 降序拉取。
+
+        StepFun 实测 `GET /v1/models` 按 created 升序返回（最老在前），不排序时
+        首启列表里老模型排在最前，用户容易选到已过时的型号。
+        """
+        ui = _UI(answers=["sk-test"])
+        ok, _saved, fetch, _ = self._drive(ui, model="qwen3.7-plus", online=["a", "b"])
+        assert ok is True
+        assert fetch.call_args.kwargs.get("newest_first") is True
+
     def test_fallback_to_builtin_when_offline(self, _isolated_home):
         """拉不到在线列表时用内置兑底，并**说清具体原因**（没给 key 与拉失败要分得开）。"""
         ui = _UI(answers=["sk-test"])
@@ -221,6 +237,21 @@ class TestQuickSetup:
         assert saved[0]["default_model"] == "qwen3.7-plus"
         assert "测试：网络超时" in ui.text
         assert "先用内置推荐 qwen3.7-plus" in ui.text
+
+    def test_fallback_prefers_dynamic_builtin(self, _isolated_home):
+        """兜底款取**运行时内置清单**的首款（2026-12-08 起内置清单动态拉取）。
+
+        厂商表里的 ``default_model`` 是断网兜底，会过期；在线目录拉不到时优先用
+        从阿里云拉来的最新清单里的第一款。
+        """
+        ui = _UI(answers=["sk-test"])
+        ok, saved, _, _ = self._drive(
+            ui, model="qwen3.8-max", online=[],
+            builtin={"qwen3.8-max": "阿里云百炼 · 2026-12-04 上线"},
+        )
+        assert ok is True
+        assert saved[0]["default_model"] == "qwen3.8-max"
+        assert "先用内置推荐 qwen3.8-max" in ui.text
 
     def test_manual_model_entry_always_available(self, _isolated_home):
         """列表再全也不该成为限制：手动输入永远可用。"""
@@ -306,7 +337,7 @@ class TestApplyToSession:
         from agent.commands.handlers import init_command
 
         fresh = Settings()
-        fresh.provider = "deepseek"
+        fresh.vendor = "deepseek"
         fresh.model = "deepseek-flash"
         fresh.custom_models = {"deepseek-flash": {"vendor": "deepseek"}}
         ctx = self._ctx()
@@ -321,7 +352,7 @@ class TestApplyToSession:
         assert (ctx.provider, ctx.loop, ctx.model) == (
             "NEW_PROVIDER", "NEW_LOOP", "deepseek-flash")
         # settings 被原地刷新（其它地方持有同一引用）
-        assert ctx.settings.provider == "deepseek"
+        assert ctx.settings.vendor == "deepseek"
         assert "deepseek-flash" in ctx.settings.custom_models
         switch.assert_called_once()
 
@@ -343,11 +374,11 @@ class TestApplyToSession:
         from agent.commands.handlers import init_command
 
         old = Settings()
-        old.provider = "deepseek"
+        old.vendor = "deepseek"
         old.base_url = ""                       # 启动时没有可用端点（故障现场）
         old.api_key = "old-key"
         fresh = Settings()
-        fresh.provider = "deepseek"
+        fresh.vendor = "deepseek"
         fresh.base_url = "https://api.deepseek.com/v1"
         fresh.api_key = "new-key"
         fresh.custom_models = {"deepseek-flash": {"vendor": "deepseek"}}

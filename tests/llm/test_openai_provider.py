@@ -19,7 +19,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from agent.core.message import Message, TextContent, ToolUseContent, ToolResultContent
+from agent.core.message import Message, TextContent, ThinkingContent, ToolUseContent, ToolResultContent
 from agent.llm.base import (
     LLMEvent,
     ProviderError,
@@ -200,6 +200,118 @@ class TestParameterConstruction:
 
         call_kwargs = mock_create.call_args.kwargs
         assert "extra_body" not in call_kwargs or "thinking" not in str(call_kwargs.get("extra_body", {}))
+
+
+    @pytest.mark.asyncio
+    async def test_minimax_m4_thinking_off_degrades_to_low(self) -> None:
+        """MiniMax M4 无法关闭思考：off 时不能发 disabled（400），改为 adaptive+low。"""
+        with patch("openai.AsyncOpenAI"):
+            p = OpenAIProvider(api_key="sk-test", base_url="https://api.minimaxi.com/v1",
+                              enable_thinking=False)
+        msgs = [Message(role="user", content=[TextContent(text="hello")])]
+
+        mock_create = AsyncMock()
+        mock_create.return_value = _make_stream(
+            _make_chunk(content="hi", finish_reason="stop",
+                       usage=_MockUsage(prompt_tokens=100, completion_tokens=2))
+        )
+        p._client.chat.completions.create = mock_create
+
+        _ = [e async for e in p.stream(model="MiniMax-M4", system="sys",
+                                        messages=msgs, tools=[], max_tokens=100)]
+
+        call_kwargs = mock_create.call_args.kwargs
+        assert call_kwargs["extra_body"]["thinking"] == {"type": "adaptive"}
+        assert call_kwargs.get("reasoning_effort") == "low"
+        assert p.can_disable_thinking("MiniMax-M4") is False
+
+    @pytest.mark.asyncio
+    async def test_minimax_m3_thinking_off_sends_disabled(self) -> None:
+        """MiniMax M3 支持关闭：off 时应发 thinking.type=disabled。"""
+        with patch("openai.AsyncOpenAI"):
+            p = OpenAIProvider(api_key="sk-test", base_url="https://api.minimaxi.com/v1",
+                              enable_thinking=False)
+        msgs = [Message(role="user", content=[TextContent(text="hello")])]
+
+        mock_create = AsyncMock()
+        mock_create.return_value = _make_stream(
+            _make_chunk(content="hi", finish_reason="stop",
+                       usage=_MockUsage(prompt_tokens=100, completion_tokens=2))
+        )
+        p._client.chat.completions.create = mock_create
+
+        _ = [e async for e in p.stream(model="MiniMax-M3", system="sys",
+                                        messages=msgs, tools=[], max_tokens=100)]
+
+        call_kwargs = mock_create.call_args.kwargs
+        assert call_kwargs["extra_body"]["thinking"] == {"type": "disabled"}
+        assert "reasoning_effort" not in call_kwargs
+        assert p.can_disable_thinking("MiniMax-M3") is True
+
+    @pytest.mark.asyncio
+    async def test_minimax_thinking_on_injects_effort(self) -> None:
+        """MiniMax 开启思考：thinking=adaptive + reasoning_effort 跟随统一档位。"""
+        with patch("openai.AsyncOpenAI"):
+            p = OpenAIProvider(api_key="sk-test", base_url="https://api.minimaxi.com/v1",
+                              enable_thinking=True)
+        p.set_thinking_effort("high")
+        msgs = [Message(role="user", content=[TextContent(text="hello")])]
+
+        mock_create = AsyncMock()
+        mock_create.return_value = _make_stream(
+            _make_chunk(content="hi", finish_reason="stop",
+                       usage=_MockUsage(prompt_tokens=100, completion_tokens=2))
+        )
+        p._client.chat.completions.create = mock_create
+
+        _ = [e async for e in p.stream(model="MiniMax-M4", system="sys",
+                                        messages=msgs, tools=[], max_tokens=100)]
+
+        call_kwargs = mock_create.call_args.kwargs
+        assert call_kwargs["extra_body"]["thinking"] == {"type": "adaptive"}
+        assert call_kwargs.get("reasoning_effort") == "high"
+
+
+    @pytest.mark.asyncio
+    async def test_moonshot_k3_effort_only_no_thinking_field(self) -> None:
+        """Kimi K3 不支持 thinking：只发 reasoning_effort，不发 extra_body.thinking。"""
+        with patch("openai.AsyncOpenAI"):
+            p = OpenAIProvider(api_key="sk-test", base_url="https://api.moonshot.cn/v1",
+                              enable_thinking=True)
+        p.set_thinking_effort("high")
+        msgs = [Message(role="user", content=[TextContent(text="hello")])]
+
+        mock_create = AsyncMock()
+        mock_create.return_value = _make_stream(
+            _make_chunk(content="hi", finish_reason="stop",
+                       usage=_MockUsage(prompt_tokens=100, completion_tokens=2))
+        )
+        p._client.chat.completions.create = mock_create
+
+        _ = [e async for e in p.stream(model="kimi-k3.1-pro", system="sys",
+                                        messages=msgs, tools=[], max_tokens=100)]
+
+        call_kwargs = mock_create.call_args.kwargs
+        assert "extra_body" not in call_kwargs  # 官方不支持 thinking
+        assert call_kwargs.get("reasoning_effort") == "max"
+        assert p.can_disable_thinking("kimi-k3.1-pro") is False
+        assert p.can_disable_thinking("kimi-k2.6") is True
+
+    def test_moonshot_k3_history_carries_reasoning_content(self) -> None:
+        """K3 Preserved Thinking：回传历史 assistant 时带上 reasoning_content。"""
+        msgs = [
+            Message(role="user", content=[TextContent(text="hi")]),
+            Message(role="assistant", content=[
+                ThinkingContent(text="先想一下"),
+                TextContent(text="你好"),
+            ]),
+        ]
+        with_reasoning = _messages_to_openai(msgs, "sys", include_reasoning=True)
+        assert with_reasoning[2]["reasoning_content"] == "先想一下"
+        assert with_reasoning[2]["content"] == "你好"
+
+        without = _messages_to_openai(msgs, "sys")
+        assert "reasoning_content" not in without[2]
 
 
 class TestStreamParsing:

@@ -69,8 +69,8 @@ def main(argv: list[str] | None = None) -> int:
 
     # CLI 参数覆盖配置（最高优先级）
     overrides: dict[str, object] = {}
-    if args.provider:
-        overrides["provider"] = args.provider
+    if args.provider_sdk:
+        overrides["provider_sdk"] = args.provider_sdk
     if args.model:
         overrides["model"] = args.model
     if args.api_key:

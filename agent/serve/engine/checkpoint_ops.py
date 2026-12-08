@@ -170,7 +170,7 @@ async def rewind(engine: ChatEngine, user_tail_count: int, restore_files: bool) 
             engine._ui, messages,
             workdir=engine._settings.workdir,
             model=engine._model,
-            provider=engine._settings.provider,
+            provider=engine._settings.vendor,
             session_name=engine._session_name,
             verbose=False,
             dialog_count=max(0, engine._dialog_count - user_tail_count),

@@ -80,17 +80,20 @@ def test_store_is_declared_for_every_spec():
 
 
 def test_models_store_covers_exactly_the_model_domain():
-    """落在 models.toml 的就是那 8 项，一个不多一个不少。
+    """落在 models.toml 的就是那 7 项，一个不多一个不少。
 
     钉住集合而不是数量：将来往任一边加字段，这条会提醒"先确认它归哪个文件"，
     而 `store` 默认值是 settings——漏改就会把模型字段写进 settings.toml。
+
+    2026-12-08 起 `models`（`[llm.models]` 静态内置表）已删除：内置清单改为运行时
+    从阿里云百炼拉取最新前 10（见 agent/llm/builtin_models.py）。
     """
     from agent.config.config_specs import STORE_MODELS
 
     models_keys = {s.key for s in CONFIG_SPECS if s.store == STORE_MODELS}
     assert models_keys == {
-        "provider", "model", "max_tokens", "temperature",
-        "enable_thinking", "thinking_budget", "models", "custom_models",
+        "vendor", "model", "max_tokens", "temperature",
+        "enable_thinking", "thinking_budget", "custom_models",
     }
 
 _SETTINGS_FIELDS = {f.name for f in dataclasses.fields(Settings)}
@@ -150,7 +153,7 @@ def test_model_store_specs_match_models_toml_keys():
     """
     from agent.config.models_config import MODEL_TOP_KEYS
 
-    table_like = {"models", "custom_models"}   # 表结构，不做顶层标量键校验
+    table_like = {"custom_models"}   # 表结构，不做顶层标量键校验
     for spec in CONFIG_SPECS:
         if spec.store != STORE_MODELS:
             continue

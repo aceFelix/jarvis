@@ -53,7 +53,7 @@
 
 ### 3.1 L1 声明——`agent/capabilities/registry.py`（新建）
 
-形态沿用仓库已验证的"表驱动 + 能力元数据"（`agent/llm/provider_registry.py` 13 项注册），
+形态沿用仓库已验证的"表驱动 + 能力元数据"（`agent/llm/provider_sdk_registry.py` 13 项注册），
 和语音解耦计划里的 `VOICE_REGISTRY` 保持同一种形状，**不要三条线各发明一套**。
 
 ```python
@@ -179,7 +179,7 @@ CapabilityMeta:
 ### 5.1 问题规模（订正：不是两处，是 14 个文件 20 处）
 
 原计划只点了两处默认值，实跑差集后是这样：`bootstrap.py`（自定义缺失 + 内置各一处）、
-`models_config.py` 写盘默认、`provider_registry.py` 厂商级字段、四个 provider 构造函数默认、
+`models_config.py` 写盘默认、`provider_sdk_registry.py` 厂商级字段、四个 provider 构造函数默认、
 `model_manager.py` 四处（含一处硬写 `"multimodal"`）、`query_loop.py` 故障转移、
 `model_admin.py` 表单预填与枚举、`slash_completer.py`、`model_commands.py` 三处列表前缀、
 `config_commands.py` 表格标签——全部把「没人填」当成「有视觉」。
@@ -243,7 +243,7 @@ CapabilityMeta:
 | `agent/core/tool.py` | 注册期接 L3：不可用能力带原因注册或跳过；GUI / browser 两处 `except ImportError: return` 改为查表后决定 |
 | `agent/core/tool.py`（`Tool` 基类） | 新增可选 `prerequisites() -> list[str]`（返回能力名），供 ToolSearch 与调用前检查共用 |
 | `agent/llm/model_capability.py`（新建） | 模型视觉能力的唯一裁决点：三值枚举 + normalize/resolve/标签/表单默认值 + 省略文案 |
-| `agent/llm/provider_registry.py` | 删除厂商级 `model_type` 死字段（默认 multimodal 即「拿不准算有」的源头之一）；给 anthropic 下发 model_type |
+| `agent/llm/provider_sdk_registry.py` | 删除厂商级 `model_type` 死字段（默认 multimodal 即「拿不准算有」的源头之一）；给 anthropic 下发 model_type |
 | `agent/config/models_config.py` | 写盘默认改走 `normalize_model_type`，未填落 unknown 不落 multimodal |
 | `agent/llm/anthropic_provider.py` | 补 `skip_images` 分支 + `model_type` 参数 + `set_model_type`/`has_vision`，与另三家同口径 |
 | `agent/tools/system/screen.py`、`vision/camera.py`、`web/browser.py` | 回执措辞统一来自 `core/images.image_receipt()`（不再自称"已回传: 是"） |

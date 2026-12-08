@@ -41,14 +41,14 @@ checkpoint.rewind   user_tail_count: int,       {ok: true, pending: true}（真�
                     restore_files: bool         结果走 rewound 事件）
 models.list         —                           [{name, vendor, current, ...}]
 models.select       name: str                   bool（是否持久化成功）
-models.add          name: str, vendor: str,     {name, vendor, api_format,
-                      api_format: str,            base_url, model_type}
+models.add          name: str, vendor: str,     {name, vendor, provider_sdk,
+                      provider_sdk: str,            base_url, model_type}
                       base_url: str, api_key: str,
                       model_type: str
-models.edit         name: str                   {name, vendor, api_format,
+models.edit         name: str                   {name, vendor, provider_sdk,
                       [, new_name: str,           base_url, model_type,
                       vendor: str,                hot_switched: bool}
-                      api_format: str,
+                      provider_sdk: str,
                       base_url: str,
                       api_key: str,
                       model_type: str]

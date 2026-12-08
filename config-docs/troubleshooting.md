@@ -37,7 +37,7 @@ J.A.R.V.I.S. 会自动分类 API 错误并显示中文提示。以下是各类�
 
 1. 运行 `/models` 查看可用模型列表
 2. 输入 `/model <名称>` 切换到有效模型
-3. 如果使用自定义模型，检查 `provider_type` 是否匹配厂商
+3. 如果使用自定义模型，检查 `provider_sdk` 是否匹配厂商
 
 ### 网络错误
 
@@ -100,7 +100,7 @@ jarvis --init
 ```
 
 1. 运行 `jarvis --config-show` 查看当前模型配置
-2. 检查自定义模型的 `api_key` / `base_url` / `provider_type` 是否正确
+2. 检查自定义模型的 `api_key` / `base_url` / `provider_sdk` 是否正确
 3. 如果 `api_key` 为空但你有环境变量，说明 key 已从环境变量读取（正常）
 
 ### 智谱模型 405 报错

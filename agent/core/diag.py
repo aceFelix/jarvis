@@ -11,7 +11,7 @@
 
     from agent.core.diag import diag_log
     diag_log("hooks", "钩子超时", level="warn")
-    diag_log("provider", f"切换到 fallback: {name}")
+    diag_log("vendor", f"切换到 fallback: {name}")
 
     # 异常时
     diag_log("orchestrator", f"工具异常: {e}", level="error", exc_info=True)

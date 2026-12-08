@@ -199,6 +199,97 @@ class TestNewVendorConfigs:
         assert kwargs["reasoning_effort"] == "max"
 
 
+class TestMinimaxThinking:
+    """MiniMax（OpenAI 兼容路径）思考参数测试。
+
+    官方口径（model-docs/minimax，2026-12-08）：
+    thinking 只认 adaptive / disabled，深度走 reasoning_effort（low..max）；
+    M4 / M3.1-Flash 强制思考，disabled 会 400；M3 可真正关闭。
+    """
+
+    def test_config_uses_adaptive_and_levels(self) -> None:
+        cfg = THINKING_CONFIGS["minimax"]
+        assert cfg.supported is True
+        assert cfg.has_levels is True
+        assert cfg.on_value == {"type": "adaptive"}
+        assert cfg.off_value == {"type": "disabled"}
+        assert cfg.reasoning_effort == "high"
+
+    def test_on_injects_adaptive_and_effort(self) -> None:
+        kwargs: dict = {}
+        apply_thinking(kwargs, THINKING_CONFIGS["minimax"], thinking_on=True, effort="medium")
+        assert kwargs["extra_body"]["thinking"] == {"type": "adaptive"}
+        assert kwargs["reasoning_effort"] == "medium"
+
+    def test_effort_levels_passthrough(self) -> None:
+        for level in ("low", "medium", "high"):
+            kwargs: dict = {}
+            apply_thinking(kwargs, THINKING_CONFIGS["minimax"], thinking_on=True, effort=level)
+            assert kwargs["reasoning_effort"] == level
+
+    def test_off_injects_disabled(self) -> None:
+        kwargs: dict = {}
+        apply_thinking(kwargs, THINKING_CONFIGS["minimax"], thinking_on=False)
+        assert kwargs["extra_body"]["thinking"] == {"type": "disabled"}
+        assert "reasoning_effort" not in kwargs
+
+    def test_forced_on_models(self) -> None:
+        from agent.llm.thinking import minimax_thinking_forced_on
+
+        assert minimax_thinking_forced_on("MiniMax-M4") is True
+        assert minimax_thinking_forced_on("MiniMax-M3.1-Flash") is True
+        assert minimax_thinking_forced_on("MiniMax-M2.5") is True
+        assert minimax_thinking_forced_on("MiniMax-M3") is False
+        # 认不出的型号保守按强制开启：宁可降档也不打 400
+        assert minimax_thinking_forced_on("minimax-unknown") is True
+
+    def test_supported_efforts_lists_levels(self) -> None:
+        assert supported_efforts("minimax") == ["off", "low", "medium", "high"]
+
+
+class TestMoonshotK3:
+    """Kimi K3 / K3.1 Pro：不支持 thinking，只能调 reasoning_effort。
+
+    官方文档（model-docs/kimi）：K3/K3.1 Pro 始终推理、Preserved Thinking 始终开启，
+    ``thinking`` 不支持且不应传入；强度档位 low/high/max（默认 max）。
+    """
+
+    def test_config_for_k3_is_effort_only(self) -> None:
+        from agent.llm.thinking import MOONSHOT_K3_CONFIG, thinking_config_for
+
+        for model in ("kimi-k3", "kimi-k3.1-pro"):
+            cfg = thinking_config_for("moonshot", model)
+            assert cfg is MOONSHOT_K3_CONFIG
+            assert cfg.field == ""
+            assert cfg.supported is True
+            assert cfg.has_levels is True
+
+    def test_k3_on_does_not_send_thinking(self) -> None:
+        from agent.llm.thinking import MOONSHOT_K3_CONFIG
+
+        kwargs: dict = {}
+        apply_thinking(kwargs, MOONSHOT_K3_CONFIG, thinking_on=True, effort="high")
+        assert "extra_body" not in kwargs  # 官方明确不支持 thinking
+        assert kwargs["reasoning_effort"] == "max"
+
+    def test_k3_effort_levels(self) -> None:
+        from agent.llm.thinking import MOONSHOT_K3_CONFIG
+
+        cases = {"low": "low", "medium": "high", "high": "max"}
+        for effort, expected in cases.items():
+            kwargs: dict = {}
+            apply_thinking(kwargs, MOONSHOT_K3_CONFIG, thinking_on=True, effort=effort)
+            assert kwargs["reasoning_effort"] == expected, effort
+            assert "extra_body" not in kwargs
+
+    def test_k2_keeps_legacy_switch(self) -> None:
+        from agent.llm.thinking import thinking_config_for
+
+        cfg = thinking_config_for("moonshot", "kimi-k2.6")
+        assert cfg is THINKING_CONFIGS["moonshot"]
+        assert cfg.field == "thinking"
+
+
 class TestSupportedEfforts:
     """supported_efforts 档位枚举（供桌面选择器渲染）。"""
 

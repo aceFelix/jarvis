@@ -58,7 +58,7 @@ class _FakeLoop:
 def _make_engine() -> tuple[ChatEngine, queue.Queue]:
     """构造不启动线程的引擎实例（启动模型 qwen3.8-flash）。"""
     event_queue: queue.Queue = queue.Queue()
-    settings = Settings(model="qwen3.8-flash", provider="dashscope")
+    settings = Settings(model="qwen3.8-flash", vendor="dashscope")
     engine = ChatEngine(settings, event_queue, queue.Queue())
     return engine, event_queue
 

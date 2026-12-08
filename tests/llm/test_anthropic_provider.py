@@ -212,12 +212,15 @@ class TestProviderBasics:
     """provider 实例基础行为。"""
 
     def test_name_property(self, monkeypatch) -> None:
+        """``name`` 是 Provider SDK 名，``vendor`` 才是厂商（2026-12-08 命名统一）。"""
         mock_client = MagicMock()
         monkeypatch.setattr(anthropic, "AsyncAnthropic", lambda **kw: mock_client)
         p = AnthropicProvider(api_key="sk", base_url="https://api.deepseek.com/anthropic")
-        assert p.name == "deepseek"
+        assert p.name == "anthropic"
+        assert p.vendor == "deepseek"
         p2 = AnthropicProvider(api_key="sk", base_url=None)
         assert p2.name == "anthropic"
+        assert p2.vendor == "anthropic"
 
     def test_thinking_toggle(self, provider: AnthropicProvider) -> None:
         # 思考模式默认开启（与 OpenAI Provider 的 enable_thinking=True 保持一致）
@@ -452,7 +455,8 @@ class TestThinkingEffortInjection:
     async def test_deepseek_effort_maps_to_output_config(self, monkeypatch) -> None:
         """deepseek 兼容端点：low/medium/high → output_config.effort low/high/max。"""
         p = self._make(monkeypatch, "https://api.deepseek.com/anthropic")
-        assert p.name == "deepseek"
+        assert p.name == "anthropic"
+        assert p.vendor == "deepseek"
         for effort, expect in (("low", "low"), ("medium", "high"), ("high", "max")):
             p.set_thinking_effort(effort)
             kwargs = await self._run(p)
@@ -486,6 +490,94 @@ class TestThinkingEffortInjection:
         assert "output_config" not in kwargs
 
 
+class TestVendorAwareName:
+    """provider.name 必须反映**厂商**，不能退化成协议名。
+
+    回归（真机 2026-12-08）：MiniMax 走 Anthropic 兼容端点时 banner 显示
+    ``provider anthropic_compatible``——`_derive_name` 只认 deepseek / anthropic.com，
+    其余一律兜底成协议名，用户以为 jarvis 分不清「提供商」和「API 协议」。
+    """
+
+    @staticmethod
+    def _make(monkeypatch, base_url: str | None, vendor: str = "") -> AnthropicProvider:
+        mock_client = MagicMock()
+        monkeypatch.setattr(anthropic, "AsyncAnthropic", lambda **kw: mock_client)
+        return AnthropicProvider(api_key="sk", base_url=base_url, vendor=vendor)
+
+    def test_vendor_wins_over_url(self, monkeypatch) -> None:
+        p = self._make(monkeypatch, "https://api.minimax.cn/anthropic", vendor="minimax")
+        assert p.vendor == "minimax"
+        assert p.name == "anthropic"  # name 恒为 Provider SDK 名
+
+    def test_unknown_vendor_falls_back_to_url(self, monkeypatch) -> None:
+        """自建服务（other/custom）没有厂商事实可依，仍按 URL 推断。"""
+        p = self._make(monkeypatch, "https://proxy.example.com/v1", vendor="other")
+        assert p.vendor == "anthropic_compatible"
+
+    def test_no_vendor_keeps_url_heuristic(self, monkeypatch) -> None:
+        p = self._make(monkeypatch, "https://api.deepseek.com/anthropic")
+        assert p.vendor == "deepseek"
+
+
+class TestMiniMaxThinking:
+    """MiniMax（Anthropic 兼容端点）的思考参数。
+
+    官方口径（2026-12-08 查证）：`thinking` 只认 ``adaptive`` / ``disabled``，
+    不认 ``enabled``；M4 / M3.1 / M2.x **思考无法关闭**，传 ``disabled`` 会 400，
+    只能靠 ``output_config.effort``（low/medium/high/xhigh/max）调深度。
+    """
+
+    @staticmethod
+    def _make(monkeypatch, vendor: str = "minimax") -> AnthropicProvider:
+        mock_client = MagicMock()
+        mock_client.messages.stream.return_value = _FakeStream(
+            [_Ev(type="message_start")],
+            _final_message(usage=_Ev(input_tokens=1, output_tokens=1)),
+        )
+        monkeypatch.setattr(anthropic, "AsyncAnthropic", lambda **kw: mock_client)
+        p = AnthropicProvider(
+            api_key="sk", base_url="https://api.minimax.cn/anthropic", vendor=vendor
+        )
+        p._client = mock_client
+        return p
+
+    @staticmethod
+    async def _run(p: AnthropicProvider, model: str) -> dict:
+        _ = [e async for e in p.stream(
+            model=model, system="", messages=[Message.user_text("hi")], tools=[]
+        )]
+        return p._client.messages.stream.call_args.kwargs
+
+    async def test_on_uses_adaptive_and_effort(self, monkeypatch) -> None:
+        p = self._make(monkeypatch)
+        p.set_thinking_effort("low")
+        kwargs = await self._run(p, "MiniMax-M4")
+        assert kwargs["thinking"] == {"type": "adaptive"}
+        assert kwargs["output_config"] == {"effort": "low"}
+
+    async def test_off_downgrades_for_model_that_cannot_disable(self, monkeypatch) -> None:
+        """M4 思考不能关：off 时不发 disabled（会 400），降到最低档 low。"""
+        p = self._make(monkeypatch)
+        p.set_thinking_effort("off")
+        kwargs = await self._run(p, "MiniMax-M4")
+        assert "thinking" not in kwargs
+        assert kwargs["output_config"] == {"effort": "low"}
+
+    async def test_off_disables_for_m3(self, monkeypatch) -> None:
+        """M3 可以关：off 时正常发 disabled。"""
+        p = self._make(monkeypatch)
+        p.set_thinking_effort("off")
+        kwargs = await self._run(p, "MiniMax-M3")
+        assert kwargs["thinking"] == {"type": "disabled"}
+        assert "output_config" not in kwargs
+
+    def test_can_disable_thinking_reports_capability(self, monkeypatch) -> None:
+        p = self._make(monkeypatch)
+        assert p.can_disable_thinking("MiniMax-M4") is False
+        assert p.can_disable_thinking("MiniMax-M3.1-Flash") is False
+        assert p.can_disable_thinking("MiniMax-M3") is True
+
+
 # ─────────────────────────────────────────────────────────────
 # 文本态工具调用兜底（DSML 泄漏进 text block）
 # ─────────────────────────────────────────────────────────────
@@ -494,7 +586,7 @@ class TestThinkingEffortInjection:
 class TestTextualToolCallFallback:
     """DSML 泄漏进 Anthropic text block 时的端到端兜底（stream() 层）。
 
-    复现 deepseek-flash（provider_type="anthropic"，端点 api.deepseek.com/anthropic）
+    复现 deepseek-flash（provider_sdk="anthropic"，端点 api.deepseek.com/anthropic）
     偶发把工具调用以 DSML 文本吐进 text block、没有结构化 tool_use 的场景：
     provider 应过滤掉裸码回显，并把泄漏文本解析成真实 ToolCall 让工具照常执行。
 

@@ -5,9 +5,10 @@
 
 # ---- 模型（LLM）----
 # 模型域配置已拆分到同层 models.example.toml（复制为 configs/models.toml 使用）：
-#   provider / api_format / model / last_model / base_url / api_key / max_tokens /
+#   vendor / provider_sdk / model / last_model / base_url / api_key / max_tokens /
 #   temperature / thinking_budget / enable_thinking / vendor_fallback 等顶层键，
-#   以及 [llm.models]（可选模型列表）与 [llm.custom_models.*]（自定义模型）。
+#   以及 [llm.custom_models.*]（自定义模型）。内置模型清单自 2026-12-08 起运行时
+#   从阿里云百炼拉取，不再需要 [llm.models] 静态表。
 # 未拆分前写在 settings.toml 里的模型键仍会被加载（向后兼容）。
 
 # ---- 运行时 ----
@@ -287,8 +288,8 @@ profile_aliases_enabled = true        # 提炼时生成检索别名（关＝召�
 # 示例（DashScope qwen-flash，也可配 deepseek 等任意 OpenAI 兼容端点）：
 # [memory.refine]
 # model = "qwen-flash"
-# provider = "dashscope"             # api_format（openai/dashscope/deepseek...）
-# base_url = ""                      # 留空用该 provider 默认地址
+# provider_sdk = "openai"            # 接入协议（openai / anthropic），不是厂商
+# base_url = ""                      # 留空用主模型地址
 # api_key = ""                       # 留空复用主 api_key
 
 [skills]

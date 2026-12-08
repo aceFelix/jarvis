@@ -3,7 +3,7 @@
 锁定的用户现象（2026-10 真机实测）：
     > /models
     模型「deepseek-flash」配置已更新
-    模型已切换为: deepseek-flash（多模态（deepseek-flash））
+    模型已切换为: deepseek-flash（多模态）
     > 贾维斯在吗
     ❌ LLM 调用失败: 原始 error: Connection error.
 
@@ -36,15 +36,24 @@ CURRENT = "deepseek-flash"
 
 
 def _settings() -> Settings:
+    """运行中的那份配置：自定义模型 CURRENT 已生效。
+
+    顶层四元组照 `load_settings` 的 `last_model` 分支填成 custom 配置的值——真实
+    启动后 `settings.base_url` 就是这个模型的端点。留空会变成「配置与运行中端点
+    不一致」，那是 2026-12-08 新增的 force 重建场景，不是本文件要测的「没改配置」。
+    """
     s = Settings()
-    s.models = {"deepseek-flash": "DeepSeek Flash"}
     s.custom_models = {
         CURRENT: {
-            "provider": "deepseek", "api_format": "openai",
+            "vendor": "deepseek", "provider_sdk": "openai",
             "base_url": "https://api.deepseek.com", "api_key": "k",
             "model_type": "multimodal",
         },
     }
+    s.vendor = "deepseek"
+    s.provider_sdk = "openai"
+    s.base_url = "https://api.deepseek.com"
+    s.api_key = "k"
     return s
 
 
@@ -74,6 +83,12 @@ def _run(ctx, monkeypatch, *, picks, action=None, edited=CURRENT):
     # custom_models 里，不打桩会真的弹 prompt_toolkit 表单。
     monkeypatch.setattr(model_commands, "_edit_custom_model", _edit)
     monkeypatch.setattr(model_commands, "_edit_builtin_model", _edit)
+    # 内置清单运行时从阿里云拉取（见 agent/llm/builtin_models.py）：替身掉，
+    # 单测绝不能发真实网络请求。当前模型同时是内置项，走内置编辑路径。
+    monkeypatch.setattr(
+        model_commands, "fetch_builtin_models",
+        lambda settings=None: {CURRENT: "DeepSeek Flash"},
+    )
 
     asyncio.run(model_commands.handle_models(ctx, "/models"))
     return box
@@ -118,7 +133,7 @@ class TestEditCurrentModelAppliesImmediately:
     def test_edit_other_model_does_not_touch_running_provider(self, monkeypatch):
         """改的不是当前模型 → 不该无谓地断一次连接。"""
         ctx = _ctx()
-        ctx.settings.custom_models["other"] = {"provider": "deepseek", "api_format": "openai"}
+        ctx.settings.custom_models["other"] = {"vendor": "deepseek", "provider_sdk": "openai"}
         box = _run(ctx, monkeypatch, picks=["__SPACE__other"], action="edit",
                    edited="other")
 

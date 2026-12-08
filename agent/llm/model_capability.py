@@ -14,11 +14,11 @@ model_type 保守给 text，不猜多模态」）：**拿不准就按看不见�
 根本没写过这个字段）。把它压成两值必然选错一边，而选错的代价不对称——
 误判"有"会让模型声称看见了根本没收到的图，误判"无"只是少一项能力且当场可见。
 
-一处刻意的例外：``configs/models.toml`` 的 ``[llm.models]`` 是维护者手写的发货
-清单，条目能力由写表的人负责（qwen3.x 走 DashScope 多模态端点，改用
-``Generation.call()`` 会拿 "400 url error"）。所以内置模型在没有覆盖配置时取
-``BUILTIN_MODEL_TYPE``，不是 ``unknown``——把发货就配好的 5 个模型集体打成
-看不见，是用一个新错误去修另一个错误。
+内置模型（运行时从阿里云百炼拉取的 Qwen 系列）在没有覆盖配置时按 **模型 id 启发式**
+判定：命中 ``vl`` / ``omni`` / ``vision`` → ``multimodal``，其余 → ``text``。
+2026-12-08 起内置清单不再来自 ``[llm.models]`` 静态表，原先「发货清单一律
+multimodal」的例外随之失效——把纯文本的 ``qwen3.8-flash`` 当多模态，会把图片发给
+不支持的端点。
 
 @author aceFelix
 """
@@ -35,9 +35,8 @@ MODEL_TYPE_UNKNOWN = "unknown"
 #: 合法取值。serve 层的入参白名单与表单选项都以它为准（别在别处再抄一份）。
 MODEL_TYPES: tuple[str, ...] = (MODEL_TYPE_TEXT, MODEL_TYPE_MULTIMODAL, MODEL_TYPE_UNKNOWN)
 
-#: 内置（发货）模型未声明类型时的取值。改动它等于改动所有内置模型的图片通路，
-#: 理由见模块 docstring「一处刻意的例外」，不要为了让某一行测试变绿而调它。
-BUILTIN_MODEL_TYPE = MODEL_TYPE_MULTIMODAL
+#: 内置模型（无覆盖配置）按 id 判视觉能力的关键词：命中即 multimodal。
+_VISION_ID_HINTS = ("vl", "omni", "vision")
 
 #: 图片被省略时写给模型看的那一句。四个 provider 共用，所以它住在这里而不是
 #: 某个 provider 里。
@@ -70,6 +69,22 @@ def model_has_vision(model_type: Any) -> bool:
     return normalize_model_type(model_type) == MODEL_TYPE_MULTIMODAL
 
 
+def infer_model_type_from_id(model_id: str) -> str:
+    """按模型 id 判视觉能力：命中 ``vl`` / ``omni`` / ``vision`` → ``multimodal``，其余 ``text``。
+
+    为什么不用 ``unknown``：内置模型是运行时从阿里云拉来的真实型号，命名规律稳定
+    （``qwen3-vl-*`` / ``qwen*-omni-*`` 才是多模态），判成 unknown 会让本该能看图的
+    模型静默丢能力。保守方向不变：拿不准按看不见处理（``text``）。
+
+    @author aceFelix
+    @since 2026-12-08
+    """
+    low = (model_id or "").strip().lower()
+    if any(hint in low for hint in _VISION_ID_HINTS):
+        return MODEL_TYPE_MULTIMODAL
+    return MODEL_TYPE_TEXT
+
+
 def resolve_model_type(settings: Any, model_name: str | None = None) -> str:
     """取某模型生效的 model_type（默认针对当前模型 ``settings.model``）。
 
@@ -78,19 +93,21 @@ def resolve_model_type(settings: Any, model_name: str | None = None) -> str:
     1. ``settings.custom_models[name]`` 里显式写的值 —— 含「内置模型的覆盖配置」
        （``/models`` 改内置模型写的就是这里，见 ``model_manager._edit_builtin_model``）；
        写了但认不出来 → ``unknown``，**不猜**。
-    2. 内置清单且没覆盖 → ``BUILTIN_MODEL_TYPE``。
+    2. 没有覆盖配置（内置模型 / 手动输入的模型名）→ 按模型 id 启发式判定
+       （``infer_model_type_from_id``）。
 
     Args:
         settings: 任何带 ``model`` / ``custom_models`` 属性的对象（缺属性按未配置处理）。
         model_name: 目标模型名；省略则用 ``settings.model``。
 
     @author aceFelix
+    @updated 2026-12-08
     """
     name = model_name or getattr(settings, "model", "") or ""
     cfg = (getattr(settings, "custom_models", None) or {}).get(name)
     if isinstance(cfg, dict):
         return normalize_model_type(cfg.get("model_type"))
-    return BUILTIN_MODEL_TYPE
+    return infer_model_type_from_id(name)
 
 
 def vision_tag(model_type: Any) -> str:

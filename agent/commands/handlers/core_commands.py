@@ -251,7 +251,7 @@ async def handle_compact(ctx: "CommandContext", stripped: str) -> bool:
     return True
 
 
-def _print_cost(ui: RichCLI, messages: list[Message], dialog_count: int, model: str, provider_name: str, ctx: "CommandContext", show_raw: bool = False) -> None:
+def _print_cost(ui: RichCLI, messages: list[Message], dialog_count: int, model: str, vendor_name: str, ctx: "CommandContext", show_raw: bool = False) -> None:
     """/cost: 显示本会话累计 token 用量与估算成本。
 
     token 估算拆分为三部分，让用户清晰看到各组成占比：
@@ -282,7 +282,7 @@ def _print_cost(ui: RichCLI, messages: list[Message], dialog_count: int, model: 
     rows.append(["System Prompt 字符数", f"{len(ctx.system_prompt or ''):,}"])
     rows.append(["对话历史 token（字符估算）", f"{dialog_tokens:,}"])
     rows.append(["模型", model])
-    rows.append(["Provider", provider_name])
+    rows.append(["Vendor", vendor_name])
 
     # 会话级真实用量统计（含缓存命中，来自各 Provider 归一化后的 usage）
     if session.input_tokens:
@@ -351,16 +351,16 @@ def handle_cost(ctx: "CommandContext", stripped: str) -> bool:
     """处理 /cost。
 
     Provider 显示运行时实际检测名（如 DeepSeek Anthropic 兼容端点检测为
-    deepseek），而非 settings.provider 静态配置。
+    deepseek），而非 settings.vendor 静态配置。
     """
-    provider_name = getattr(ctx.provider, "name", None) or ctx.settings.provider
+    vendor_name = getattr(ctx.provider, "vendor", None) or ctx.settings.vendor
     args = (stripped or "").split()[1:]   # 首段是命令名本身
     show_raw = "--raw" in args
     unknown = [a for a in args if a not in ("--raw",)]
     if unknown:
         # 静默忽略参数会让人以为命令生效了（/cost --raww 这种手滑最难查）
         ctx.ui.warn(f"未知参数: {' '.join(unknown)}（可用: --raw）")
-    _print_cost(ctx.ui, ctx.messages, ctx.dialog_count, ctx.model, provider_name, ctx, show_raw)
+    _print_cost(ctx.ui, ctx.messages, ctx.dialog_count, ctx.model, vendor_name, ctx, show_raw)
     return True
 
 
@@ -603,7 +603,7 @@ def _doctor(ui: RichCLI, settings: Any, provider, model: str, messages: list[Mes
         ["Python", sys.version.split()[0]],
         ["Platform", platform.platform()],
         ["Working dir", settings.workdir],
-        ["Provider", settings.provider],
+        ["Provider", settings.vendor],
         ["Model", model],
         ["Debug", "on" if settings.debug else "off"],
         ["Permissions file", settings.permissions_file or "(未配置)"],
@@ -748,8 +748,16 @@ def _toggle_thinking(
     loop: QueryLoop,
     registry: Any,
     raw: str,
+    model: str = "",
 ) -> None:
-    """/think [on|off|low|medium|high] —— 开关或调节深度思考强度。"""
+    """/think [on|off|low|medium|high] —— 开关或调节深度思考强度。
+
+    ``model`` 必须是**当前运行**的模型（/model 切换后以 ctx.model 为准）；
+    若退回 ``settings.model``，切过模型后会拿配置默认模型判能力，提示就错了。
+
+    @author aceFelix
+    @updated 2026-12-08
+    """
     current = getattr(provider, '_enable_thinking', True)
 
     parts = raw.split(maxsplit=1)
@@ -790,10 +798,23 @@ def _toggle_thinking(
     # 末尾的 system_prompt_append 段由它一并拼上，不再在此手抄。
     loop._system = compose_system_prompt(settings, registry)
 
-    ui.info(f"深度思考: {'✅ ' + effort if new_state else '❌ 关'}")
+    # 关不掉思考的模型（MiniMax M4/M3.1、Kimi K3 等始终推理）不能回执「已关」，
+    # 否则用户以为关了、实际只是被降档。@author aceFelix @since 2026-12-08
+    can_off = True
+    if not new_state and hasattr(provider, "can_disable_thinking"):
+        runtime_model = model or getattr(settings, "model", "") or ""
+        can_off = provider.can_disable_thinking(runtime_model)
+
+    if not new_state and not can_off:
+        ui.warn("当前模型不支持关闭思考（始终推理），已降到最低档 low")
+    else:
+        ui.info(f"深度思考: {'✅ ' + effort if new_state else '❌ 关'}")
 
 
 def handle_think(ctx: "CommandContext", stripped: str) -> bool:
     """处理 /think [on|off|low|medium|high]（参数支持模糊前缀）。"""
-    _toggle_thinking(ctx.ui, ctx.settings, ctx.provider, ctx.loop, ctx.registry, stripped)
+    _toggle_thinking(
+        ctx.ui, ctx.settings, ctx.provider, ctx.loop, ctx.registry, stripped,
+        model=getattr(ctx, "model", "") or "",
+    )
     return True

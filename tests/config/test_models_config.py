@@ -111,10 +111,10 @@ class TestUpsertTopScalar:
     """顶层标量写入：必须落在任何 [section] 之前（TOML 顺序陷阱）。"""
 
     def test_replace_existing_value(self):
-        content = 'provider = "a"\nmodel = "m"\n\n[tts]\nvoice = "v"\n'
-        out = upsert_top_scalar(content, "provider", '"b"')
-        assert 'provider = "b"' in out
-        assert out.count("provider") == 1
+        content = 'vendor = "a"\nmodel = "m"\n\n[tts]\nvoice = "v"\n'
+        out = upsert_top_scalar(content, "vendor", '"b"')
+        assert 'vendor = "b"' in out
+        assert out.count("vendor") == 1
         assert 'voice = "v"' in out
 
     def test_insert_follows_model_line(self):
@@ -131,7 +131,7 @@ class TestUpsertTopScalar:
         assert "[tts]" in out
 
     def test_append_when_no_section(self):
-        content = 'provider = "a"\n'
+        content = 'vendor = "a"\n'
         out = upsert_top_scalar(content, "last_model", '"m"')
         assert out.strip().endswith('last_model = "m"')
 
@@ -168,7 +168,7 @@ class TestRemoveCustomModel:
             target = tmp_path / ".jarvis" / "models.toml"
             target.parent.mkdir(parents=True)
             target.write_text(
-                'provider = "dashscope"\n\n[llm.custom_models."a"]\napi_key = "k"\n'
+                'vendor = "dashscope"\n\n[llm.custom_models."a"]\napi_key = "k"\n'
                 '\n[llm.custom_models."b"]\napi_key = "k2"\n',
                 encoding="utf-8",
             )
@@ -176,14 +176,14 @@ class TestRemoveCustomModel:
             content = target.read_text(encoding="utf-8")
             assert '"a"' not in content
             assert '"b"' in content
-            assert 'provider = "dashscope"' in content
+            assert 'vendor = "dashscope"' in content
 
     def test_missing_returns_false(self, tmp_path):
         with patch.object(Path, "home", return_value=tmp_path):
             assert remove_custom_model("nope") is False
             target = tmp_path / ".jarvis" / "models.toml"
             target.parent.mkdir(parents=True)
-            target.write_text('provider = "x"\n', encoding="utf-8")
+            target.write_text('vendor = "x"\n', encoding="utf-8")
             assert remove_custom_model("nope") is False
 
 
@@ -200,7 +200,7 @@ class TestModelWrites:
             assert upsert_custom_model("my-gpt", {
                 "base_url": "https://api.example.com/v1",
                 "api_key": "sk-xxx",
-                "provider_type": "openai",
+                "provider_sdk": "openai",
             }) is True
             content = (tmp_path / ".jarvis" / "models.toml").read_text(encoding="utf-8")
             assert '[llm.custom_models."my-gpt"]' in content
@@ -214,15 +214,15 @@ class TestModelWrites:
             target = tmp_path / ".jarvis" / "models.toml"
             target.parent.mkdir(parents=True)
             target.write_text(
-                '# 用户注释\nprovider = "dashscope"\n\n[llm.custom_models."a"]\napi_key = "old"\n',
+                '# 用户注释\nvendor = "dashscope"\n\n[llm.custom_models."a"]\napi_key = "old"\n',
                 encoding="utf-8",
             )
-            assert upsert_custom_model("a", {"api_key": "new", "provider_type": "anthropic"}) is True
+            assert upsert_custom_model("a", {"api_key": "new", "provider_sdk": "anthropic"}) is True
             content = target.read_text(encoding="utf-8")
             assert content.count('[llm.custom_models."a"]') == 1
             assert 'api_key = "new"' in content
             assert "# 用户注释" in content
-            assert 'provider = "dashscope"' in content
+            assert 'vendor = "dashscope"' in content
 
     def test_upsert_last_model_keeps_top_position(self, tmp_path):
         with patch.object(Path, "home", return_value=tmp_path):
@@ -243,38 +243,42 @@ class TestModelWrites:
                 model_name="deepseek-chat",
                 api_key="sk-d",
                 base_url="https://api.deepseek.com/v1",
-                api_format="openai",
+                provider_sdk="openai",
                 model_type="text",
             )
             assert path == tmp_path / ".jarvis" / "models.toml"
             content = path.read_text(encoding="utf-8")
             assert '[llm.custom_models."deepseek-chat"]' in content
             assert 'last_model = "deepseek-chat"' in content
-            assert 'provider = "deepseek"' in content
-            assert 'api_format = "openai"' in content
+            assert 'vendor = "deepseek"' in content
+            assert 'provider_sdk = "openai"' in content
             # 顶层键都在节头之前（锚定行首，避开头部说明里的同名文本）
-            assert content.index('provider = "deepseek"') < content.index(
+            assert content.index('vendor = "deepseek"') < content.index(
                 '\n[llm.custom_models.'
             )
             tomllib.loads(content)  # 结构合法
 
-    def test_save_init_model_does_not_override_existing_provider(self, tmp_path):
-        """provider 已有值时不覆盖（用户手动选定的厂商优先）。"""
+    def test_save_init_model_does_not_override_existing_vendor(self, tmp_path):
+        """顶层 vendor 已有值时不覆盖（用户手动选定的厂商优先）。
+
+        2026-12-08 命名统一后，顶层与自定义段都用 `vendor` 键，所以不能靠
+        「整份文件里没有 deepseek」来断言——必须按 TOML 结构分别看顶层与段内。
+        """
         with patch.object(Path, "home", return_value=tmp_path):
             target = tmp_path / ".jarvis" / "models.toml"
             target.parent.mkdir(parents=True)
-            target.write_text('provider = "zhipu"\n', encoding="utf-8")
+            target.write_text('vendor = "zhipu"\n', encoding="utf-8")
             save_init_model(
                 vendor_key="deepseek",
                 model_name="deepseek-chat",
                 api_key="",
                 base_url="",
-                api_format="openai",
+                provider_sdk="openai",
                 model_type="text",
             )
-            content = target.read_text(encoding="utf-8")
-            assert 'provider = "zhipu"' in content
-            assert 'provider = "deepseek"' not in content
+            data = tomllib.loads(target.read_text(encoding="utf-8"))
+            assert data["vendor"] == "zhipu"  # 顶层没被覆盖
+            assert data["llm"]["custom_models"]["deepseek-chat"]["vendor"] == "deepseek"
 
 
 # ---------------------------------------------------------------------------
@@ -295,7 +299,7 @@ class TestSplitModelConfig:
     def test_moves_model_keys_and_sections(self, tmp_path):
         settings, models = _split_fixture(
             tmp_path,
-            "# 头注释\nprovider = \"dashscope\"\nmodel = \"qwen\"\nmax_tokens = 100\n"
+            "# 头注释\nvendor = \"dashscope\"\nmodel = \"qwen\"\nmax_tokens = 100\n"
             "\n# 可选模型\n[llm.models]\n\"m1\" = \"M1\"\n"
             "\n[tts]\nmodel = \"cosyvoice\"\nvoice = \"v\"\n"
             "\n[llm.custom_models.\"c1\"]\nname = \"c1\"\napi_key = \"sk-1\"\n",
@@ -306,14 +310,14 @@ class TestSplitModelConfig:
         settings_text = settings.read_text(encoding="utf-8")
 
         # 模型域搬到 models.toml
-        assert 'provider = "dashscope"' in models_text
+        assert 'vendor = "dashscope"' in models_text
         assert 'max_tokens = 100' in models_text
         assert "[llm.models]" in models_text
         assert '[llm.custom_models."c1"]' in models_text
         # 非模型域留在 settings.toml
         assert "[tts]" in settings_text
         assert 'voice = "v"' in settings_text
-        assert 'provider = "dashscope"' not in settings_text
+        assert 'vendor = "dashscope"' not in settings_text
         # 两个文件均可被 TOML 解析
         tomllib.loads(models_text)
         tomllib.loads(settings_text)
@@ -345,14 +349,14 @@ class TestSplitModelConfig:
         settings, models = _split_fixture(
             tmp_path,
             "[memory.embedding]      # 预留\n"
-            'model = "emb"\nprovider = "dashscope"\n'
+            'model = "emb"\nvendor = "dashscope"\n'
             '\n[llm.models]\n"m1" = "M1"\n',
         )
         assert split_model_config(settings) is True
         models_text = models.read_text(encoding="utf-8")
         settings_text = settings.read_text(encoding="utf-8")
         # 段内的 model/provider 不得进 models.toml 顶层
-        assert 'provider = "dashscope"' not in models_text
+        assert 'vendor = "dashscope"' not in models_text
         assert 'model = "emb"' not in models_text
         assert "[memory.embedding]" in settings_text
         assert 'model = "emb"' in settings_text
@@ -361,7 +365,7 @@ class TestSplitModelConfig:
     def test_idempotent_second_run(self, tmp_path):
         settings, models = _split_fixture(
             tmp_path,
-            'provider = "dashscope"\n\n[llm.models]\n"m1" = "M1"\n\n[tts]\nvoice = "v"\n',
+            'vendor = "dashscope"\n\n[llm.models]\n"m1" = "M1"\n\n[tts]\nvoice = "v"\n',
         )
         assert split_model_config(settings) is True
         first_models = models.read_text(encoding="utf-8")
@@ -384,7 +388,7 @@ class TestSplitModelConfig:
         assert "# 模型段说明" not in settings_text
 
     def test_backup_created_and_keeps_original(self, tmp_path):
-        original = 'provider = "dashscope"\n\n[tts]\nvoice = "v"\n'
+        original = 'vendor = "dashscope"\n\n[tts]\nvoice = "v"\n'
         settings, _models = _split_fixture(tmp_path, original)
         assert split_model_config(settings) is True
         backup = tmp_path / "settings.toml.bak"
@@ -394,13 +398,13 @@ class TestSplitModelConfig:
         """目标 models.toml 已有同名键 → 保留用户新值，只补缺失内容。"""
         settings, models = _split_fixture(
             tmp_path,
-            'provider = "dashscope"\nmodel = "m"\n\n[llm.models]\n"m1" = "M1"\n',
+            'vendor = "dashscope"\nmodel = "m"\n\n[llm.models]\n"m1" = "M1"\n',
         )
-        models.write_text('provider = "zhipu"\n', encoding="utf-8")
+        models.write_text('vendor = "zhipu"\n', encoding="utf-8")
         assert split_model_config(settings) is True
         models_text = models.read_text(encoding="utf-8")
-        assert 'provider = "zhipu"' in models_text
-        assert 'provider = "dashscope"' not in models_text
+        assert 'vendor = "zhipu"' in models_text
+        assert 'vendor = "dashscope"' not in models_text
         assert 'model = "m"' in models_text
         assert "[llm.models]" in models_text
 
@@ -408,7 +412,7 @@ class TestSplitModelConfig:
         """CRLF 用户文件拆分后仍保持 CRLF（TOML 换行不一致是已知故障源）。"""
         settings = tmp_path / "settings.toml"
         settings.write_bytes(
-            b'provider = "dashscope"\r\n\r\n[tts]\r\nvoice = "v"\r\n'
+            b'vendor = "dashscope"\r\n\r\n[tts]\r\nvoice = "v"\r\n'
         )
         assert split_model_config(settings) is True
         raw_models = (tmp_path / "models.toml").read_bytes()
@@ -419,7 +423,7 @@ class TestSplitModelConfig:
         assert b"\r\r" not in raw_settings
 
     def test_fully_model_only_file_leaves_placeholder(self, tmp_path):
-        settings, models = _split_fixture(tmp_path, 'provider = "dashscope"\nmodel = "m"\n')
+        settings, models = _split_fixture(tmp_path, 'vendor = "dashscope"\nmodel = "m"\n')
         assert split_model_config(settings) is True
         settings_text = settings.read_text(encoding="utf-8")
         assert settings_text.strip().startswith("#")
@@ -458,7 +462,7 @@ class TestLoadSettingsLayering:
         work = tmp_path / "proj"
         cfgdir = work / "configs"
         cfgdir.mkdir(parents=True)
-        (cfgdir / "settings.toml").write_text('provider = "project"\n', encoding="utf-8")
+        (cfgdir / "settings.toml").write_text('vendor = "project"\n', encoding="utf-8")
         (cfgdir / "models.toml").write_text('model = "project-model"\n', encoding="utf-8")
         home = tmp_path / "home"
         (home / ".jarvis").mkdir(parents=True)
@@ -467,7 +471,7 @@ class TestLoadSettingsLayering:
         with patch.object(Path, "home", return_value=home), patch.dict(os.environ, {}, clear=True):
             s = load_settings(workdir=str(work))
         assert s.model == "user-model"
-        assert s.provider == "project"
+        assert s.vendor == "project"
 
     def test_auto_split_on_load_keeps_semantics(self, tmp_path):
         """启动期自动拆分后，模型域字段与非模型域字段的最终取值都不变。"""
@@ -477,7 +481,7 @@ class TestLoadSettingsLayering:
         work = tmp_path / "work"
         work.mkdir()
         (jarvis_dir / "settings.toml").write_text(
-            'provider = "deepseek"\napi_key = "sk-old"\nmodel = "deepseek-chat"\n'
+            'vendor = "deepseek"\napi_key = "sk-old"\nmodel = "deepseek-chat"\n'
             'max_tokens = 8192\n'
             "\n[tts]\nvoice = \"v1\"\n"
             "\n[llm.models]\n\"m1\" = \"M1\"\n"
@@ -489,20 +493,24 @@ class TestLoadSettingsLayering:
         with patch.object(Path, "home", return_value=home), patch.dict(os.environ, {}, clear=True):
             s = load_settings(workdir=str(work))
 
-        assert s.provider == "deepseek"
+        assert s.vendor == "deepseek"
         assert s.api_key == "sk-old"
         assert s.model == "deepseek-chat"
         assert s.max_tokens == 8192
-        assert s.models == {"m1": "M1"}
+        # [llm.models] 静态表自 2026-12-08 起不再读取（内置清单改为运行时拉取），
+        # 但它仍属于模型域 section，拆分时必须被搬进 models.toml 而不是留成顶层键。
+        assert not hasattr(s, "models")
         assert "c1" in s.custom_models
         assert s.tts_voice == "v1"
 
         # 自动拆分确实发生：models.toml 生成，settings.toml 不再含模型键
         models_cfg = jarvis_dir / "models.toml"
         assert models_cfg.exists()
-        assert 'provider = "deepseek"' in models_cfg.read_text(encoding="utf-8")
+        assert 'vendor = "deepseek"' in models_cfg.read_text(encoding="utf-8")
+        # [llm.models] 仍被识别为模型域 section：整段搬进 models.toml，不会变成顶层键
+        assert "[llm.models]" in models_cfg.read_text(encoding="utf-8")
         settings_text = (jarvis_dir / "settings.toml").read_text(encoding="utf-8")
-        assert 'provider = "deepseek"' not in settings_text
+        assert 'vendor = "deepseek"' not in settings_text
         assert s.tts_voice == "v1"
         assert "[tts]" in settings_text
 
@@ -514,11 +522,11 @@ class TestLoadSettingsLayering:
         work = tmp_path / "work"
         work.mkdir()
         (jarvis_dir / "models.toml").write_text(
-            'provider = "dashscope"\napi_format = "openai"\nmodel = "qwen"\nlast_model = "c1"\n'
+            'vendor = "dashscope"\nprovider_sdk = "openai"\nmodel = "qwen"\nlast_model = "c1"\n'
             'base_url = "https://dashscope.aliyuncs.com/compatible-mode/v1"\n'
             '\n[llm.custom_models."c1"]\nname = "c1"\n'
             'base_url = "https://api.deepseek.com/anthropic"\napi_key = "sk-c1"\n'
-            'provider_type = "anthropic"\nvendor = "deepseek"\n',
+            'provider_sdk = "anthropic"\nvendor = "deepseek"\n',
             encoding="utf-8",
         )
         with patch.object(Path, "home", return_value=home), patch.dict(os.environ, {}, clear=True):
@@ -527,14 +535,14 @@ class TestLoadSettingsLayering:
         assert s.model == "c1"
         assert s.api_key == "sk-c1"
         assert s.base_url == "https://api.deepseek.com/anthropic"
-        assert s.api_format == "anthropic"
-        # 历史写入的自定义模型段只有 provider_type/vendor、没有 provider 键，
-        # 厂商（provider）应优先认 vendor 字段，而非被传输协议 api_format 顶替。
-        # 只按 api_format 兜底会把 deepseek-via-anthropic 误判成 anthropic，
+        assert s.provider_sdk == "anthropic"
+        # 历史写入的自定义模型段只有 provider_sdk/vendor、没有 provider 键，
+        # 厂商（provider）应优先认 vendor 字段，而非被传输协议 provider_sdk 顶替。
+        # 只按 provider_sdk 兜底会把 deepseek-via-anthropic 误判成 anthropic，
         # 导致桌面思考选择器置灰（2026-10 修复）。@author aceFelix
-        assert s.provider == "deepseek"
+        assert s.vendor == "deepseek"
         # 原始值留存，供 _switch_model 切回内置模型
-        assert s.default_provider == "dashscope"
+        assert s.default_vendor == "dashscope"
 
     def test_models_file_does_not_wipe_non_model_tables(self, tmp_path):
         """模型域文件（无 [lsp]/[tts] 表）不得清空 settings.toml 读到的非模型字段。

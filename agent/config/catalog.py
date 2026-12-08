@@ -110,14 +110,14 @@ TOP_LEVEL_DOCS: dict[str, str] = {
     "verbose": "啰嗦模式：把更多中间过程打出来",
     "quick_start": "快速开始：跳过部分初始化检查直接进对话",
     "update_check": "启动时检查新版本",
-    "provider": "当前使用的模型提供商（llm 段，通常由 /model 或 jarvis init 设置）",
-    "api_format": "接口协议格式：openai / anthropic 等，应与 provider 匹配",
+    "vendor": "当前使用的模型提供商（llm 段，通常由 /model 或 jarvis init 设置）",
+    "provider_sdk": "接口协议格式：openai / anthropic 等，应与 provider 匹配",
     "model": "当前使用的模型名",
     "api_key": "访问模型的密钥",
     "base_url": "模型接口地址（自建网关或代理时改它）",
     # 下面四项是模型域的“出厂值”：切换模型后回退用，不是当前生效值
-    "default_provider": "模型域的出厂提供商（切换模型后回退用）",
-    "default_api_format": "模型域的出厂协议格式（切换模型后回退用）",
+    "default_vendor": "模型域的出厂提供商（切换模型后回退用）",
+    "default_provider_sdk": "模型域的出厂协议格式（切换模型后回退用）",
     "default_base_url": "模型域的出厂接口地址（切换模型后回退用）",
     "default_api_key": "模型域的出厂密钥（切换模型后回退用）",
     "max_tokens": "单次回复最多多少 token",
@@ -127,7 +127,6 @@ TOP_LEVEL_DOCS: dict[str, str] = {
     "thinking_effort": "思考力度档位（部分模型用它代替 budget）",
     "vendor_fallback": "主模型不可用时是否自动换一家兜底",
     "last_model": "上一次用过的模型名（切换后回填用）",
-    "models": "模型列表（多模型切换用）",
     "custom_models": "自定义模型条目，持久化在 models.toml 的 [llm.custom_models]",
     "custom_voices": "自定义音色条目，持久化在 settings.toml 的 [tts.custom_voices]",
     "lsp_servers": "language server 启动命令表，持久化在 [lsp.servers.<语言>]",
@@ -180,7 +179,7 @@ FIELD_DOCS: dict[str, str] = {
     "profile_refine_api_key": "画像提炼模型的密钥；留空则回退到自定义模型配置",
     "profile_refine_base_url": "画像提炼模型的接口地址",
     "profile_refine_model": "画像提炼用的模型名（用便宜的小模型，别拿主模型干粗活）",
-    "profile_refine_provider": "画像提炼模型的协议格式（openai / anthropic / dashscope）",
+    "profile_refine_provider_sdk": "画像提炼模型的协议格式（openai / anthropic / dashscope）",
     "profile_bridge_enabled": "知识图谱画像桥总开关：把图谱里的画像注入对话，并支持回写",
     "plugin_marketplace": "远程插件市场地址（marketplace.json）",
     "plugin_market_local": "本地插件市场目录；支持扁平与仓库两种布局",
@@ -382,10 +381,10 @@ class CatalogEntry:
 
 #: 模型域：这些字段落在 models.toml 而不是 settings.toml。
 _LLM_ATTRS = frozenset({
-    "provider", "api_format", "model", "api_key", "base_url", "last_model",
-    "models", "custom_models", "max_tokens", "temperature", "enable_thinking",
+    "vendor", "provider_sdk", "model", "api_key", "base_url", "last_model",
+    "custom_models", "max_tokens", "temperature", "enable_thinking",
     "thinking_budget", "thinking_effort", "vendor_fallback",
-    "default_provider", "default_api_format", "default_base_url", "default_api_key",
+    "default_vendor", "default_provider_sdk", "default_base_url", "default_api_key",
 })
 
 #: 从示例模板里捞行尾注释：``cpu_threshold = 85.0   # CPU 使用率 %``
@@ -465,7 +464,7 @@ def _collect() -> dict[str, tuple[str, str]]:
 
     三处映射合起来看：普通段（``FLAT_DOMAINS``）、嵌套子表（``SUB_TABLES``，
     如 ``[memory.refine]``）、以及不属于任何段的顶层字段（``TOP_LEVEL_DOCS``）。
-    早出现的优先——``SUB_TABLES`` 里 ``profile_refine_provider`` 被两个子键映射
+    早出现的优先——``SUB_TABLES`` 里 ``profile_refine_provider_sdk`` 被两个子键映射
     到同一字段，取第一个（``provider``）才是它在文件里的真实写法。
     """
     out: dict[str, tuple[str, str]] = {}

@@ -231,7 +231,7 @@ class WorkbenchAPI:
         """窗口初始状态：当前模型/音色/厂商 + 权限模式/思考档位 + MCP 快照（前端首屏与右栏渲染）。"""
         s = self._settings
         return {
-            "provider": self._engine.current_vendor,
+            "vendor": self._engine.current_vendor,
             "model": self._engine.current_model,
             "tts_voice": s.tts_voice,
             "realtime_model": getattr(s, "realtime_model", ""),
@@ -249,7 +249,7 @@ class WorkbenchAPI:
 
     def _thinking_levels(self) -> list[str]:
         """当前厂商支持的思考档位列表（供桌面选择器渲染，空=不支持）。"""
-        from agent.llm.provider_registry import lookup_thinking_key
+        from agent.llm.provider_sdk_registry import lookup_thinking_key
         from agent.llm.thinking import supported_efforts
 
         vendor = self._engine.current_vendor
@@ -266,7 +266,7 @@ class WorkbenchAPI:
         @author aceFelix
         """
         return {
-            "provider": self._engine.current_vendor,
+            "vendor": self._engine.current_vendor,
             "model": self._engine.current_model,
             **self._engine.session_usage,
             **self._engine.context_usage,
@@ -275,7 +275,7 @@ class WorkbenchAPI:
         }
 
     def list_models(self) -> list[dict[str, Any]]:
-        """可选模型列表：内置模型（[llm.models]）+ 自定义模型（[llm.custom_models]）。
+        """可选模型列表：内置模型（运行时从阿里云百炼拉取）+ 自定义模型（[llm.custom_models]）。
 
         当前模型置顶并标 current；每项另带 source / removable / config 等管理
         元信息（桌面壳模型面板就地改删的依据，实现见 model_admin.list_models）。
@@ -476,7 +476,7 @@ class WorkbenchAPI:
         name: str,
         *,
         vendor: str = "deepseek",
-        api_format: str = "openai",
+        provider_sdk: str = "openai",
         base_url: str = "",
         api_key: str = "",
         model_type: str = "text",
@@ -493,7 +493,7 @@ class WorkbenchAPI:
             self._settings,
             name,
             vendor=vendor,
-            api_format=api_format,
+            provider_sdk=provider_sdk,
             base_url=base_url,
             api_key=api_key,
             model_type=model_type,
@@ -505,7 +505,7 @@ class WorkbenchAPI:
         *,
         new_name: str = "",
         vendor: str = "",
-        api_format: str = "",
+        provider_sdk: str = "",
         base_url: str = "",
         api_key: str = "",
         model_type: str = "",
@@ -525,7 +525,7 @@ class WorkbenchAPI:
             name,
             new_name=new_name,
             vendor=vendor,
-            api_format=api_format,
+            provider_sdk=provider_sdk,
             base_url=base_url,
             api_key=api_key,
             model_type=model_type,

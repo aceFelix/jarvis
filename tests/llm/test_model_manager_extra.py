@@ -70,6 +70,27 @@ def fake_home(tmp_path):
         yield tmp_path
 
 
+@pytest.fixture(autouse=True)
+def _no_builtin_network(monkeypatch):
+    """内置清单替身：单测绝不能发真实网络请求。
+
+    2026-12-08 起内置模型清单改为运行时从阿里云百炼拉取（见
+    agent/llm/builtin_models.py）。默认替成空清单，需要内置项的用例自己再覆盖。
+    """
+    import agent.llm.builtin_models as bm
+
+    monkeypatch.setattr(bm, "fetch_builtin_models", lambda settings=None: {})
+    monkeypatch.setattr(bm, "builtin_model_ids", lambda settings=None: set())
+
+
+def _patch_builtin(monkeypatch, mapping: dict[str, str]) -> None:
+    """把内置清单替成给定映射（覆盖 autouse 的空清单）。"""
+    import agent.llm.builtin_models as bm
+
+    monkeypatch.setattr(bm, "fetch_builtin_models", lambda settings=None: dict(mapping))
+    monkeypatch.setattr(bm, "builtin_model_ids", lambda settings=None: set(mapping))
+
+
 def _make_settings(**overrides) -> Settings:
     """构造带覆盖字段的 Settings。"""
     s = Settings()
@@ -154,7 +175,7 @@ class TestInferModelVendorExtra:
         assert _infer_model_vendor("anything", {"vendor": "zai"}) == "zhipu"
 
     def test_cfg_provider_field(self) -> None:
-        assert _infer_model_vendor("x-model", {"provider": "deepseek"}) == "deepseek"
+        assert _infer_model_vendor("x-model", {"vendor": "deepseek"}) == "deepseek"
 
 
 class TestInferBaseUrlExtra:
@@ -173,7 +194,13 @@ class TestInferBaseUrlExtra:
         assert "api.moonshot.cn" in _infer_base_url("moonshot", "openai")
 
     def test_minimax(self) -> None:
-        assert "api.minimax.chat" in _infer_base_url("minimax", "openai")
+        """MiniMax 的 OpenAI 兼容地址以官方文档为准（2026-12-08 用户拍板更新）。
+
+        旧值 `api.minimax.chat/v1` 已不是文档里的国内地址；Anthropic 兼容另走
+        `api.minimax.cn/anthropic`（见 tests/config/test_vendors.py::TestPerProtocolBaseUrl）。
+        """
+        assert _infer_base_url("minimax", "openai") == "https://api.minimaxi.com/v1"
+        assert _infer_base_url("minimax", "anthropic") == "https://api.minimax.cn/anthropic"
 
     def test_dashscope_openai_compat(self) -> None:
         assert "dashscope.aliyuncs.com" in _infer_base_url("dashscope", "openai")
@@ -206,6 +233,48 @@ class TestAddCustomModelFlow:
         monkeypatch.setattr(mm, "_vendor_api_key", lambda v: "")
         monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
         assert mm._vendor_catalog_options({"模型厂商": "deepseek", "API Key": ""}) == []
+
+    def test_vendor_catalog_options_newest_first(self, monkeypatch) -> None:
+        """2026-12-08 修复：厂商按 created 升序返回时不能只取前 5 个老模型。
+
+        StepFun 实测 `GET /v1/models` 返回 39 个模型且 created 升序（最老在前），
+        旧实现不排序 + `[:5]` 截断，下拉里只剩 step-1o-* / step-audio-2 等老模型，
+        step-5 排在第 39 位被截掉（用户实测截图）。
+        """
+        import agent.model_manager as mm
+        from agent.llm import model_catalog
+
+        raw = [
+            "step-tts-mini", "step-asr", "step-1o-turbo-vision", "step-1o-audio",
+            "step-tts-vivid", "step-audio-2", "step-audio-2-mini", "step-audio-2-think",
+            "step-tts-2", "dr-search-api", "step-gui", "step-audio-r1.1",
+            "step-3.5-flash", "step-asr-1.1", "step-asr-1.1-stream", "step-3.5-flash-2603",
+            "stepaudio-2.5-tts", "stepaudio-2.5-asr", "stepaudio-2.5-asr-stream",
+            "stepaudio-2-asr-pro", "step-router-v1", "stepaudio-2.5-chat",
+            "stepaudio-2.5-realtime", "step-3.7-flash", "search-image", "step-audio-r1.5",
+            "stepaudio-3-asr-max", "stepaudio-3.0-gen", "stepaudio-3-music-preview",
+            "stepaudio-3-chat-preview", "stepaudio-3-realtime-preview", "stepaudio-3-tts",
+            "stepaudio-3-gen-preview", "step-5-preview", "stepaudio-3-gen",
+            "stepaudio-3-music", "stepaudio-3-realtime", "stepaudio-3-chat", "step-5",
+        ]
+        captured: dict = {}
+
+        def _fake(**kw):
+            captured.update(kw)
+            models = list(raw)
+            if kw.get("newest_first"):
+                models.reverse()   # 模拟 _read_ids 按 created 降序
+            return models, ""
+
+        monkeypatch.setattr(mm, "_vendor_api_key", lambda v: "k")
+        monkeypatch.setattr(model_catalog, "fetch_with_reason", _fake)
+
+        ids = [i for i, _ in mm._vendor_catalog_options(
+            {"模型厂商": "stepfun", "API Key": ""})]
+        assert captured.get("newest_first") is True
+        assert len(ids) == 20
+        assert ids[0] == "step-5"
+        assert "step-5-preview" in ids
 
     def test_vendor_env_keys_match_actual_names(self, monkeypatch) -> None:
         """智谱/Kimi 实际使用 ZAI_API_KEY / KIMI_API_KEY。"""
@@ -253,7 +322,7 @@ class TestAddCustomModelFlow:
     def test_catalog_selection_adds_model(self, monkeypatch) -> None:
         _patch_form_input(monkeypatch, {
             "模型厂商": "deepseek", "API Key": "k1", "模型名": "auto-model",
-            "接口类型": "openai", "Base URL": "", "模型类型": "text",
+            "Provider SDK": "openai", "Base URL": "", "模型类型": "text",
         })
         save_mock = _patch_save_custom_model(monkeypatch, True)
         ui = StubUI()
@@ -265,7 +334,7 @@ class TestAddCustomModelFlow:
     def test_empty_model_aborts(self, monkeypatch) -> None:
         _patch_form_input(monkeypatch, {
             "模型厂商": "deepseek", "API Key": "k1", "模型名": "",
-            "接口类型": "openai", "Base URL": "", "模型类型": "text",
+            "Provider SDK": "openai", "Base URL": "", "模型类型": "text",
         })
         ui = StubUI()
         assert _add_custom_model_flow(ui, _make_settings()) is False
@@ -274,7 +343,7 @@ class TestAddCustomModelFlow:
     def test_success(self, monkeypatch) -> None:
         _patch_form_input(monkeypatch, {
             "模型厂商": "deepseek", "API Key": "k1", "模型名": "deepseek-v4-pro",
-            "接口类型": "openai", "Base URL": "", "模型类型": "text",
+            "Provider SDK": "openai", "Base URL": "", "模型类型": "text",
         })
         save_mock = _patch_save_custom_model(monkeypatch, True)
         ui = StubUI()
@@ -282,8 +351,8 @@ class TestAddCustomModelFlow:
         assert _add_custom_model_flow(ui, settings) is True
         # 配置写入 settings.custom_models
         cfg = settings.custom_models["deepseek-v4-pro"]
-        assert cfg["provider"] == "deepseek"
-        assert cfg["api_format"] == "openai"
+        assert cfg["vendor"] == "deepseek"
+        assert cfg["provider_sdk"] == "openai"
         assert cfg["model_type"] == "text"
         # Base URL 留空 → 按厂商推断，必须与首启表同一个地址（含 `/v1`）。
         # 旧实现少了 `/v1`，导致 `/models` 加的 DeepSeek 模型连不通。
@@ -294,7 +363,7 @@ class TestAddCustomModelFlow:
     def test_save_failed_warns(self, monkeypatch) -> None:
         _patch_form_input(monkeypatch, {
             "模型厂商": "deepseek", "API Key": "", "模型名": "m",
-            "接口类型": "openai", "Base URL": "", "模型类型": "text",
+            "Provider SDK": "openai", "Base URL": "", "模型类型": "text",
         })
         _patch_save_custom_model(monkeypatch, False)
         ui = StubUI()
@@ -305,7 +374,7 @@ class TestAddCustomModelFlow:
     def test_save_exception_errors(self, monkeypatch) -> None:
         _patch_form_input(monkeypatch, {
             "模型厂商": "deepseek", "API Key": "", "模型名": "m",
-            "接口类型": "openai", "Base URL": "", "模型类型": "text",
+            "Provider SDK": "openai", "Base URL": "", "模型类型": "text",
         })
         import agent.config.settings as cs
 
@@ -363,20 +432,20 @@ class TestEditCustomModel:
         _patch_form_input(monkeypatch, None)
         ui = StubUI()
         settings = _make_settings()
-        settings.custom_models["m1"] = {"provider": "deepseek"}
+        settings.custom_models["m1"] = {"vendor": "deepseek"}
         _edit_custom_model(ui, settings, "m1")
         assert ("info", "已取消") in ui.calls
 
     def test_update_success(self, monkeypatch) -> None:
         _patch_form_input(monkeypatch, {
             "模型厂商": "deepseek", "模型名": "m1", "API Key": "k2",
-            "接口类型": "openai", "Base URL": "", "模型类型": "multimodal",
+            "Provider SDK": "openai", "Base URL": "", "模型类型": "multimodal",
         })
         _patch_save_custom_model(monkeypatch, True)
         ui = StubUI()
         settings = _make_settings()
         settings.custom_models["m1"] = {
-            "provider": "deepseek", "api_format": "openai", "base_url": "",
+            "vendor": "deepseek", "provider_sdk": "openai", "base_url": "",
             "api_key": "k1", "model_type": "text",
         }
         _edit_custom_model(ui, settings, "m1")
@@ -387,12 +456,12 @@ class TestEditCustomModel:
     def test_rename_removes_old(self, monkeypatch) -> None:
         _patch_form_input(monkeypatch, {
             "模型厂商": "deepseek", "模型名": "m2", "API Key": "",
-            "接口类型": "openai", "Base URL": "", "模型类型": "text",
+            "Provider SDK": "openai", "Base URL": "", "模型类型": "text",
         })
         _patch_save_custom_model(monkeypatch, True)
         ui = StubUI()
         settings = _make_settings()
-        settings.custom_models["m1"] = {"provider": "deepseek", "api_format": "openai"}
+        settings.custom_models["m1"] = {"vendor": "deepseek", "provider_sdk": "openai"}
         _edit_custom_model(ui, settings, "m1")
         assert "m1" not in settings.custom_models
         assert "m2" in settings.custom_models
@@ -401,29 +470,29 @@ class TestEditCustomModel:
         """返回值告诉调用方“存成什么名字了”，供判断要不要重建 provider。"""
         _patch_form_input(monkeypatch, {
             "模型厂商": "deepseek", "模型名": "m2", "API Key": "k",
-            "接口类型": "openai", "Base URL": "", "模型类型": "text",
+            "Provider SDK": "openai", "Base URL": "", "模型类型": "text",
         })
         _patch_save_custom_model(monkeypatch, True)
         settings = _make_settings()
-        settings.custom_models["m1"] = {"provider": "deepseek", "api_format": "openai"}
+        settings.custom_models["m1"] = {"vendor": "deepseek", "provider_sdk": "openai"}
         assert _edit_custom_model(StubUI(), settings, "m1") == "m2"  # 改名场景
 
     def test_cancel_returns_none(self, monkeypatch) -> None:
         _patch_form_input(monkeypatch, None)
         settings = _make_settings()
-        settings.custom_models["m1"] = {"provider": "deepseek"}
+        settings.custom_models["m1"] = {"vendor": "deepseek"}
         assert _edit_custom_model(StubUI(), settings, "m1") is None
 
     def test_save_failed_returns_none_and_keeps_old(self, monkeypatch) -> None:
         """写盘失败不能把旧模型从内存里抹掉（旧顺序是“先删后存”）。"""
         _patch_form_input(monkeypatch, {
             "模型厂商": "deepseek", "模型名": "m2", "API Key": "k",
-            "接口类型": "openai", "Base URL": "", "模型类型": "text",
+            "Provider SDK": "openai", "Base URL": "", "模型类型": "text",
         })
         _patch_save_custom_model(monkeypatch, False)
         ui = StubUI()
         settings = _make_settings()
-        settings.custom_models["m1"] = {"provider": "deepseek", "api_format": "openai"}
+        settings.custom_models["m1"] = {"vendor": "deepseek", "provider_sdk": "openai"}
         assert _edit_custom_model(ui, settings, "m1") is None
         assert "m1" in settings.custom_models, "保存失败时旧模型必须还在"
         assert any(c[0] == "warn" for c in ui.calls)
@@ -441,15 +510,15 @@ class TestEditBuiltinModel:
     def test_success_uses_defaults(self, monkeypatch) -> None:
         _patch_form_input(monkeypatch, {
             "模型厂商": "dashscope", "API Key": "k",
-            "接口类型": "openai", "Base URL": "", "模型类型": "text",
+            "Provider SDK": "openai", "Base URL": "", "模型类型": "text",
         })
         save_mock = _patch_save_custom_model(monkeypatch, True)
         ui = StubUI()
-        settings = _make_settings(provider="dashscope", api_format="openai")
+        settings = _make_settings(provider="dashscope", provider_sdk="openai")
         _edit_result = _edit_builtin_model(ui, settings, "qwen-max")
         cfg = settings.custom_models["qwen-max"]
         assert cfg["name"] == "qwen-max"
-        assert cfg["provider"] == "dashscope"
+        assert cfg["vendor"] == "dashscope"
         save_mock.assert_called_once()
         assert any("自定义覆盖配置" in c[1] for c in ui.calls)
         # 返回值告诉调用方：改的是当前模型时要立刻重建 provider
@@ -459,21 +528,21 @@ class TestEditBuiltinModel:
         """已有覆盖配置时，默认值取自覆盖配置。"""
         _patch_form_input(monkeypatch, {
             "模型厂商": "openai", "API Key": "existing-key",
-            "接口类型": "openai", "Base URL": "https://example.com", "模型类型": "multimodal",
+            "Provider SDK": "openai", "Base URL": "https://example.com", "模型类型": "multimodal",
         })
         _patch_save_custom_model(monkeypatch, True)
         ui = StubUI()
-        settings = _make_settings(api_format="dashscope")
+        settings = _make_settings(provider_sdk="dashscope")
         settings.custom_models["qwen-max"] = {
-            "provider": "openai", "api_format": "openai",
+            "vendor": "openai", "provider_sdk": "openai",
             "base_url": "https://example.com", "api_key": "existing-key", "model_type": "multimodal",
         }
         _edit_builtin_model(ui, settings, "qwen-max")
-        assert settings.custom_models["qwen-max"]["provider"] == "openai"
+        assert settings.custom_models["qwen-max"]["vendor"] == "openai"
 
     def test_save_failed_warns(self, monkeypatch) -> None:
         _patch_form_input(monkeypatch, {
-            "模型厂商": "dashscope", "API Key": "", "接口类型": "openai",
+            "模型厂商": "dashscope", "API Key": "", "Provider SDK": "openai",
             "Base URL": "", "模型类型": "text",
         })
         _patch_save_custom_model(monkeypatch, False)
@@ -493,7 +562,7 @@ class TestDeleteCustomModel:
         monkeypatch.setattr(mm, "_remove_custom_model_from_toml", removed)
         ui = StubUI()
         settings = _make_settings()
-        settings.custom_models["m1"] = {"provider": "deepseek"}
+        settings.custom_models["m1"] = {"vendor": "deepseek"}
         _delete_custom_model(ui, settings, "m1")
         removed.assert_called_once_with("m1")
         assert "m1" not in settings.custom_models
@@ -503,7 +572,7 @@ class TestDeleteCustomModel:
         _patch_pick_from_list(monkeypatch, "no")
         ui = StubUI()
         settings = _make_settings()
-        settings.custom_models["m1"] = {"provider": "deepseek"}
+        settings.custom_models["m1"] = {"vendor": "deepseek"}
         _delete_custom_model(ui, settings, "m1")
         assert "m1" in settings.custom_models
         assert ("info", "已取消") in ui.calls
@@ -554,9 +623,12 @@ class TestRemoveCustomModelFromToml:
 
 
 def _custom_model_settings(**extra) -> Settings:
-    """自定义模型 deepseek-chat + 内置 qwen-max 的设置快照（切换类用例共用）。"""
+    """自定义模型 deepseek-chat 的设置快照（切换类用例共用）。
+
+    2026-12-08 起不再预置 ``models``（内置清单运行时拉取，见 _patch_builtin）。
+    """
     defaults: dict = {
-        "api_format": "openai",
+        "provider_sdk": "openai",
         "base_url": "https://api.deepseek.com",
         "api_key": "base-key",
         "max_iterations": 10,
@@ -564,12 +636,11 @@ def _custom_model_settings(**extra) -> Settings:
         "temperature": 0.1,
         "context_compaction": True,
         "vendor_fallback": "",
-        "models": {"qwen-max": "通义千问", "deepseek-chat": "DeepSeek"},
     }
     defaults.update(extra)  # 调用方覆盖默认端点（如 default_* 恢复场景）
     settings = _make_settings(**defaults)
     settings.custom_models["deepseek-chat"] = {
-        "provider": "deepseek", "api_format": "openai",
+        "vendor": "deepseek", "provider_sdk": "openai",
         "base_url": "", "api_key": "", "model_type": "text",
     }
     return settings
@@ -587,7 +658,9 @@ class TestBuildSwitchedProvider:
         assert new_provider is provider
         assert used is settings
         assert provider.model_type == "text"  # 同厂商不同模型可能 text/multimodal
-        assert desc == "纯文本（DeepSeek）"  # 文本模型带禁用视觉提示
+        # 描述里的展示名来自内置清单（已删除的 [llm.models]）；自定义模型没有内置
+        # 描述时只报模型类型，不再用模型名占位（避免「纯文本（deepseek-chat）」重复）。
+        assert desc == "纯文本"  # 文本模型带禁用视觉提示
         build_mock.assert_not_called()
 
     def test_baseline_triggers_rebuild_when_settings_already_updated(self, monkeypatch) -> None:
@@ -606,7 +679,7 @@ class TestBuildSwitchedProvider:
         settings.custom_models["deepseek-chat"]["base_url"] = "https://api.deepseek.com/v1"
         settings.custom_models["deepseek-chat"]["api_key"] = "new-key"
         # 运行中 provider 的旧端点（启动时 base_url 为空 → 实际连的 SDK 默认地址）
-        baseline = _make_settings(api_format="openai", base_url="", api_key="old-key")
+        baseline = _make_settings(provider_sdk="openai", base_url="", api_key="old-key")
 
         new_provider, _desc, used = _build_switched_provider(
             settings, provider, "deepseek-chat", baseline=baseline
@@ -617,18 +690,70 @@ class TestBuildSwitchedProvider:
         assert used.api_key == "new-key"
 
     def test_baseline_same_endpoint_still_reuses(self, monkeypatch) -> None:
-        """基线与目标一致时仍然复用（baseline 不破坏原有省重建的行为）。"""
+        """基线与目标一致时仍然复用（baseline 不破坏原有省重建的行为）。
+
+        复用时返回的快照必须是**基线**（运行中 provider 实际用的那份），不是入参
+        settings：REPL 不更新 ctx.settings，下一次切换拿它当基准就会把「运行中的
+        端点」记错（2026-12-08 真机 404 的根因）。
+        """
         build_mock = _patch_build_provider(monkeypatch)
         provider = StubProvider(model="old")
         settings = _custom_model_settings()
-        baseline = _make_settings(api_format="openai", base_url="https://api.deepseek.com",
+        baseline = _make_settings(provider_sdk="openai", base_url="https://api.deepseek.com",
                                   api_key="base-key")
         new_provider, _desc, used = _build_switched_provider(
             settings, provider, "deepseek-chat", baseline=baseline
         )
         assert new_provider is provider
-        assert used is settings
+        assert used is baseline
         build_mock.assert_not_called()
+
+    def test_builtin_then_custom_rebuilds_from_provider_snapshot(self, monkeypatch) -> None:
+        """真机回归：内置 → 自定义 必须按自定义端点重建（基准 = 运行中 provider 的快照）。
+
+        2026-12-08 真机：启动是自定义 deepseek-flash → ``/model qwen3.6-flash``（内置，
+        provider 变成百炼）→ ``/model deepseek-flash``。四条差异判据若拿**启动 settings**
+        （仍是 deepseek 那份）比较会全为假 → 复用百炼 provider → 404 model_not_found。
+        比较基准必须取「上一步建这个 provider 时用的那份配置」。
+        """
+        build_mock = _patch_build_provider(monkeypatch)
+        settings = _custom_model_settings(
+            base_url="https://api.deepseek.com/v1", api_key="ds-key",
+        )
+        settings.custom_models["deepseek-chat"]["base_url"] = "https://api.deepseek.com/v1"
+        settings.custom_models["deepseek-chat"]["api_key"] = "ds-key"
+        provider = StubProvider(model="qwen-max")
+        # 上一步切内置模型时，provider 是用百炼那份配置建的
+        provider._endpoint_snapshot = _make_settings(
+            provider_sdk="openai",
+            base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
+            api_key="bailian-key",
+        )
+
+        new_provider, _desc, used = _build_switched_provider(settings, provider, "deepseek-chat")
+
+        build_mock.assert_called_once()
+        assert new_provider is not provider
+        assert (used.base_url, used.api_key) == ("https://api.deepseek.com/v1", "ds-key")
+
+    def test_switch_model_records_endpoint_snapshot_on_provider(self, monkeypatch, fake_home) -> None:
+        """``_switch_model`` 必须把「这个 provider 用哪份配置建的」记在 provider 上。
+
+        REPL 的 ``/model``、``/models`` 既不传 baseline 也不更新 ctx.settings；不记快照
+        的话，下一次切换的比较基准又回到启动 settings —— 真机 404 的根因。
+        """
+        _patch_build_provider(monkeypatch)
+        settings = _custom_model_settings()
+        provider = StubProvider(model="qwen-max")
+
+        result = _switch_model(StubUI(), settings, provider, None, None, "", "deepseek-chat")
+
+        assert result is not None
+        new_provider, _loop, name = result
+        assert name == "deepseek-chat"
+        snapshot = getattr(new_provider, "_endpoint_snapshot", None)
+        assert snapshot is not None, "切换后必须在 provider 上留下端点快照"
+        assert snapshot.base_url == "https://api.deepseek.com"
 
     def test_custom_rebuild_returns_new_snapshot(self, monkeypatch) -> None:
         """端点与快照不同 → 重建 provider，并回报描述新端点的新快照。"""
@@ -646,20 +771,26 @@ class TestBuildSwitchedProvider:
         assert settings.api_key == "base-key"
         build_mock.assert_called_once()
 
-    def test_builtin_restores_default_endpoint(self, monkeypatch) -> None:
-        """内置模型 → 用 default_* 恢复原始端点，不连到自定义模型端点。"""
+    def test_builtin_uses_dashscope_endpoint_not_default_star(self, monkeypatch) -> None:
+        """内置模型 → 走阿里云百炼端点 + 内置 key 链，不连到自定义模型端点。
+
+        2026-12-08 起内置清单固定来自阿里云百炼，端点不再取 ``default_*``（那是
+        last_model 覆盖前的顶层配置，主 LLM 若是别家就会把 Qwen 打到别家）。
+        """
         build_mock = _patch_build_provider(monkeypatch)
         provider = StubProvider(model="deepseek-chat")
         settings = _custom_model_settings(
-            default_provider="dashscope",
-            default_api_format="dashscope",
-            default_base_url="",
+            default_vendor="deepseek",
+            default_provider_sdk="openai",
+            default_base_url="https://api.deepseek.com",
             default_api_key="orig-key",
+            dashscope_api_key="bailian-key",
         )
         _new_provider, _desc, used = _build_switched_provider(settings, provider, "qwen-max")
-        assert used.provider == "dashscope"
-        assert used.api_format == "dashscope"
-        assert used.api_key == "orig-key"
+        assert used.vendor == "dashscope"
+        assert used.provider_sdk == "openai"
+        assert used.base_url == "https://dashscope.aliyuncs.com/compatible-mode/v1"
+        assert used.api_key == "bailian-key"
         build_mock.assert_called_once()
 
     def test_roundtrip_uses_snapshot_not_stale_settings(self, monkeypatch) -> None:
@@ -676,17 +807,20 @@ class TestBuildSwitchedProvider:
         settings = _custom_model_settings(
             base_url="https://other.com",
             api_key="other-key",
-            default_provider="deepseek",
-            default_api_format="openai",
+            default_vendor="deepseek",
+            default_provider_sdk="openai",
             default_base_url="https://api.deepseek.com",
             default_api_key="base-key",
+            dashscope_api_key="bailian-key",
         )
         settings.custom_models["deepseek-chat"]["base_url"] = "https://other.com"
         settings.custom_models["deepseek-chat"]["api_key"] = "other-key"
 
-        # 第一步：切到内置模型 → 快照换回 default_* 端点
+        # 第一步：切到内置模型 → 快照换成百炼端点 + 内置 key
         _builtin, _desc, snapshot = _build_switched_provider(settings, provider, "qwen-max")
-        assert (snapshot.base_url, snapshot.api_key) == ("https://api.deepseek.com", "base-key")
+        assert (snapshot.base_url, snapshot.api_key) == (
+            "https://dashscope.aliyuncs.com/compatible-mode/v1", "bailian-key",
+        )
 
         # 第二步：切回自定义模型（端点=启动 settings 的 other.com）
         build_mock.reset_mock()
@@ -713,11 +847,10 @@ class TestSwitchVendorEndpointNotSticky:
         """构造「运行中 provider 已指向 DashScope」的快照，custom 条目按入参给定。"""
         s = _make_settings(
             provider="dashscope",
-            api_format="openai",
+            provider_sdk="openai",
             base_url=cls.DS_URL,
             api_key="dash-key",
             model="qwen3.7-flash",
-            models={name: "DeepSeek", "qwen3.7-flash": "通义千问"},
         )
         s.custom_models = {name: entry}
         return s
@@ -726,7 +859,7 @@ class TestSwitchVendorEndpointNotSticky:
     def _blank_entry() -> dict:
         """/models 添加时的正常形态：端点与 key 都留空（由推断和 keyring 接管）。"""
         return {
-            "api_format": "openai", "base_url": "", "api_key": "",
+            "provider_sdk": "openai", "base_url": "", "api_key": "",
             "model_type": "multimodal",
         }
 
@@ -884,13 +1017,13 @@ class TestSwitchModel:
         assert ui.calls[0][0] == "info"
 
     def test_custom_needs_new_provider(self, monkeypatch) -> None:
-        """自定义模型 api_format 与当前不同 → 重建 provider。"""
+        """自定义模型 provider_sdk 与当前不同 → 重建 provider。"""
         build_mock = _patch_build_provider(monkeypatch)
         _patch_save_last_model(monkeypatch)
         ui = StubUI()
         provider = StubProvider(model="old")
         settings = self._settings_with_custom()
-        settings.custom_models["deepseek-chat"]["api_format"] = "anthropic"
+        settings.custom_models["deepseek-chat"]["provider_sdk"] = "anthropic"
         new_provider, _loop, _name = _switch_model(
             ui, settings, provider, None, None, "sys", "deepseek-chat"
         )
@@ -917,8 +1050,8 @@ class TestSwitchModel:
         ui = StubUI()
         provider = StubProvider(model="deepseek-chat")
         settings = self._settings_with_custom(
-            default_provider="dashscope",
-            default_api_format="dashscope",
+            default_vendor="dashscope",
+            default_provider_sdk="dashscope",
             default_base_url="",
             default_api_key="orig-key",
         )
@@ -956,35 +1089,35 @@ class TestSwitchModel:
 
 
 class TestListModels:
-    """模型列表展示。"""
+    """内置模型列表展示（清单运行时从阿里云拉取，测试里用 _patch_builtin 替身）。"""
 
     def test_no_models_prints_without_console(self, capsys) -> None:
         ui = StubUI()
-        _list_models(ui, _make_settings(models={}), "current")
+        _list_models(ui, _make_settings(), "current")
         out = capsys.readouterr().out
-        assert "暂无配置的可选模型" in out
+        assert "暂无内置模型" in out
 
     def test_no_models_prints_with_console(self) -> None:
         printed: list = []
         ui = StubUI()
         ui._console = type("Console", (), {"print": lambda self, *a, **k: printed.append(a)})()
-        _list_models(ui, _make_settings(models={}), "current")
+        _list_models(ui, _make_settings(), "current")
         assert printed
 
-    def test_models_printed_without_console(self, capsys) -> None:
+    def test_models_printed_without_console(self, monkeypatch, capsys) -> None:
         ui = StubUI()
-        settings = _make_settings(models={"qwen-max": "通义千问", "deepseek-chat": "DeepSeek"})
-        _list_models(ui, settings, "qwen-max")
+        _patch_builtin(monkeypatch, {"qwen-max": "通义千问", "deepseek-chat": "DeepSeek"})
+        _list_models(ui, _make_settings(), "qwen-max")
         out = capsys.readouterr().out
         assert "qwen-max" in out
         assert "★ 当前" in out
         assert "deepseek-chat" in out
         assert "通义千问" in out
 
-    def test_models_table_with_console(self) -> None:
+    def test_models_table_with_console(self, monkeypatch) -> None:
         printed: list = []
         ui = StubUI()
         ui._console = type("Console", (), {"print": lambda self, *a, **k: printed.append(a)})()
-        settings = _make_settings(models={"qwen-max": "通义千问"})
-        _list_models(ui, settings, "qwen-max")
+        _patch_builtin(monkeypatch, {"qwen-max": "通义千问"})
+        _list_models(ui, _make_settings(), "qwen-max")
         assert printed, "应通过 rich Table 打印模型列表"

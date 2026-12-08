@@ -844,14 +844,15 @@ class QueryLoop:
                     from dataclasses import replace
                     from agent.bootstrap import _build_provider
 
-                    # 用自定义模型的配置重建 provider
-                    # 优先使用新的 api_format 字段，兼容旧的 provider_type
-                    api_fmt = cfg.get("api_format") or cfg.get("provider_type", "openai")
-                    settings = Settings(provider=api_fmt)
+                    # 用自定义模型的配置重建 provider。
+                    # vendor 是厂商、provider_sdk 是接入协议，两者都要传给装配层：
+                    # 只传 provider_sdk 会让备选模型丢失厂商身份（2026-12-08 命名统一）。
+                    api_fmt = cfg.get("provider_sdk", "openai")
+                    settings = Settings(vendor=vendor, provider_sdk=api_fmt)
                     custom_settings = replace(
                         settings,
-                        provider=api_fmt,
-                        api_format=api_fmt,
+                        vendor=vendor,
+                        provider_sdk=api_fmt,
                         base_url=cfg.get("base_url", ""),
                         api_key=cfg.get("api_key", ""),
                     )

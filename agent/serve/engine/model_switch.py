@@ -69,6 +69,9 @@ async def handle_switch_model(engine: ChatEngine, name: str, force: bool = False
         engine._emitter.emit("warn", f"模型切换失败: {type(e).__name__}: {e}")
         return
     new_provider._model = name
+    # 与 REPL 同一口径：provider 自己记下「我是用哪份配置建的」，下一次切换拿它当
+    # 比较基准（不依赖调用方是否把快照存下来）。@author aceFelix @since 2026-12-08
+    new_provider._endpoint_snapshot = used_settings
     old_provider = loop.switch_model(new_provider, name)
     if old_provider is not None:
         try:

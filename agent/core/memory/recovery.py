@@ -15,7 +15,7 @@
     "saved_at": 1783102338.5,
     "workdir": "/path/to/project",
     "model": "qwen-max",
-    "provider": "openai",
+    "vendor": "openai",
     "dialog_count": 5,
     "messages": [...]  // Message 列表的 dict 形式
 }
@@ -101,7 +101,7 @@ def save_recovery_point(
             "saved_at": time.time(),
             "workdir": workdir,
             "model": model,
-            "provider": provider,
+            "vendor": provider,
             "dialog_count": dialog_count,
             "messages": [_message_to_dict(m) for m in messages],
         }
@@ -164,7 +164,7 @@ def load_recovery_point() -> RecoveryPoint | None:
             saved_at=float(data.get("saved_at", 0)),
             workdir=str(data.get("workdir", "")),
             model=str(data.get("model", "")),
-            provider=str(data.get("provider", "")),
+            provider=str(data.get("vendor", "")),
             dialog_count=int(data.get("dialog_count", 0)),
             messages=messages,
         )

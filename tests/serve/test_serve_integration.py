@@ -70,13 +70,13 @@ async def _e2e() -> None:
             # 每连接首帧：init 事件（payload 同 state.get，桌面壳首屏/设置回填数据源）
             init_evt = json.loads(await asyncio.wait_for(ws.recv(), timeout=5))
             assert init_evt["event"] == "init"
-            assert "provider" in init_evt["data"]
+            assert "vendor" in init_evt["data"]
             await ws.send(json.dumps({"type": "state.get"}))
             reply = json.loads(await asyncio.wait_for(ws.recv(), timeout=5))
             assert reply["event"] == "reply"
             assert reply["data"]["type"] == "state.get"
             assert reply["data"]["ok"] is True
-            assert "provider" in reply["data"]["result"]
+            assert "vendor" in reply["data"]["result"]
 
             # 参数校验路径：sessions.open 缺 name → 失败回执（连接不中断）
             await ws.send(json.dumps({"type": "sessions.open"}))

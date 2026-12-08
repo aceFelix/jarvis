@@ -11,7 +11,7 @@ docs/plans/config/capability-selfcheck.md）：一次"写个简易贪吃蛇"的�
 关联哪些工具。探测在 probe.py，修复在 repair.py（S4）。三者分开是为了让"读"这条链
 （S1-S3 全只读）可以先落地并被验收，再放"写"（S4）进来。
 
-形态沿用仓库已验证的表驱动范式（`agent/llm/provider_registry.py`）：新增能力只加一行，
+形态沿用仓库已验证的表驱动范式（`agent/llm/provider_sdk_registry.py`）：新增能力只加一行，
 不在调用点写散落的 try/except。
 
 @author aceFelix

@@ -27,12 +27,40 @@ import queue
 import time
 from pathlib import Path
 
+import pytest
+
+import agent.llm.builtin_models as builtin_models
 from agent.config.settings import Settings
 from agent.core.daemon.deadline import Deadline
 from agent.core.daemon.scheduler import ScheduleTask
 from agent.serve.server import DesktopBridgeServer
 from agent.serve.engine.api import WorkbenchAPI
 from agent.serve.engine.engine import ChatEngine
+
+
+@pytest.fixture(autouse=True)
+def _no_builtin_network(monkeypatch):
+    """内置清单替身（默认空）：2026-12-08 起内置模型运行时从阿里云百炼拉取，
+    单测绝不能发真实网络请求。需要内置项的用例自己用 ``_patch_builtin`` 覆盖。
+    """
+    monkeypatch.setattr(builtin_models, "fetch_builtin_models", lambda settings=None: {})
+    monkeypatch.setattr(builtin_models, "builtin_model_ids", lambda settings=None: set())
+    monkeypatch.setattr(
+        builtin_models, "builtin_endpoint",
+        lambda settings=None: (
+            "openai", "https://dashscope.aliyuncs.com/compatible-mode/v1", "",
+        ),
+    )
+
+
+def _patch_builtin(monkeypatch, mapping: dict[str, str]) -> None:
+    """把内置清单替成给定映射（覆盖 autouse 的空清单）。"""
+    monkeypatch.setattr(
+        builtin_models, "fetch_builtin_models", lambda settings=None: dict(mapping)
+    )
+    monkeypatch.setattr(
+        builtin_models, "builtin_model_ids", lambda settings=None: set(mapping)
+    )
 
 
 class _FakeWS:
@@ -246,17 +274,18 @@ def test_models_select_write_failure_no_enqueue(monkeypatch) -> None:
     assert command_queue.empty()
 
 
-def test_models_list_current_follows_engine() -> None:
+def test_models_list_current_follows_engine(monkeypatch) -> None:
     """models.list 的 current 取引擎实时模型：热切换后「当前」立刻移动。
 
     回归：current 曾取自启动配置快照（settings.model），于是点选新模型后
     列表仍标旧模型为「当前」—— 桌面壳表现为「选了 qwen3.8-2.4t-a95b，
     列表里当前还是 qwen3.8-flash」。
     """
-    settings = Settings(
-        model="qwen3.8-flash",
-        models={"qwen3.8-flash": "通义千问 3.8 Flash", "qwen3.8-2.4t-a95b": "通义千问 3.8 2.4T"},
-    )
+    _patch_builtin(monkeypatch, {
+        "qwen3.8-flash": "通义千问 3.8 Flash",
+        "qwen3.8-2.4t-a95b": "通义千问 3.8 2.4T",
+    })
+    settings = Settings(model="qwen3.8-flash")
     event_queue: queue.Queue = queue.Queue()
     command_queue: queue.Queue = queue.Queue()
     engine = ChatEngine(settings, event_queue, command_queue)
@@ -282,9 +311,9 @@ def test_models_add_field_validation():
     bad = _call(server, "models.add", {})
     assert bad["data"]["ok"] is False
     assert "name" in bad["data"]["error"]
-    bad_fmt = _call(server, "models.add", {"name": "m1", "api_format": "grpc"})
+    bad_fmt = _call(server, "models.add", {"name": "m1", "provider_sdk": "grpc"})
     assert bad_fmt["data"]["ok"] is False
-    assert "api_format" in bad_fmt["data"]["error"]
+    assert "provider_sdk" in bad_fmt["data"]["error"]
     bad_type = _call(server, "models.add", {"name": "m1", "model_type": "audio"})
     assert bad_type["data"]["ok"] is False
     assert "model_type" in bad_type["data"]["error"]
@@ -312,7 +341,7 @@ def test_models_add_persists_and_visible_in_list(tmp_path):
             {
                 "name": "my-model",
                 "vendor": "deepseek",
-                "api_format": "openai",
+                "provider_sdk": "openai",
                 "base_url": "",
                 "api_key": "sk-test",
                 "model_type": "multimodal",
@@ -339,9 +368,9 @@ def test_models_edit_validation_and_unknown_model():
     bad = _call(server, "models.edit", {})
     assert bad["data"]["ok"] is False
     assert "name" in bad["data"]["error"]
-    bad_fmt = _call(server, "models.edit", {"name": "m1", "api_format": "grpc"})
+    bad_fmt = _call(server, "models.edit", {"name": "m1", "provider_sdk": "grpc"})
     assert bad_fmt["data"]["ok"] is False
-    assert "api_format" in bad_fmt["data"]["error"]
+    assert "provider_sdk" in bad_fmt["data"]["error"]
     bad_type = _call(server, "models.edit", {"name": "m1", "model_type": "audio"})
     assert bad_type["data"]["ok"] is False
     assert "model_type" in bad_type["data"]["error"]
@@ -350,7 +379,7 @@ def test_models_edit_validation_and_unknown_model():
     assert "不存在" in unknown["data"]["error"]
 
 
-def test_models_edit_builtin_model_writes_override(tmp_path):
+def test_models_edit_builtin_model_writes_override(tmp_path, monkeypatch):
     """models.edit 改内置模型：名字锁定，写用户级覆盖配置；改的又是当前运行
     模型 → 入队带 force 的 switch_model（引擎按新配置强制重建 provider）。
 
@@ -360,7 +389,8 @@ def test_models_edit_builtin_model_writes_override(tmp_path):
 
     import agent.config.keyring_store as ks
 
-    settings = Settings(model="qwen3.8-flash", models={"qwen3.8-flash": "通义千问 3.8 Flash"})
+    _patch_builtin(monkeypatch, {"qwen3.8-flash": "通义千问 3.8 Flash"})
+    settings = Settings(model="qwen3.8-flash")
     server, _, command_queue = _make_with_settings(settings)
     (tmp_path / ".jarvis").mkdir()
     with patch.object(Path, "home", return_value=tmp_path), patch.object(
@@ -371,7 +401,7 @@ def test_models_edit_builtin_model_writes_override(tmp_path):
             "models.edit",
             {
                 "name": "qwen3.8-flash",
-                "api_format": "openai",
+                "provider_sdk": "openai",
                 "base_url": "https://example.com/v1",
                 "api_key": "sk-new",
                 "model_type": "text",
@@ -409,8 +439,8 @@ def test_models_edit_custom_rename_keeps_blank_api_key(tmp_path):
         custom_models={
             "edit-probe-old": {
                 "name": "edit-probe-old",
-                "provider": "deepseek",
-                "api_format": "openai",
+                "vendor": "deepseek",
+                "provider_sdk": "openai",
                 "base_url": "https://api.deepseek.com",
                 "api_key": "sk-keep",
                 "model_type": "text",
@@ -442,9 +472,10 @@ def test_models_edit_custom_rename_keeps_blank_api_key(tmp_path):
     assert "edit-probe-old" not in names
 
 
-def test_models_edit_builtin_rename_rejected():
+def test_models_edit_builtin_rename_rejected(monkeypatch):
     """models.edit 给内置模型改名 → 失败回执（内置名固定，不能出「幽灵模型」）。"""
-    settings = Settings(models={"qwen3.8-flash": "通义千问 3.8 Flash"})
+    _patch_builtin(monkeypatch, {"qwen3.8-flash": "通义千问 3.8 Flash"})
+    settings = Settings()
     server, _, command_queue = _make_with_settings(settings)
     reply = _call(server, "models.edit", {"name": "qwen3.8-flash", "new_name": "my-flash"})
     assert reply["data"]["ok"] is False
@@ -452,17 +483,17 @@ def test_models_edit_builtin_rename_rejected():
     assert command_queue.empty()
 
 
-def test_models_remove_custom_and_reject_builtin(tmp_path):
+def test_models_remove_custom_and_reject_builtin(tmp_path, monkeypatch):
     """models.remove：自定义模型删成功且列表消失；内置模型 / 不存在 → 失败回执。
 
-    内置模型来自项目级 [llm.models]，删掉用户级覆盖段也只是回退默认端点、
+    内置模型来自运行时拉取的内置清单，删掉用户级覆盖段也只是回退默认端点、
     列表里仍在 —— 直接拒绝（对齐 REPL 的 allow_delete=是否自定义）。
     """
     from unittest.mock import patch
 
+    _patch_builtin(monkeypatch, {"builtin-probe": "内置探针"})
     settings = Settings(
-        models={"builtin-probe": "内置探针"},
-        custom_models={"custom-probe": {"name": "custom-probe", "provider": "deepseek"}},
+        custom_models={"custom-probe": {"name": "custom-probe", "vendor": "deepseek"}},
     )
     server, _, _ = _make_with_settings(settings)
     (tmp_path / ".jarvis").mkdir()
@@ -471,7 +502,7 @@ def test_models_remove_custom_and_reject_builtin(tmp_path):
         _call(
             server,
             "models.add",
-            {"name": "custom-probe", "vendor": "deepseek", "api_format": "openai"},
+            {"name": "custom-probe", "vendor": "deepseek", "provider_sdk": "openai"},
         )
         assert '[llm.custom_models."custom-probe"]' in (
             tmp_path / ".jarvis" / "models.toml"
@@ -702,7 +733,7 @@ def test_cost_get_shape_defaults_zero():
     assert reply["data"]["ok"] is True
     result = reply["data"]["result"]
     assert {
-        "provider",
+        "vendor",
         "model",
         "input_tokens",
         "output_tokens",

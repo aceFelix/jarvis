@@ -159,6 +159,7 @@ class AnthropicProvider(LLMProvider):
         api_key: str | None = None,
         base_url: str | None = None,
         model_type: str = MODEL_TYPE_UNKNOWN,
+        vendor: str = "",
     ) -> None:
         """初始化 Anthropic 客户端。
 
@@ -168,8 +169,13 @@ class AnthropicProvider(LLMProvider):
             model_type: 视觉能力（"multimodal" / "text" / "unknown"），控制图片块
                 是否随消息发送。默认 unknown：这一家以前根本没有这个参数，
                 图片对任何模型都照送，“没确认过的就当作有”正是本次修的错。
+            vendor: 模型厂商 key（``settings.vendor``）。只用于**展示名**——
+                banner 要显示提供商而不是协议；行为分支（思考参数）仍按 URL 推断的
+                后端走，避免「厂商=anthropic 但端点是自建代理」时被当成 Anthropic
+                原生去发 budget_tokens。
 
         @author aceFelix
+        @updated 2026-12-08
         """
         try:
             import anthropic  # type: ignore
@@ -184,8 +190,12 @@ class AnthropicProvider(LLMProvider):
             kwargs["base_url"] = base_url
         self._client = anthropic.AsyncAnthropic(**kwargs)
         self._model_type = model_type  # "text" / "multimodal" / "unknown"
-        # 根据 base_url 推断实际后端名（如 deepseek 走 anthropic 兼容协议时显示 deepseek）
-        self._display_name = self._derive_name(base_url or "")
+        self._base_url = base_url or ""
+        self._vendor = (vendor or "").strip().lower()
+        # 行为分支用的后端名：按 URL 推断（保持既有行为不变）
+        self._backend = self._derive_name(self._base_url)
+        # 展示名：优先真实厂商（banner 显示提供商，不是协议）
+        self._display_name = self._vendor if self._is_known_vendor(self._vendor) else self._backend
         # 思考模式标志：默认开启（与 OpenAI Provider 的 enable_thinking=True 保持一致）。
         # voice_loop 通过 set_thinking_enabled(False) 统一关闭。
         # stream() 会根据此标志注入 thinking={"type": "enabled"} 参数。
@@ -197,11 +207,12 @@ class AnthropicProvider(LLMProvider):
 
     @property
     def name(self) -> str:  # type: ignore[override]
-        """根据 base_url 动态返回后端名，而非固化为 'anthropic'。
+        """Provider SDK 名（这一家恒为 anthropic）。厂商见 :attr:`vendor`。"""
+        return "anthropic"
 
-        Anthropic 兼容协议被多家服务采用（如 DeepSeek），
-        根据 URL 区分实际后端，避免 banner 误显示为 anthropic。
-        """
+    @property
+    def vendor(self) -> str:  # type: ignore[override]
+        """厂商（Vendor）：优先用调用方传入的厂商，认不出才按 URL 推断。"""
         return self._display_name
 
     @staticmethod
@@ -214,6 +225,35 @@ class AnthropicProvider(LLMProvider):
         if "anthropic.com" in url_lower:
             return "anthropic"
         return "anthropic_compatible"
+
+    @staticmethod
+    def _is_known_vendor(vendor: str) -> bool:
+        """该 vendor key 是否是厂商表里的真实厂商（``other``/``custom``/空都不算）。"""
+        if not vendor or vendor in ("other", "custom"):
+            return False
+        from agent.config.vendors import find
+
+        return find(vendor) is not None
+
+    def _is_minimax(self) -> bool:
+        """当前端点是否 MiniMax（厂商字段优先，其次 URL 兜底）。"""
+        return self._vendor == "minimax" or "minimax" in self._base_url.lower()
+
+    def can_disable_thinking(self, model: str = "") -> bool:
+        """该模型是否允许关闭思考（只有 MiniMax 需要区分）。
+
+        官方口径（2026-12-08 查证）：M3 可用 ``thinking={"type": "disabled"}`` 关闭；
+        M4 / M3.1 / M2.x **思考始终开启**，传 ``disabled`` 或 ``effort: "none"``
+        会返回 400。认不出的型号保守按「不能关」，避免把请求打成 400。
+
+        @author aceFelix
+        @since 2026-12-08
+        """
+        if not self._is_minimax():
+            return True
+        from agent.llm.thinking import minimax_thinking_forced_on
+
+        return not minimax_thinking_forced_on(model)
 
     def set_model_type(self, model_type: str) -> None:
         """动态切换模型类型（multimodal / text / unknown）。
@@ -320,7 +360,7 @@ class AnthropicProvider(LLMProvider):
         #   不传参数即关闭，但显式传 disabled 也兼容。
         # 思考模式不支持 temperature（DeepSeek 文档：设置不会报错但不生效）
         if self._thinking_enabled:
-            if self.name == "anthropic":
+            if self._backend == "anthropic":
                 # Anthropic 原生 extended thinking 需要预算 token（最小 1024）；
                 # 按统一强度档位取预算，无档位时回退默认 10000。@author aceFelix
                 _budget_map = {"low": 1024, "medium": 4096, "high": 10000}
@@ -329,6 +369,17 @@ class AnthropicProvider(LLMProvider):
                     "type": "enabled",
                     "budget_tokens": _budget,
                 }
+            elif self._is_minimax():
+                # MiniMax 只认 adaptive / disabled，不认 enabled（官方文档 2026-12-08）；
+                # 深度走顶层 output_config.effort（low/medium/high/xhigh/max）。
+                # @author aceFelix
+                # @since 2026-12-08
+                request_kwargs["thinking"] = {"type": "adaptive"}
+                _effort = {"low": "low", "medium": "medium", "high": "high"}.get(
+                    self._thinking_effort or ""
+                )
+                if _effort:
+                    request_kwargs["output_config"] = {"effort": _effort}
             else:
                 # DeepSeek 等兼容端点只需 type，不需要 budget_tokens
                 #（DeepSeek 官方 Anthropic 兼容文档：thinking.budget_tokens is ignored）
@@ -337,7 +388,7 @@ class AnthropicProvider(LLMProvider):
                 # output_config 仅支持 effort；档位 low/high/max，medium 官方映射为
                 # high）。此前档位不下发，低/中/高发出的请求完全相同。
                 # @author aceFelix
-                if self.name == "deepseek" and self._thinking_effort:
+                if self._backend == "deepseek" and self._thinking_effort:
                     _effort_map = {"low": "low", "medium": "high", "high": "max"}
                     _effort = _effort_map.get(self._thinking_effort)
                     if _effort:
@@ -345,7 +396,14 @@ class AnthropicProvider(LLMProvider):
             # 思考模式下不传 temperature（DeepSeek 文档：思考模式不支持 temperature）
         else:
             # 显式关闭思考模式——DeepSeek 兼容端点默认是开的，不传会漏
-            request_kwargs["thinking"] = {"type": "disabled"}
+            if self._is_minimax() and not self.can_disable_thinking(model):
+                # M4 / M3.1 / M2.x 思考无法关闭：发 disabled 会 400，
+                # 只能把深度降到最低档（用户拍板：降到 low）。
+                # @author aceFelix
+                # @since 2026-12-08
+                request_kwargs["output_config"] = {"effort": "low"}
+            else:
+                request_kwargs["thinking"] = {"type": "disabled"}
             if temperature is not None:
                 request_kwargs["temperature"] = temperature
 
@@ -456,7 +514,7 @@ class AnthropicProvider(LLMProvider):
                     # 必须传 input_includes_cache=False，否则备选字段的合理性
                     # 校验会误判命中数（远大于未命中 input_tokens）为累计值异常而丢弃。
                     from agent.llm.cache_policy import CACHE_POLICIES, parse_cache_usage
-                    cache_cfg = CACHE_POLICIES.get(self.name)
+                    cache_cfg = CACHE_POLICIES.get(self.vendor)
                     cached, created = (0, 0)
                     if cache_cfg:
                         cached, created = parse_cache_usage(

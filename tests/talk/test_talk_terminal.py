@@ -153,7 +153,7 @@ async def test_talk_never_borrows_other_vendor_key(monkeypatch):
     monkeypatch.setattr("agent.talk.realtime_talk.RealtimeTalk", _FakeRealtimeTalk)
     ui = _FakeUI()
     settings = SimpleNamespace(
-        dashscope_api_key="", api_key="sk-deepseek-vendor", provider="deepseek",
+        dashscope_api_key="", api_key="sk-deepseek-vendor", vendor="deepseek",
     )
 
     await _realtime_talk(ui, settings)
@@ -168,7 +168,7 @@ async def test_talk_uses_api_key_when_provider_is_dashscope(monkeypatch):
     monkeypatch.setattr("agent.talk.realtime_talk.RealtimeTalk", _FakeRealtimeTalk)
     ui = _FakeUI()
     settings = SimpleNamespace(
-        dashscope_api_key="", api_key="sk-dashscope-native", provider="dashscope",
+        dashscope_api_key="", api_key="sk-dashscope-native", vendor="dashscope",
     )
 
     await _realtime_talk(ui, settings)

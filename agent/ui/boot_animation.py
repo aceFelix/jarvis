@@ -353,7 +353,7 @@ def _compose(canvas: BrailleCanvas, geo: ReactorGeo,
 # 命令提示行：用户要求必须单行展示。分隔符用单空格夹 ·（旧版双空格
 # 版 60 cells 超出面板内容宽被拆行；缩减至 54 cells 并配动态面板宽度）。作者：aceFelix
 _HELP_HINT = "/help 命令 · /voice 语音 · /talk 实时聊天 · /exit 退出"
-# 面板内容宽下限与余量（作者：aceFelix）。下限保证短 provider/model 时面板不局促；
+# 面板内容宽下限与余量（作者：aceFelix）。下限保证短 vendor/model 时面板不局促；
 # 余量吸收 cell_len 对 CJK 歧义宽字符（如 · ）与终端实际渲染的偏差。
 _BANNER_MIN_CONTENT_WIDTH = 40
 _BANNER_WIDTH_SLACK = 4
@@ -362,16 +362,16 @@ _BANNER_WIDTH_SLACK = 4
 def _banner_content_width(info: tuple[str, str, str]) -> int:
     """按会话信息动态计算面板内容宽（作者：aceFelix）。
 
-    必须单行的内容（/help 命令提示、provider/model 行）用 cell_len 实测，
+    必须单行的内容（/help 命令提示、vendor/model 行）用 cell_len 实测，
     取最长者 + 余量作为面板内容宽——保证它们永远一行装得下；
     workdir 行允许在面板内自动换行（不计入）。
     """
     from rich.cells import cell_len
 
-    provider, model, _workdir = info
+    vendor, model, _workdir = info
     widths = [cell_len(_HELP_HINT)]
-    if provider or model:
-        widths.append(cell_len(f"provider {provider}   model {model}"))
+    if vendor or model:
+        widths.append(cell_len(f"vendor {vendor}   model {model}"))
     return max(max(widths) + _BANNER_WIDTH_SLACK, _BANNER_MIN_CONTENT_WIDTH)
 
 
@@ -389,17 +389,17 @@ def _compact_banner(info: tuple[str, str, str]) -> Any:
     """紧凑会话信息面板（作者：aceFelix）。
 
     面板宽度按内容动态计算（_banner_total_width）：/help 命令提示与
-    provider/model 行必须单行完整展示（绝不用 no_wrap——它只截断不换行），
+    vendor/model 行必须单行完整展示（绝不用 no_wrap——它只截断不换行），
     workdir 超长时由 Panel 自动换行（用户预期）。标题由调用方单独成行，
     面板内不重复。用于：定格帧信息区、异常/中断路径兜底横幅。
     """
-    provider, model, workdir = info
+    vendor, model, workdir = info
 
     lines: list[Text] = []
-    if provider or model:
+    if vendor or model:
         line1 = Text()
-        line1.append("provider ", style="dim")
-        line1.append(provider, style=_color_for(0.7))
+        line1.append("vendor ", style="dim")
+        line1.append(vendor, style=_color_for(0.7))
         line1.append("   model ", style="dim")
         line1.append(model, style=_color_for(0.7))
         lines.append(line1)
@@ -514,7 +514,7 @@ _ART_GAP = 1
 
 
 def play_boot_animation(console: Console | None,
-                        provider: str, model: str, workdir: str) -> bool:
+                        vendor: str, model: str, workdir: str) -> bool:
     """播放启动动画（自适应尺寸 + 两阶段展示 + 静态横幅）。
 
     Phase-1 (0~1.0s):   启动渐亮 —— 反应炉从暗到亮逐步点亮
@@ -559,7 +559,7 @@ def play_boot_animation(console: Console | None,
     canvas = BrailleCanvas(geo.w, geo.h)
     start = time.monotonic()
     total = _BANNER_DURATION
-    info = (provider, model, workdir)
+    info = (vendor, model, workdir)
     _resize_check_every = 8  # 每 N 帧检测一次窗口缩放（~0.36s，够灵敏又不浪费）
 
     try:

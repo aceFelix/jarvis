@@ -131,13 +131,18 @@ def test_default_branch_survives_skill_load_error(monkeypatch):
 
 
 def test_complete_models(monkeypatch):
-    """/model 合并内置与自定义模型，自定义项带类型标签。"""
+    """/model 合并内置（运行时拉取）与自定义模型，自定义项带类型标签。"""
     settings = SimpleNamespace(
-        models={"claude-sonnet": "Claude sonnet"},
         custom_models={"my-gpt": {"model_type": "text", "name": "我的GPT"}},
     )
     monkeypatch.setattr(
         "agent.config.settings.load_settings", lambda *a, **k: settings
+    )
+    # 内置清单来自 agent/llm/builtin_models.py（运行时拉阿里云最新前 10），
+    # 这里替身掉，绝不能让单测发真实网络请求。
+    monkeypatch.setattr(
+        "agent.llm.builtin_models.fetch_builtin_models",
+        lambda s=None: {"claude-sonnet": "Claude sonnet"},
     )
     assert _docs("/model ") == ["claude-sonnet", "my-gpt"]
     assert _docs("/model my") == ["my-gpt"]

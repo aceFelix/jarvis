@@ -75,7 +75,7 @@
 </tr>
 <tr>
   <td width="33%"><img src="assets/screenshots/repl-chat6.png" width="100%"/><br/><sub>Answer: the memory system, knows you better</sub></td>
-  <td width="33%"><img src="assets/screenshots/model-manage.png" width="100%"/><br/><sub>/models management (11 vendors)</sub></td>
+  <td width="33%"><img src="assets/screenshots/model-manage.png" width="100%"/><br/><sub>/models management (17 vendors)</sub></td>
   <td width="33%"><img src="assets/screenshots/voice-manage.png" width="100%"/><br/><sub>/tts-voice management</sub></td>
 </tr>
 </table>
@@ -141,7 +141,9 @@
 | 🩺 **Knows what it is missing** | `/health caps` probes 13 capabilities for real (packages / binaries / **browser kernel** / credentials; `--deep` actually launches a browser and captures one screenshot as evidence). Tools whose prerequisites are missing are **blocked before the call**, with what is missing, the measured evidence and how to fix it — and the receipt states "this call did not run; do not report it as verified". `/repair` lets it reinstall what is missing (four whitelisted actions + six gates: over 200MB asks even in yolo, `/away` always escalates to pending, **a fix only counts as done after a re-probe**). When the model has no vision the prompt switches to fallback verification routes, and screenshot receipts say "attached", never "seen" | [Capability self-check](docs/architecture/20-能力自检与自我修复.md) (中文) |
 | 🔐 **Security baseline** | Five-layer permissions + four-level sandbox + operation audit + keyring encryption, hard-blocks dangerous ops | [Concepts](docs/guide/concepts.md#五层权限系统) |
 
-**Provider freedom**: 11 vendors supported (Alibaba DashScope / DeepSeek / OpenAI / Zhipu / Anthropic / Kimi / MiniMax / SiliconFlow / Xiaomi MiMo / Google Gemini / custom-compatible services); double-click to edit in `/models`, hot-switch while running.
+**Provider freedom**: 17 vendors supported (Alibaba Cloud DashScope / DeepSeek / Zhipu BigModel / Moonshot AI / Xiaomi MiMo / MiniMax / Tencent Cloud TokenHub / StepFun / Volcengine Ark / Baidu Qianfan / Huawei Cloud MaaS / OpenAI / Google AI / Anthropic / xAI / SiliconFlow / custom-compatible services); double-click to edit in `/models`, hot-switch while running.
+
+**Zero-config built-in models**: the built-in list is fetched at runtime from Alibaba Cloud DashScope — the **10 newest Qwen chat models** (voice / snapshot / special-purpose models excluded). The key defaults to the `DASHSCOPE_API_KEY` environment variable (you can also configure it yourself); everything else uses defaults, so there is no `[llm.models]` static table to maintain.
 
 > 📖 The detailed guides under `docs/guide/` are currently written in Simplified Chinese; the architecture docs and code comments follow the same language.
 

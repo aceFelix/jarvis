@@ -56,13 +56,13 @@ class TestDiagLog:
         assert "DEBUG" in content
 
     def test_default_level_is_info(self, log_path: Path) -> None:
-        diag.diag_log("provider", "info msg", level="info")
+        diag.diag_log("vendor", "info msg", level="info")
         content = log_path.read_text(encoding="utf-8")
         assert "info msg" in content
 
     def test_unknown_level_falls_back_to_info(self, log_path: Path) -> None:
         """未知级别回退到 info（value 20），高于默认 min_level 会写入。"""
-        diag.diag_log("provider", "unknown level msg", level="verbose")
+        diag.diag_log("vendor", "unknown level msg", level="verbose")
         content = log_path.read_text(encoding="utf-8")
         assert "unknown level msg" in content
 

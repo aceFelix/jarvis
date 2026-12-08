@@ -28,7 +28,7 @@ def save_custom_model(name: str, config: dict[str, str]) -> bool:
 
     2026-09 模型域拆分后实际写入实现移入 agent/config/models_config.py
     （保留注释的外科式 upsert，api_key 同时存系统 keyring）。
-    如果模型已存在则更新，否则追加。支持 name/base_url/api_key/provider_type/model_type。
+    如果模型已存在则更新，否则追加。支持 name/base_url/api_key/provider_sdk/model_type。
     返回 True 表示保存成功。
 
     @author aceFelix
@@ -39,7 +39,7 @@ def save_custom_model(name: str, config: dict[str, str]) -> bool:
 def save_last_model(model_name: str) -> bool:
     """保存最近使用的模型到 ~/.jarvis/models.toml 顶层 last_model 字段。
 
-    last_model 和 model/provider/base_url 一样是顶层字段（不在 [llm] 节内），
+    last_model 和 model/vendor/base_url 一样是顶层字段（不在 [llm] 节内），
     这样 _apply_toml 才能正确读取。下次启动时若未指定 --model，会自动恢复此模型。
     返回 True 表示保存成功。
 

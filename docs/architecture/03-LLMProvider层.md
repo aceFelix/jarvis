@@ -20,7 +20,7 @@ LLMProvider (抽象基类)
     └─ MockProvider      → 无后端          → 测试/离线
 ```
 
-Provider 的装配与厂商识别由 [provider_registry.py](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/llm/provider_registry.py) 的配置表统一驱动（A-04）。
+Provider SDK 的装配与 Vendor 识别由 [provider_sdk_registry.py](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/llm/provider_sdk_registry.py) 的配置表统一驱动（A-04）。
 
 ## 二、核心文件
 
@@ -32,7 +32,7 @@ Provider 的装配与厂商识别由 [provider_registry.py](file:///e:/2.MyProje
 | [dashscope_provider.py](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/llm/dashscope_provider.py) | DashScope SDK 原生协议 |
 | [zai_provider.py](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/llm/zai_provider.py) | 智谱 zai-sdk 原生协议（GLM 系列） |
 | [mock.py](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/llm/mock.py) | Mock Provider（测试/离线） |
-| [provider_registry.py](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/llm/provider_registry.py) | 厂商注册表（配置表驱动装配 + URL 检测） |
+| [provider_sdk_registry.py](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/llm/provider_sdk_registry.py) | Provider SDK 注册表（配置表驱动装配 + URL 检测 Vendor） |
 | [thinking.py](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/llm/thinking.py) | 思考模式参数配置表（策略化取代 if-else） |
 | [errors.py](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/llm/errors.py) | LLM 错误分类（鉴权/限流/模型不存在等 → 可操作提示） |
 | [text_tool_calls.py](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/llm/text_tool_calls.py) | 文本态工具调用兜底解析（DSML/XML 泄漏 → 真实 ToolCall） |
@@ -102,18 +102,18 @@ class LLMProvider(abc.ABC):
 - 图片是否随消息发送只能问 `model_capability.model_has_vision()`：
   **只有明确声明 multimodal 才算有视觉**，`unknown`（没人填过）按无视觉处理
 
-## 五、Provider 注册表驱动（A-04）
+## 五、Provider SDK 注册表驱动（A-04）
 
-[provider_registry.py](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/llm/provider_registry.py) 把厂商信息收敛到一张表：
+[provider_sdk_registry.py](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/llm/provider_sdk_registry.py) 把接入协议信息收敛到一张表：
 
 ```python
 @dataclass
-class ProviderMeta:
-    api_format: str          # 对应 settings.api_format
+class ProviderSDKMeta:
+    provider_sdk: str        # 对应 settings.provider_sdk（openai / anthropic / dashscope_sdk / zai / mock ...）
     name: str                # 显示名称（也是 THINKING_CONFIGS 的 key）
     module_path: str         # Provider 类导入路径（延迟导入避免循环依赖）
     init_keys: tuple[str]    # 构造参数对应的 Settings 字段
-    url_patterns: tuple[str] # base_url 子串 → 自动识别厂商
+    url_patterns: tuple[str] # base_url 子串 → 自动识别所属 Vendor
     thinking_key: str | None # 对应 THINKING_CONFIGS 的 key
     # 没有 model_type 字段：视觉能力由「厂商 × 具体模型」两维决定，放在厂商级
     # 只能给一个默认值，而任何默认值都会被当成事实（以前默认 multimodal
@@ -124,7 +124,7 @@ class ProviderMeta:
 
 **注册表条目**（新增厂商只需加一行）：
 
-| api_format | 厂商 | Provider 类 | thinking_key |
+| provider_sdk | 厂商 | Provider 类 | thinking_key |
 |---|---|---|---|
 | `mock` | Mock | MockProvider | — |
 | `anthropic` | Claude | AnthropicProvider | — |
@@ -132,9 +132,9 @@ class ProviderMeta:
 | `dashscope` | 阿里云（兼容接口） | OpenAIProvider | dashscope |
 | `deepseek` | DeepSeek | OpenAIProvider | deepseek |
 | `zhipu` | 智谱（兼容接口） | OpenAIProvider | zhipu |
-| `moonshot` | Moonshot | OpenAIProvider | — |
-| `minimax` | MiniMax | OpenAIProvider | — |
-| `xiaomimimo` | 小米 MiMo | OpenAIProvider | — |
+| `moonshot` | Moonshot | OpenAIProvider | moonshot |
+| `minimax` | MiniMax | OpenAIProvider | minimax |
+| `xiaomimimo` | 小米 MiMo | OpenAIProvider | xiaomimimo |
 | `google` | Google AI | OpenAIProvider | — |
 | `siliconflow` | 硅基流动 | OpenAIProvider | — |
 | `dashscope_sdk` | 阿里云（原生 SDK） | DashScopeProvider | dashscope_sdk |
@@ -144,7 +144,7 @@ class ProviderMeta:
 替换了原先 `_derive_name()` 的 if-else 链（如 `api.deepseek.com` → deepseek、`open.bigmodel.cn` → zhipu）。
 
 **为什么配置表驱动**：此前每加一个厂商就要改 `_build_provider` 的 if-else。
-现在新增厂商只加一行 `ProviderMeta`，工厂函数零改动。
+现在新增接入协议只加一行 `ProviderSDKMeta`，工厂函数零改动。
 
 ## 六、四类 Provider 实现
 
@@ -307,23 +307,25 @@ elif event.type == "content_block_delta":
 **为什么接入原生 SDK**：GLM 系列经 OpenAI 兼容接口存在消息格式兼容问题（tool_calls 需 `content: null`、tool 消息需 string content）
 和性能损耗；原生 SDK 规避这些问题，工具调用后能稳定续生成回复。
 
-## 七、Provider 选择逻辑
+## 七、Provider SDK 选择逻辑
 
-在 [bootstrap.py](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/bootstrap.py) 的 `_build_provider()` 中通过 `PROVIDER_REGISTRY` 配置表选择：
+在 [bootstrap.py](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/bootstrap.py) 的 `_build_provider()` 中通过 `PROVIDER_SDK_REGISTRY` 配置表选择：
 
 ```python
 def _build_provider(settings: Settings, model_type: str = "unknown"):
-    from agent.llm.provider_registry import PROVIDER_REGISTRY
-    fmt = settings.api_format.lower()
-    meta = PROVIDER_REGISTRY.get(fmt)
+    from agent.llm.provider_sdk_registry import PROVIDER_SDK_REGISTRY
+    sdk = settings.provider_sdk.lower()
+    meta = PROVIDER_SDK_REGISTRY.get(sdk)
     if not meta:
-        raise ValueError(f"未知 provider: {fmt}（可选: {', '.join(PROVIDER_REGISTRY.keys())}）")
+        raise ValueError(f"未知 provider_sdk: {sdk}（可选: {', '.join(PROVIDER_SDK_REGISTRY.keys())}）")
     # 从 settings 收集 init_keys 指定的构造参数（model_type 由调用方传入）
     ...
     return meta.create(**kwargs)
 ```
 
-新增厂商 = 在 `PROVIDER_REGISTRY` 加一行 `ProviderMeta`，工厂函数无需修改。
+新增接入协议 = 在 `PROVIDER_SDK_REGISTRY` 加一行 `ProviderSDKMeta`，工厂函数无需修改。
+`init_keys` 必须与 Provider 构造参数名一字不差，由 `tests/llm/test_provider_registry.py`
+的契约测试钉住（2026-12-08 启动崩溃事故后补）。
 
 ## 八、思考模式控制（A-02 策略化）
 
@@ -349,9 +351,33 @@ THINKING_CONFIGS = {
     "dashscope_sdk":ThinkingConfig(placement="top_level", field="enable_thinking", budget_field="thinking_budget", budget_map={"low":512,"medium":2000,"high":8000}),
     "zai_sdk":      ThinkingConfig(placement="top_level", field="thinking", on_value={"type":"enabled"}, reasoning_effort="high", effort_map={"low":"low","medium":"medium","high":"high"}),
     "xiaomimimo":   ThinkingConfig(placement="extra_body", field="thinking", on_value={"type":"enabled"}, off_value={"type":"disabled"}),  # 仅开/关
-    "moonshot":     ThinkingConfig(placement="extra_body", field="thinking", on_value={"type":"enabled"}, effort_map={"low":"low","medium":"high","high":"max"}),
+    "moonshot":     ThinkingConfig(placement="extra_body", field="thinking", on_value={"type":"enabled"}, effort_map={"low":"low","medium":"high","high":"max"}),  # K2.x 及更早
+    "minimax":      ThinkingConfig(placement="extra_body", field="thinking", on_value={"type":"adaptive"}, off_value={"type":"disabled"}, reasoning_effort="high", effort_map={"low":"low","medium":"medium","high":"high"}),
 }
+
+# Kimi K3 / K3.1 Pro 专用（无开关字段，仅顶层 reasoning_effort）
+MOONSHOT_K3_CONFIG = ThinkingConfig(
+    placement="extra_body", field="",
+    reasoning_effort="high", effort_map={"low":"low","medium":"high","high":"max"},
+)
+
+# 取规则：厂商 + 型号（同一厂商不同型号口径可能不同）
+thinking_config_for(vendor, model) -> ThinkingConfig | None
 ```
+
+> **MiniMax 注意**：OpenAI / Anthropic 两个兼容端点都只认 `adaptive` / `disabled`（不认
+> `enabled`）；`M4` / `M3.1-Flash` / `M2.x` **强制思考**，传 `disabled` 会 `400`。
+> 判据收敛在 `minimax_thinking_forced_on(model)`（[thinking.py](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/llm/thinking.py)），
+> 两个 Provider 的 `can_disable_thinking()` 共用；`/think off` 对这类型号改为下发
+> `adaptive` + 最低档 `low`，不再照发 `disabled`。
+
+> **Kimi K3 注意**：K3 / K3.1 Pro **不支持 `thinking` 参数**（官方明确不应传入），
+> 始终推理且 Preserved Thinking 始终开启，只能顶层 `reasoning_effort`（low/high/max，
+> 默认 max）。同一厂商不同型号口径不同，故取规则走
+> `thinking_config_for(vendor, model)`：`kimi-k3*` → `MOONSHOT_K3_CONFIG`（无开关字段、
+> 仅强度），更早的 K2.x 仍用表内 `moonshot`（`thinking.type` 开关）。`apply_thinking`
+> 在 `field` 为空时只写强度、不写开关。历史 `reasoning_content` 对 moonshot / minimax
+> 自动随 assistant 消息回传。
 
 统一入口 `apply_thinking(request_kwargs, config, thinking_on, thinking_budget=0, effort=None)`：
 - 按 `placement` 决定开关字段去向（extra_body / 顶层 kwargs）
@@ -460,7 +486,7 @@ Provider 把内部 `ImageContent(data, media_type)` 转换成各自格式。
 
 ```toml
 [llm.custom_models."glm-4.7-flash"]
-api_format = "zai"               # openai/anthropic/dashscope/dashscope_sdk/zai ...
+provider_sdk = "zai"               # openai/anthropic/dashscope/dashscope_sdk/zai ...
 base_url = ""
 api_key = "sk-xxx"
 model_type = "text"              # text 纯文本 / multimodal 多模态；没写=unknown（按无视觉处理）
@@ -468,7 +494,7 @@ vendor = "zhipu"                 # 故障转移按 vendor 匹配
 ```
 
 启动时加载到 `settings.custom_models`，故障转移时按 `vendor` 查找备选模型
-（`_try_failover` 优先使用 `api_format` 字段重建 provider，兼容旧 `provider_type`）。
+（`_try_failover` 优先使用 `provider_sdk` 字段重建 provider，兼容旧 `provider_sdk`）。
 API Key 同时存入系统 keyring（S-01），展示时经 [mask.py](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/utils/mask.py) 脱敏（S-03）。
 
 ### 12.1 在线模型目录（/models 自动拉取）
@@ -479,6 +505,28 @@ API Key 同时存入系统 keyring（S-01），展示时经 [mask.py](file:///e:
 - `agent/model_manager.py` 的 `_vendor_catalog_options` 在表单「模型名」获得焦点时调用，最多展示 5 个；手动输入始终保留。
 - 排序：DashScope 按 qwen 版本/`max>plus>flash`/别名优先，智谱按 `glm-5.4 > 5.3 > 5 > 4.7…`，并过滤 embedding/tts/asr/rerank 等非对话模型。
 - Key 解析顺序：表单输入 > keyring > 厂商环境变量（`ZAI_API_KEY` / `KIMI_API_KEY` / `MIMO_API_KEY`，兼容旧变量名）。
+
+### 12.2 内置模型清单（运行时拉取，2026-12-08 起）
+
+`agent/llm/builtin_models.py` 是「内置模型是什么、怎么连」的唯一真源：
+
+- `fetch_builtin_models(settings) -> {模型 id: 描述}`：向阿里云百炼
+  `GET /compatible-mode/v1/models` 拉全量，按口径过滤后按 `created` 降序取**前 10**。
+  过滤口径：只留 `qwen*` 自研（排除第三方托管）、排除日期快照副本
+  （`-YYYY-MM-DD` / `-YYMMDD` / `-MMDD`）、排除语音/实时/全模态
+  （`asr/tts/audio/voice/speech/sambert/cosyvoice/realtime/omni`）与专用模型
+  （`research/intent/doc/gui/ocr/embed/rerank/translate/character`、`qwen-mt-*`）。
+- `builtin_model_ids(settings)`：替代旧判定 `name in settings.models`（该字段已删除）。
+- `builtin_endpoint(settings) -> (provider_sdk, base_url, api_key)`：内置模型固定走
+  OpenAI 兼容 + 百炼端点；只有顶层显式配置本身就是百炼 host（用户自建网关）才沿用它的
+  base_url。key 链：显式 `dashscope_api_key` > keyring > 环境变量 `DASHSCOPE_API_KEY`。
+- 进程内缓存（按 key 的 sha256），**成功才缓存**，失败下次重试；没 key / 拉取失败返回
+  `{}`，调用方提示去配 Key，**不读任何配置文件兜底**。
+- 消费点：`/models` 与 `/model <prefix>`（`commands/handlers/model_commands.py`）、
+  `model_manager._list_models` / `_build_switched_provider` / `_edit_builtin_model`、
+  `ui/slash_completer.py`、桌面壳 `serve/engine/model_admin.py`、首启 `config/onboarding.py`。
+- 视觉能力不再有「发货清单一律多模态」的例外：按模型 id 启发式
+  （`model_capability.infer_model_type_from_id`：`vl`/`omni`/`vision` → `multimodal`）。
 
 ## 十三、Prompt 缓存统计
 
@@ -555,7 +603,7 @@ class Usage:
 
 - 返回固定/回显式响应
 - 用于单元测试、离线开发、CI 环境
-- `api_format = "mock"` 时自动选择
+- `provider_sdk = "mock"` 时自动选择
 
 ## 十五、设计取舍
 

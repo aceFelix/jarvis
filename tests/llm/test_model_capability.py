@@ -7,8 +7,9 @@
   写着「图片已回传: 是」。2026-11-03 那次贪吃蛇里「假设我能看到 → 汇报我验证过」
   就是这么来的。
 - 过度方向：为了修上面那条，把所有默认值一刀切改成 unknown / 按无视觉处理，
-  于是 `configs/models.toml` 里发货配好的 5 个 qwen 模型集体看不见图（DashScope
-  还会拿 "400 url error"）。这条同样有测钉住（见 TestResolve 的 builtin 两例）。
+  于是本该能看图的模型集体看不见图（DashScope 还会拿 "400 url error"）。这条
+  同样有测钉住（见 TestResolve 的 builtin 两例）：内置清单 2026-12-08 起改为
+  运行时拉取，视觉能力按模型 id 启发式判定（vl/omni/vision → 多模态）。
 
 另有一批契约测盯着「别再散开」：判据只能来自 `model_has_vision`，四个 provider
 都得有这一分支，工具措辞只能来自 `image_receipt`。这类断言是文本级的，因为要防
@@ -44,13 +45,13 @@ from agent.llm.dashscope_provider import (
     _messages_to_dashscope_multimodal,
 )
 from agent.llm.model_capability import (
-    BUILTIN_MODEL_TYPE,
     IMAGE_OMITTED_NOTE,
     MODEL_TYPE_MULTIMODAL,
     MODEL_TYPE_TEXT,
     MODEL_TYPE_UNKNOWN,
     MODEL_TYPES,
     describe_model_type,
+    infer_model_type_from_id,
     model_has_vision,
     normalize_model_type,
     resolve_model_type,
@@ -58,7 +59,7 @@ from agent.llm.model_capability import (
     vision_tag,
 )
 from agent.llm.openai_provider import OpenAIProvider, _messages_to_openai
-from agent.llm.provider_registry import PROVIDER_REGISTRY, ProviderMeta
+from agent.llm.provider_sdk_registry import PROVIDER_SDK_REGISTRY, ProviderSDKMeta
 from agent.llm.zai_provider import ZaiProvider
 
 _IMG = ImageContent(data="AAAB", media_type="image/png")
@@ -168,22 +169,33 @@ class TestResolve:
         s = _settings(model="m", custom_models={"m": {"model_type": declared}})
         assert resolve_model_type(s) == declared
 
-    def test_builtin_without_override_keeps_shipped_declaration(self) -> None:
-        """内置清单不能被打成看不见——那是用新错误修旧错误。
+    def test_builtin_without_override_uses_id_heuristic(self) -> None:
+        """内置清单 2026-12-08 起改为运行时拉取，不再有「发货清单一律多模态」。
 
-        `configs/models.toml` 的 [llm.models] 是维护者手写的发货表；qwen3.x 走
-        DashScope 多模态端点，改成 Generation 会 "400 url error"。
+        视觉能力按模型 id 判定：`qwen3-vl-plus` 这类带 vl/omni/vision 的才多模态，
+        `qwen3.8-flash` 这类纯文本模型不能被当成能看图（发图会 400）。
         """
-        s = _settings(model="qwen3.7-plus", custom_models={})
-        assert resolve_model_type(s) == BUILTIN_MODEL_TYPE
+        s = _settings(model="qwen3-vl-plus", custom_models={})
+        assert resolve_model_type(s) == MODEL_TYPE_MULTIMODAL
         assert model_has_vision(resolve_model_type(s)) is True
 
-    def test_builtin_exception_is_documented_not_accidental(self) -> None:
-        """例外值必须是 multimodal 常量本身，别哪天被顺手改成 unknown。"""
-        assert BUILTIN_MODEL_TYPE == MODEL_TYPE_MULTIMODAL
+        s = _settings(model="qwen3.8-flash", custom_models={})
+        assert resolve_model_type(s) == MODEL_TYPE_TEXT
+        assert model_has_vision(resolve_model_type(s)) is False
+
+    def test_id_heuristic_is_conservative(self) -> None:
+        """启发式只认三个关键词，其余（含空串）一律 text，不猜 unknown。
+
+        内置模型是运行时从阿里云拉来的真实型号，命名规律稳定；判成 unknown 会让
+        本该能看图的模型静默丢能力，所以给确定值，而确定值取保守那一侧。
+        """
+        assert infer_model_type_from_id("qwen3-vl-plus") == MODEL_TYPE_MULTIMODAL
+        assert infer_model_type_from_id("qwen-omni-turbo") == MODEL_TYPE_MULTIMODAL
+        assert infer_model_type_from_id("qwen3.8-max") == MODEL_TYPE_TEXT
+        assert infer_model_type_from_id("") == MODEL_TYPE_TEXT
 
     def test_builtin_with_override_uses_the_override(self) -> None:
-        """/models 改内置模型写的就是 custom_models[name] —— 声明优先于发货默认。"""
+        """/models 改内置模型写的就是 custom_models[name] —— 声明优先于 id 启发式。"""
         s = _settings(model="qwen3.7-plus", custom_models={"qwen3.7-plus": {"model_type": MODEL_TYPE_TEXT}})
         assert resolve_model_type(s) == MODEL_TYPE_TEXT
 
@@ -197,7 +209,7 @@ class TestResolve:
 
     def test_bare_object_does_not_crash(self) -> None:
         """缺字段的 settings 替身要走下去，不能把提示词组装或 provider 构造搞挂。"""
-        assert resolve_model_type(object()) == BUILTIN_MODEL_TYPE
+        assert resolve_model_type(object()) == MODEL_TYPE_TEXT
 
 
 # ---------------------------------------------------------------------------
@@ -369,11 +381,11 @@ class TestProviderSurfaceContract:
 
     def test_anthropic_receives_model_type_from_registry(self) -> None:
         """注册表不下发 model_type，AnthropicProvider 的参数就永远是构造默认值。"""
-        assert "model_type" in PROVIDER_REGISTRY["anthropic"].init_keys
+        assert "model_type" in PROVIDER_SDK_REGISTRY["anthropic"].init_keys
 
     def test_vendor_meta_has_no_model_type_default(self) -> None:
         """厂商级默认值是这次的源头之一，不许回来（视觉是厂商×模型两维决定的）。"""
-        assert not hasattr(ProviderMeta(), "model_type")
+        assert not hasattr(ProviderSDKMeta(), "model_type")
 
 
 class TestToolReceiptContract:
@@ -431,8 +443,14 @@ class TestVisionPromptSection:
         s = _settings(model="m", custom_models={"m": {"model_type": MODEL_TYPE_MULTIMODAL}})
         assert self._section(s) == ""
 
-    def test_builtin_shipped_model_gets_zero_bytes(self) -> None:
-        assert self._section(_settings(model="qwen3.7-plus")) == ""
+    def test_builtin_model_follows_id_heuristic(self) -> None:
+        """内置模型（运行时从阿里云拉取）没有覆盖配置时按 id 判视觉能力。
+
+        2026-12-08 起内置清单不再来自 `[llm.models]` 静态表，原先「发货清单一律
+        多模态」的例外随之失效：`qwen3-vl-plus` 能看图，`qwen3.7-plus` 不能。
+        """
+        assert self._section(_settings(model="qwen3-vl-plus")) == ""
+        assert self._section(_settings(model="qwen3.7-plus")).startswith("# 当前模型的视觉输入")
 
     def test_none_settings_is_silent(self) -> None:
         """拿不到 settings 时装作没这回事，而不是宣称模型看不见。"""
@@ -452,7 +470,7 @@ class TestVisionPromptSection:
     def test_explicit_model_name_overrides_snapshot(self) -> None:
         """切换后的新模型必须拿到自己的段——settings.model 是启动快照。"""
         s = _settings(
-            model="qwen3.7-plus",
+            model="qwen3-vl-plus",
             custom_models={"tiny": {"model_type": MODEL_TYPE_TEXT}},
         )
         assert self._section(s) == ""

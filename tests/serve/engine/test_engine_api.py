@@ -16,11 +16,39 @@ import asyncio
 import queue
 from types import SimpleNamespace
 
+import pytest
+
+import agent.llm.builtin_models as builtin_models
 from agent import session_manager as session_manager_mod
 from agent.config.settings import Settings
 from agent.core.message import Message, TextContent, ToolResultContent, ToolUseContent
 from agent.serve.engine.api import WorkbenchAPI
 from agent.serve.engine.engine import ChatEngine, _messages_to_render
+
+
+@pytest.fixture(autouse=True)
+def _no_builtin_network(monkeypatch):
+    """内置清单替身（默认空）：2026-12-08 起内置模型运行时从阿里云百炼拉取，
+    单测绝不能发真实网络请求。需要内置项的用例自己用 ``_patch_builtin`` 覆盖。
+    """
+    monkeypatch.setattr(builtin_models, "fetch_builtin_models", lambda settings=None: {})
+    monkeypatch.setattr(builtin_models, "builtin_model_ids", lambda settings=None: set())
+    monkeypatch.setattr(
+        builtin_models, "builtin_endpoint",
+        lambda settings=None: (
+            "openai", "https://dashscope.aliyuncs.com/compatible-mode/v1", "",
+        ),
+    )
+
+
+def _patch_builtin(monkeypatch, mapping: dict[str, str]) -> None:
+    """把内置清单替成给定映射（覆盖 autouse 的空清单）。"""
+    monkeypatch.setattr(
+        builtin_models, "fetch_builtin_models", lambda settings=None: dict(mapping)
+    )
+    monkeypatch.setattr(
+        builtin_models, "builtin_model_ids", lambda settings=None: set(mapping)
+    )
 
 
 # ---- 历史消息渲染 ----
@@ -254,7 +282,7 @@ def test_api_get_state_and_lists():
     """get_state 含模型/音色字段；模型/音色列表至少包含当前项。"""
     api, _, _ = _make_api()
     state = api.get_state()
-    assert {"provider", "model", "tts_voice", "realtime_model", "realtime_voice", "workdir"} <= set(state.keys())
+    assert {"vendor", "model", "tts_voice", "realtime_model", "realtime_voice", "workdir"} <= set(state.keys())
 
     voices = api.list_voices()
     assert voices and voices[0]["current"] is True
@@ -267,12 +295,15 @@ def test_api_get_state_and_lists():
         assert any(m["current"] for m in models)
 
 
-def test_api_list_models_includes_builtin_and_custom():
-    """list_models 与 /models 对齐：内置表 + 自定义表全覆盖，当前模型置顶标 current。"""
+def test_api_list_models_includes_builtin_and_custom(monkeypatch):
+    """list_models 与 /models 对齐：内置清单 + 自定义表全覆盖，当前模型置顶标 current。"""
+    _patch_builtin(monkeypatch, {
+        "qwen3.7-plus": "通义千问 3.7 Plus",
+        "qwen3.6-flash": "通义千问 3.6 Flash",
+    })
     settings = Settings(
-        provider="dashscope",
+        vendor="dashscope",
         model="qwen3.7-plus",
-        models={"qwen3.7-plus": "通义千问 3.7 Plus", "qwen3.6-flash": "通义千问 3.6 Flash"},
         custom_models={
             "glm-4.7": {"vendor": "zhipu", "model_type": "text"},
             "qwen3.7-plus": {"vendor": "dashscope"},  # 内置名的自定义覆盖：不重复列出

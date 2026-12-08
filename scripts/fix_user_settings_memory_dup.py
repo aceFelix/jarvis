@@ -50,7 +50,7 @@ if not anchor.search(c):
 c = anchor.sub(lambda m: m.group(1) + "\n" + merge, c, count=1)
 
 # 3. [memory.refine_model] 表名与 provider 字段不被解析器识别，
-#    改为标准 [memory.refine] + api_format（model/api_key 行原样保留，不触碰密钥）
+#    改为标准 [memory.refine] + provider_sdk（model/api_key 行原样保留，不触碰密钥）
 refine = re.compile(
     r"(?m)^\[memory\.refine_model\][^\r\n]*\r?\nprovider = \"dashscope\"[^\r\n]*\r?\n"
 )
@@ -59,7 +59,7 @@ if not refine.search(c):
 c = refine.sub(
     "[memory.refine]\n"
     "# 独立提炼模型（原表名 refine_model / provider 字段不被解析器识别，已修正为标准字段）\n"
-    'api_format = "dashscope"\n',
+    'provider_sdk = "dashscope"\n',
     c,
     count=1,
 )

@@ -334,7 +334,7 @@ def test_email_config_set_persist_failure_keeps_runtime(monkeypatch):
 def test_models_edit_field_validation():
     """models.edit：缺 name / 非法枚举 → ValueError（回执 ok=false，不写盘）。
 
-    与 models.add 同口径，但 api_format / model_type 允许留空（留空 = 沿用
+    与 models.add 同口径，但 provider_sdk / model_type 允许留空（留空 = 沿用
     现值），所以只有非空值才落枚举校验。
     """
     server = _make_server()
@@ -343,7 +343,7 @@ def test_models_edit_field_validation():
     with pytest.raises(ValueError):
         server._rpc_models_edit({"name": "   "})
     with pytest.raises(ValueError):
-        server._rpc_models_edit({"name": "m1", "api_format": "grpc"})
+        server._rpc_models_edit({"name": "m1", "provider_sdk": "grpc"})
     with pytest.raises(ValueError):
         server._rpc_models_edit({"name": "m1", "model_type": "audio"})
 

@@ -69,7 +69,7 @@ def validate_alias_map(spec: "ConfigSpec", value: Any) -> dict[str, str]:
 
 #: 自定义模型允许写的字段（未知字段一律拒绝，防拼错写出半残配置）
 CUSTOM_MODEL_FIELDS: tuple[str, ...] = (
-    "name", "provider_type", "model_type", "base_url", "api_key_env", "max_tokens",
+    "name", "provider_sdk", "model_type", "base_url", "api_key_env", "max_tokens",
 )
 
 #: model_table 的操作名

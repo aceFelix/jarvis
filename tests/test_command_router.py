@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import pytest
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from agent.commands.router import CommandContext, dispatch_command
@@ -21,8 +22,8 @@ def cmd_ctx():
     ui._console = MagicMock()
 
     settings = MagicMock()
-    settings.api_format = "openai"
-    settings.provider = "openai"
+    settings.provider_sdk = "openai"
+    settings.vendor = "openai"
     settings.workdir = "/tmp"
     settings.permission_mode = MagicMock()
     settings.permission_mode.value = "default"
@@ -34,7 +35,8 @@ def cmd_ctx():
     settings.keep_recent_messages = 4
     settings.vendor_fallback = True
     settings.custom_models = {}
-    settings.models = {"deepseek-chat": "DeepSeek Chat", "gpt-4o": "GPT-4o"}
+    # 内置清单 2026-12-08 起运行时从阿里云拉取，命令层用 fetch_builtin_models；
+    # 这里不打桩的话 /models、/model 会发真实网络请求（见各用例内的 patch）。
     settings.system_prompt_append = ""
     settings.verbose = False
 
@@ -113,6 +115,7 @@ async def test_models_command_switches_model(cmd_ctx):
     new_loop = MagicMock()
 
     with patch("agent.commands.handlers.model_commands.pick_from_grouped_list", return_value="deepseek-chat"), \
+         patch("agent.commands.handlers.model_commands.fetch_builtin_models", return_value={"deepseek-chat": "DeepSeek Chat"}), \
          patch("agent.commands.handlers.model_commands._switch_model", return_value=(new_provider, new_loop, "deepseek-chat")):
         result = await dispatch_command(cmd_ctx, "/models")
 
@@ -128,12 +131,80 @@ async def test_model_prefix_switches_model(cmd_ctx):
     new_provider = MagicMock()
     new_loop = MagicMock()
 
-    with patch("agent.commands.handlers.model_commands._switch_model", return_value=(new_provider, new_loop, "deepseek-chat")):
+    with patch("agent.commands.handlers.model_commands.fetch_builtin_models", return_value={"deepseek-chat": "DeepSeek Chat"}), \
+         patch("agent.commands.handlers.model_commands._switch_model", return_value=(new_provider, new_loop, "deepseek-chat")):
         result = await dispatch_command(cmd_ctx, "/model deep")
 
     assert result is True
     assert cmd_ctx.model == "deepseek-chat"
     assert cmd_ctx.loop is new_loop
+
+
+@pytest.mark.asyncio
+async def test_models_add_current_model_forces_rebuild(cmd_ctx):
+    """/models 刚补上的配置若正是当前运行模型：保存后必须 force 重建 provider。
+
+    回归（真机 2026-12-08）：启动时模型不在 custom_models 里（顶层端点不对），
+    用户用 /models 补上配置后，provider 仍是启动快照 —— 「已保存」之后下一句
+    仍打旧端点拿 404。
+    """
+    settings = cmd_ctx.settings
+    settings.custom_models = {}
+    new_provider = MagicMock()
+    new_loop = MagicMock()
+    switch = MagicMock(return_value=(new_provider, new_loop, "gpt-4o"))
+
+    def _add(_ui, s):
+        s.custom_models["gpt-4o"] = {
+            "vendor": "deepseek", "provider_sdk": "openai",
+            "base_url": "https://api.deepseek.com/v1", "api_key": "k",
+        }
+        return True
+
+    with patch("agent.commands.handlers.model_commands.pick_from_grouped_list",
+               side_effect=["__jarvis_add_model__", None]), \
+         patch("agent.commands.handlers.model_commands.fetch_builtin_models", return_value={}), \
+         patch("agent.commands.handlers.model_commands._add_custom_model_flow", side_effect=_add), \
+         patch("agent.commands.handlers.model_commands._switch_model", switch):
+        result = await dispatch_command(cmd_ctx, "/models")
+
+    assert result is True
+    switch.assert_called_once()
+    assert switch.call_args.kwargs["force"] is True
+    assert cmd_ctx.provider is new_provider
+
+
+@pytest.mark.asyncio
+async def test_models_pick_current_model_rebuilds_when_endpoint_stale(cmd_ctx):
+    """在列表里选中「当前模型」但它的配置端点与运行中不一致：必须 force 重建。
+
+    以前这里只提示「已经是当前模型」，用户补完配置以为生效了，下一句仍打旧端点。
+    """
+    settings = cmd_ctx.settings
+    settings.custom_models = {
+        "gpt-4o": {
+            "vendor": "deepseek", "provider_sdk": "openai",
+            "base_url": "https://api.deepseek.com/v1", "api_key": "k",
+        },
+    }
+    # 运行中的 provider 实际是按百炼端点建的（启动快照）
+    cmd_ctx.provider._endpoint_snapshot = SimpleNamespace(
+        provider_sdk="openai",
+        base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
+        api_key="bailian",
+    )
+    new_provider = MagicMock()
+    new_loop = MagicMock()
+    switch = MagicMock(return_value=(new_provider, new_loop, "gpt-4o"))
+
+    with patch("agent.commands.handlers.model_commands.pick_from_grouped_list", return_value="gpt-4o"), \
+         patch("agent.commands.handlers.model_commands.fetch_builtin_models", return_value={}), \
+         patch("agent.commands.handlers.model_commands._switch_model", switch):
+        result = await dispatch_command(cmd_ctx, "/models")
+
+    assert result is True
+    switch.assert_called_once()
+    assert switch.call_args.kwargs["force"] is True
 
 
 @pytest.mark.asyncio

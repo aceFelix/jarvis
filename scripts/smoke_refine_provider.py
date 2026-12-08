@@ -20,7 +20,7 @@ from agent.core.memory.profile_refiner import _build_refine_provider, _call_llm
 async def main() -> int:
     s = load_settings()
     print(f"[1] refine 配置: model={s.profile_refine_model} "
-          f"api_format={s.profile_refine_provider or '(继承)'} "
+          f"provider_sdk={s.profile_refine_provider_sdk or '(继承)'} "
           f"api_key={'(留空→走解析链)' if not s.profile_refine_api_key else '(显式配置)'}")
 
     provider = _build_refine_provider(s)

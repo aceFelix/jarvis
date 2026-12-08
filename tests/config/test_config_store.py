@@ -26,7 +26,7 @@ def cfg(tmp_path: Path) -> Path:
 
 def test_model_scalar_lands_in_models_toml(cfg: Path):
     models = cfg.parent / "models.toml"
-    assert write_spec_value(get_spec("provider"), "deepseek", settings_path=cfg)
+    assert write_spec_value(get_spec("vendor"), "deepseek", settings_path=cfg)
     assert "deepseek" in models.read_text(encoding="utf-8")
     # 绝不能落到 settings.toml
     assert "deepseek" not in cfg.read_text(encoding="utf-8")
@@ -41,15 +41,13 @@ def test_settings_store_still_lands_in_settings_toml(cfg: Path):
     assert not models.exists() or "glm-4.6" not in models.read_text(encoding="utf-8")
 
 
-def test_alias_map_writes_table_block(cfg: Path):
-    models = cfg.parent / "models.toml"
-    ok = write_spec_value(
-        get_spec("models"), {"qwen3.8-max": "通义千问"}, settings_path=cfg
-    )
-    assert ok
-    text = models.read_text(encoding="utf-8")
-    assert "[llm.models]" in text
-    assert "通义千问" in text
+def test_builtin_alias_map_spec_is_gone(cfg: Path):
+    """`[llm.models]` 静态内置表的配置项自 2026-12-08 起已删除。
+
+    内置清单改为运行时从阿里云百炼拉取最新前 10（见 agent/llm/builtin_models.py），
+    所以不再有「往 models.toml 写别名表」这条自助配置路径。
+    """
+    assert get_spec("models") is None
 
 
 def test_model_table_add_writes_custom_model_section(cfg: Path):
@@ -58,7 +56,7 @@ def test_model_table_add_writes_custom_model_section(cfg: Path):
     ok = write_spec_value(
         get_spec("custom_models"),
         {"op": "add", "name": "glm-x",
-         "fields": {"provider_type": "openai", "model_type": "text"}},
+         "fields": {"provider_sdk": "openai", "model_type": "text"}},
         settings_path=cfg,
     )
     assert ok is True
@@ -80,7 +78,7 @@ class TestInverseValue:
     """撤销一次写入 = 算出"能抵消它的那次写入"。"""
 
     def test_scalar_inverse_is_old_value(self):
-        spec = get_spec("provider")
+        spec = get_spec("vendor")
         assert inverse_value(spec, "dashscope", "deepseek") == "dashscope"
 
     def test_add_inverse_is_remove(self):
@@ -90,8 +88,8 @@ class TestInverseValue:
 
     def test_remove_inverse_is_add_with_old_fields(self):
         spec = get_spec("custom_models")
-        old = {"x": {"provider_type": "openai", "model_type": "text"}}
+        old = {"x": {"provider_sdk": "openai", "model_type": "text"}}
         got = inverse_value(spec, old, {"op": "remove", "name": "x", "fields": {}})
         assert got["op"] == "add"
         assert got["name"] == "x"
-        assert got["fields"]["provider_type"] == "openai"
+        assert got["fields"]["provider_sdk"] == "openai"

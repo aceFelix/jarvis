@@ -32,10 +32,10 @@ def _provider_names() -> tuple[str, ...]:
     不该因为 provider 模块的额外依赖（sdk 缺失）而整体起不来。
     """
     try:
-        from agent.llm import provider_registry
+        from agent.llm import provider_sdk_registry
 
-        for attr in ("PROVIDERS", "PROVIDER_REGISTRY"):
-            table = getattr(provider_registry, attr, None)
+        for attr in ("PROVIDERS", "PROVIDER_SDK_REGISTRY"):
+            table = getattr(provider_sdk_registry, attr, None)
             if isinstance(table, dict) and table:
                 return tuple(sorted(str(k) for k in table))
             if isinstance(table, (list, tuple)) and table:
@@ -55,7 +55,7 @@ _THINKING_EFFORTS = ("low", "medium", "high")
 LLM_SPECS: tuple[ConfigSpec, ...] = (
     # ---- 模型域（models.toml）----
     ConfigSpec(
-        "provider", "llm", "provider", "provider", "enum",
+        "vendor", "llm", "vendor", "vendor", "enum",
         "当前模型提供商", "换一家就等于换一套模型与计费口径；换错会导致请求失败",
         tier=TIER_CONFIRM, apply_mode=APPLY_LLM, store=STORE_MODELS, choices=_PROVIDERS,
     ),
@@ -87,17 +87,12 @@ LLM_SPECS: tuple[ConfigSpec, ...] = (
         lo=0, hi=64000, default=2000,
     ),
     ConfigSpec(
-        "models", "llm.models", "models", "models", "alias_map",
-        "模型别名表", "给模型起中文名，/model 里就能用中文挑；整表替换，空串表示清空",
-        tier=TIER_CONFIRM, apply_mode=APPLY_LLM, store=STORE_MODELS,
-    ),
-    ConfigSpec(
         "custom_models", "llm", "custom_models", "custom_models", "model_table",
         "自定义模型", "接一个不在内置清单里的模型；一次只增删一项，别整表换",
         tier=TIER_CONFIRM, apply_mode=APPLY_LLM, store=STORE_MODELS,
     ),
     # ---- 设置域（settings.toml）----
-    # 注：`thinking_effort` 与 `default_provider` **本批不开**。实测它们既不在
+    # 注：`thinking_effort` 与 `default_vendor` **本批不开**。实测它们既不在
     # settings_domains 的映射里，也不在 settings.example.toml 里——写了没人读，
     # 属于"改完以为生效"的典型。要开得先给它们一个真源（映射 + 示例 + 读取点）。
     ConfigSpec(
@@ -106,8 +101,8 @@ LLM_SPECS: tuple[ConfigSpec, ...] = (
         tier=TIER_CONFIRM, apply_mode=APPLY_LLM, store=STORE_SETTINGS,
     ),
     ConfigSpec(
-        "profile_refine_provider", "memory", "profile_refine_provider",
-        "profile_refine_provider", "enum",
+        "profile_refine_provider_sdk", "memory", "profile_refine_provider_sdk",
+        "profile_refine_provider_sdk", "enum",
         "画像提炼用的提供商", "与上一个成对；留空表示跟随主模型",
         tier=TIER_CONFIRM, apply_mode=APPLY_LLM, store=STORE_SETTINGS,
         choices=("",) + _PROVIDERS,

@@ -1,11 +1,11 @@
 """LLM 厂商元数据注册表 —— 配置表驱动的 Provider 管理。
 
 A-04 改进项：将分散在 _build_provider / _derive_name 中的 if-else 收敛到一张表。
-新增厂商只需在 PROVIDER_REGISTRY 加一行，无需修改任何 Provider 或工厂函数。
+新增厂商只需在 PROVIDER_SDK_REGISTRY 加一行，无需修改任何 Provider 或工厂函数。
 
 设计要点:
-- ProviderMeta 描述一个厂商的类路径、构造参数、URL 检测规则、思考支持
-- PROVIDER_REGISTRY 是唯一的厂商信息源
+- ProviderSDKMeta 描述一个厂商的类路径、构造参数、URL 检测规则、思考支持
+- PROVIDER_SDK_REGISTRY 是唯一的厂商信息源
 - create() 方法通过延迟导入避免循环依赖
 
 @author aceFelix
@@ -18,14 +18,14 @@ from typing import Any
 
 
 @dataclass
-class ProviderMeta:
+class ProviderSDKMeta:
     """单个 LLM 厂商的完整元数据。
 
     @author aceFelix
     """
 
-    # API 格式标识（对应 settings.api_format）
-    api_format: str = ""
+    # API 格式标识（对应 settings.provider_sdk）
+    provider_sdk: str = ""
     # 显示名称（对应的 THINKING_CONFIGS key 也以此为准）
     name: str = ""
     # Provider 类的完整导入路径（"agent.llm.openai_provider.OpenAIProvider"）
@@ -44,7 +44,7 @@ class ProviderMeta:
     def create(self, **kwargs: Any):
         """延迟导入 Provider 类并实例化。
 
-        延迟导入避免 provider_registry.py 被 import 时触发
+        延迟导入避免 provider_sdk_registry.py 被 import 时触发
         所有 Provider 模块的加载（可能有重依赖如 openai / anthropic SDK）。
 
         Args:
@@ -64,28 +64,33 @@ class ProviderMeta:
 # ═══════════════════════════════════════════════════════════════
 # 厂商注册表 —— 新增厂商只加这一行
 # ═══════════════════════════════════════════════════════════════
-PROVIDER_REGISTRY: dict[str, ProviderMeta] = {
+PROVIDER_SDK_REGISTRY: dict[str, ProviderSDKMeta] = {
     # ── 模拟（无后端）──
-    "mock": ProviderMeta(
-        api_format="mock",
+    "mock": ProviderSDKMeta(
+        provider_sdk="mock",
         name="mock",
         module_path="agent.llm.mock.MockProvider",
     ),
 
     # ── Anthropic 原生 ──
-    "anthropic": ProviderMeta(
-        api_format="anthropic",
+    "anthropic": ProviderSDKMeta(
+        provider_sdk="anthropic",
         name="anthropic",
         module_path="agent.llm.anthropic_provider.AnthropicProvider",
         # model_type 一并下发：这条链上以前不传，所以 Anthropic 兼容端点（含
         # DeepSeek）会把图片硬塞给纯文本模型，而 openai/dashscope/zai 都有 skip_images。
+        # vendor 只用于展示名：banner 要显示厂商而不是协议（MiniMax 走 Anthropic
+        # 兼容端点时曾显示成 anthropic_compatible）。
+        # ⚠ init_keys 的键必须与构造函数参数名一字不差：bootstrap 按 init_keys 从
+        # settings 取值后直接 cls(**kwargs)。写成 "vendor" 会让启动直接 TypeError
+        # （2026-12-08 真机事故）。
         # @author aceFelix
-        init_keys=("api_key", "base_url", "model_type"),
+        init_keys=("api_key", "base_url", "model_type", "vendor"),
     ),
 
     # ── OpenAI 及兼容（统一走 OpenAIProvider）──
-    "openai": ProviderMeta(
-        api_format="openai",
+    "openai": ProviderSDKMeta(
+        provider_sdk="openai",
         name="openai",
         module_path="agent.llm.openai_provider.OpenAIProvider",
         url_patterns=("api.openai.com",),
@@ -99,8 +104,8 @@ PROVIDER_REGISTRY: dict[str, ProviderMeta] = {
         ),
     ),
 
-    "dashscope": ProviderMeta(
-        api_format="dashscope",
+    "dashscope": ProviderSDKMeta(
+        provider_sdk="dashscope",
         name="dashscope",
         module_path="agent.llm.openai_provider.OpenAIProvider",
         url_patterns=("dashscope",),
@@ -115,8 +120,8 @@ PROVIDER_REGISTRY: dict[str, ProviderMeta] = {
         thinking_key="dashscope",
     ),
 
-    "deepseek": ProviderMeta(
-        api_format="deepseek",
+    "deepseek": ProviderSDKMeta(
+        provider_sdk="deepseek",
         name="deepseek",
         module_path="agent.llm.openai_provider.OpenAIProvider",
         url_patterns=("deepseek",),
@@ -131,8 +136,8 @@ PROVIDER_REGISTRY: dict[str, ProviderMeta] = {
         thinking_key="deepseek",
     ),
 
-    "zhipu": ProviderMeta(
-        api_format="zhipu",
+    "zhipu": ProviderSDKMeta(
+        provider_sdk="zhipu",
         name="zhipu",
         module_path="agent.llm.openai_provider.OpenAIProvider",
         url_patterns=("open.bigmodel.cn",),
@@ -147,8 +152,8 @@ PROVIDER_REGISTRY: dict[str, ProviderMeta] = {
         thinking_key="zhipu",
     ),
 
-    "moonshot": ProviderMeta(
-        api_format="moonshot",
+    "moonshot": ProviderSDKMeta(
+        provider_sdk="moonshot",
         name="moonshot",
         module_path="agent.llm.openai_provider.OpenAIProvider",
         url_patterns=("moonshot",),
@@ -162,8 +167,8 @@ PROVIDER_REGISTRY: dict[str, ProviderMeta] = {
         ),
     ),
 
-    "minimax": ProviderMeta(
-        api_format="minimax",
+    "minimax": ProviderSDKMeta(
+        provider_sdk="minimax",
         name="minimax",
         module_path="agent.llm.openai_provider.OpenAIProvider",
         url_patterns=("minimax",),
@@ -177,8 +182,8 @@ PROVIDER_REGISTRY: dict[str, ProviderMeta] = {
         ),
     ),
 
-    "xiaomimimo": ProviderMeta(
-        api_format="xiaomimimo",
+    "xiaomimimo": ProviderSDKMeta(
+        provider_sdk="xiaomimimo",
         name="xiaomimimo",
         module_path="agent.llm.openai_provider.OpenAIProvider",
         url_patterns=("xiaomimimo",),
@@ -192,8 +197,8 @@ PROVIDER_REGISTRY: dict[str, ProviderMeta] = {
         ),
     ),
 
-    "google": ProviderMeta(
-        api_format="google",
+    "google": ProviderSDKMeta(
+        provider_sdk="google",
         name="google",
         module_path="agent.llm.openai_provider.OpenAIProvider",
         url_patterns=("generativelanguage", "googleapis"),
@@ -207,8 +212,8 @@ PROVIDER_REGISTRY: dict[str, ProviderMeta] = {
         ),
     ),
 
-    "siliconflow": ProviderMeta(
-        api_format="siliconflow",
+    "siliconflow": ProviderSDKMeta(
+        provider_sdk="siliconflow",
         name="siliconflow",
         module_path="agent.llm.openai_provider.OpenAIProvider",
         url_patterns=("siliconflow",),
@@ -223,8 +228,8 @@ PROVIDER_REGISTRY: dict[str, ProviderMeta] = {
     ),
 
     # ── DashScope 原生 SDK ──
-    "dashscope_sdk": ProviderMeta(
-        api_format="dashscope_sdk",
+    "dashscope_sdk": ProviderSDKMeta(
+        provider_sdk="dashscope_sdk",
         name="dashscope_sdk",
         module_path="agent.llm.dashscope_provider.DashScopeProvider",
         init_keys=("api_key", "base_url", "model", "enable_thinking", "thinking_budget", "model_type"),
@@ -232,8 +237,8 @@ PROVIDER_REGISTRY: dict[str, ProviderMeta] = {
     ),
 
     # ── 智谱原生 SDK ──
-    "zai": ProviderMeta(
-        api_format="zai",
+    "zai": ProviderSDKMeta(
+        provider_sdk="zai",
         name="zai",
         module_path="agent.llm.zai_provider.ZaiProvider",
         init_keys=("api_key", "base_url", "model", "enable_thinking", "thinking_budget", "model_type"),
@@ -248,7 +253,7 @@ _FALLBACK_NAME = "openai_compatible"
 def lookup_by_url(base_url: str) -> str:
     """根据 base_url 自动检测厂商名。
 
-    遍历 PROVIDER_REGISTRY，检查 url_patterns 子串匹配。
+    遍历 PROVIDER_SDK_REGISTRY，检查 url_patterns 子串匹配。
     用于替换 _derive_name 的 if-else 链。
 
     Args:
@@ -262,7 +267,7 @@ def lookup_by_url(base_url: str) -> str:
     if not base_url:
         return "openai"
     url_lower = base_url.lower()
-    for name, meta in PROVIDER_REGISTRY.items():
+    for name, meta in PROVIDER_SDK_REGISTRY.items():
         if any(p in url_lower for p in meta.url_patterns):
             return name
     return _FALLBACK_NAME
@@ -279,7 +284,7 @@ def lookup_thinking_key(vendor_name: str) -> str | None:
 
     @author aceFelix
     """
-    meta = PROVIDER_REGISTRY.get(vendor_name)
+    meta = PROVIDER_SDK_REGISTRY.get(vendor_name)
     if meta and meta.thinking_key:
         return meta.thinking_key
     return None

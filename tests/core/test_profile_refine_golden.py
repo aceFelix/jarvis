@@ -265,6 +265,6 @@ class TestPromptBoundary:
         from agent.core.memory.profile_store import ProfileStore
 
         report = R.refine_session([_msg("user", "我习惯熬夜")], "s1",
-                                  Settings(api_format="mock"),
+                                  Settings(provider_sdk="mock"),
                                   store=ProfileStore(tmp_path / "p.json"))
         assert report.skipped is True and report.advanceable is False
