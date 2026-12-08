@@ -12,12 +12,18 @@ from dataclasses import replace
 from typing import Any
 
 from agent.config.settings import Settings
+from agent.config.vendors import (
+    MODEL_VENDOR_OPTIONS,
+    VENDOR_ENV_KEYS,
+    VENDOR_LABELS,
+    VENDOR_PREFIX_HINTS,
+)
 from agent.core.query_loop import QueryLoop
 from agent.llm.model_capability import (
-    BUILTIN_MODEL_TYPE,
     MODEL_TYPE_MULTIMODAL,
     MODEL_TYPE_TEXT,
     describe_model_type,
+    infer_model_type_from_id,
     normalize_model_type,
     resolve_model_type,
     vision_form_default,
@@ -25,24 +31,13 @@ from agent.llm.model_capability import (
 from agent.ui.cli import RichCLI
 
 
-# 模型厂商选项，用于 /models 添加/编辑模型表单。
-# value 会作为 provider/vendor 写入配置；label 为界面显示文本。
-_MODEL_VENDOR_OPTIONS: list[tuple[str, str]] = [
-    ("deepseek", "DeepSeek"),
-    ("dashscope", "阿里云 DashScope"),
-    ("zhipu", "智谱 BigModel"),
-    ("moonshot", "Moonshot AI"),
-    ("minimax", "MiniMax"),
-    ("siliconflow", "SiliconFlow（硅基流动）"),
-    ("xiaomimimo", "Xiaomi MIMO"),
-    ("google", "Google AI"),
-    ("openai", "OpenAI"),
-    ("anthropic", "Anthropic"),
-    ("other", "其他"),
-]
-
-# 厂商 value → 显示名，用于 /models 列表分组标题。
-_VENDOR_LABELS: dict[str, str] = {value: label for value, label in _MODEL_VENDOR_OPTIONS}
+# 模型厂商选项、前缀映射与环境变量表都归 `agent/config/vendors.py`（厂商元数据的
+# 唯一归属），这里只做导入并沿用原有私有名，避免调用方与测试的导入路径变化。
+# @author aceFelix
+_MODEL_VENDOR_OPTIONS = MODEL_VENDOR_OPTIONS
+_VENDOR_LABELS = VENDOR_LABELS
+_VENDOR_PREFIX_HINTS = VENDOR_PREFIX_HINTS
+_VENDOR_ENV_KEYS = VENDOR_ENV_KEYS
 
 # 模型类型表单选项。添加、改自定义、改内置三处表单共用（以前各抄一份，
 # 改选项时容易漏掉一处，而三处的默认值确实曾不一致）。
@@ -54,6 +49,19 @@ _VENDOR_LABELS: dict[str, str] = {value: label for value, label in _MODEL_VENDOR
 _MODEL_TYPE_OPTIONS: list[tuple[str, str]] = [
     (MODEL_TYPE_MULTIMODAL, "多模态 - 支持图片识别"),
     (MODEL_TYPE_TEXT, "纯文本 - 禁用视觉（省 token）"),
+]
+
+# 「Provider SDK」表单字段：值仍是 provider_sdk（openai/anthropic/dashscope/zai），
+# 显示名按厂商官方 SDK 命名。三处模型表单（添加 / 改自定义 / 改内置）共用同一份，
+# 避免以前三处各抄一份导致选项漂移。
+# @author aceFelix
+# @since 2026-12-08
+_PROVIDER_SDK_LABEL = "Provider SDK"
+_PROVIDER_SDK_OPTIONS: list[tuple[str, str]] = [
+    ("openai", "OpenAI SDK"),
+    ("anthropic", "Anthropic SDK"),
+    ("dashscope", "DashScope SDK"),
+    ("zai", "ZhipuAI SDK"),
 ]
 
 
@@ -89,7 +97,7 @@ def _infer_model_vendor(model_name: str, cfg: dict[str, Any] | None = None) -> s
     @author aceFelix
     """
     if cfg and isinstance(cfg, dict):
-        vendor = cfg.get("vendor") or cfg.get("provider")
+        vendor = cfg.get("vendor")
         if vendor:
             # zai 是接口类型（智谱 ZhipuAi SDK），不是厂商，映射回 zhipu
             if vendor == "zai":
@@ -105,6 +113,10 @@ def _infer_model_vendor(model_name: str, cfg: dict[str, Any] | None = None) -> s
         return "zhipu"
     if name_lower.startswith("siliconflow"):
         return "siliconflow"
+    # 厂商 key 与模型前缀不一致的厂商（新增 6 家）走显式映射表。
+    for prefix, vendor in _VENDOR_PREFIX_HINTS.items():
+        if name_lower.startswith(prefix):
+            return vendor
     # MiniMax / Moonshot / OpenAI 等模型名通常与厂商名一致
     for vendor, _ in _MODEL_VENDOR_OPTIONS:
         if name_lower.startswith(vendor):
@@ -112,7 +124,7 @@ def _infer_model_vendor(model_name: str, cfg: dict[str, Any] | None = None) -> s
     return "other"
 
 
-def _infer_base_url(vendor: str, api_format: str) -> str:
+def _infer_base_url(vendor: str, provider_sdk: str) -> str:
     """根据厂商和接口协议推断默认 Base URL。
 
     **不在这里维护第二张表**：厂商 → 默认地址的单一来源是
@@ -127,24 +139,12 @@ def _infer_base_url(vendor: str, api_format: str) -> str:
     """
     from agent.config.vendors import default_base_url
 
-    return default_base_url(vendor, api_format)
+    return default_base_url(vendor, provider_sdk)
 
 
 def _vendor_env_key(vendor: str) -> str:
     """按厂商读环境变量 Key（表单留空且 keyring 没有时的第二兜底）。"""
-    names = {
-        "dashscope": ("DASHSCOPE_API_KEY",),
-        "deepseek": ("DEEPSEEK_API_KEY",),
-        "openai": ("OPENAI_API_KEY", "JARVIS_API_KEY"),
-        "zhipu": ("ZAI_API_KEY", "ZHIPU_API_KEY", "ZHIPUAI_API_KEY"),
-        "anthropic": ("ANTHROPIC_API_KEY",),
-        "moonshot": ("KIMI_API_KEY", "MOONSHOT_API_KEY"),
-        "minimax": ("MINIMAX_API_KEY",),
-        "siliconflow": ("SILICONFLOW_API_KEY",),
-        "xiaomimimo": ("MIMO_API_KEY", "XIAOMIMIMO_API_KEY"),
-        "google": ("GOOGLE_API_KEY", "GEMINI_API_KEY"),
-    }.get(vendor, ())
-    for name in names:
+    for name in _VENDOR_ENV_KEYS.get(vendor, ()):
         value = os.environ.get(name, "").strip()
         if value:
             return value
@@ -208,13 +208,19 @@ def _rank_catalog_models(vendor: str, models: list[str]) -> list[str]:
 
 
 def _vendor_catalog_options(values: dict[str, str]) -> list[tuple[str, str]]:
-    """表单“模型名”字段的动态选项：拉取该厂商最新 5 个模型。
+    """表单“模型名”字段的动态选项：拉取该厂商最新 20 个模型。
 
     Key 依次取表单 > keyring > 厂商环境变量；无 Key/拉取失败返回空列表，
     字段会自动退化为手动输入。
 
+    为什么要 ``newest_first=True``（2026-12-08 修复）：厂商返回顺序不保证新→旧。
+    StepFun 实测 `GET /v1/models` 按 ``created`` **升序**返回 39 个模型（最老在前），
+    旧实现不排序 + ``[:5]`` 截断，下拉里只剩 step-1o-* / step-audio-2 这类老模型，
+    最新的 step-5 排在第 39 位被截掉。排序交给厂商的 ``created`` 字段，不按名字猜。
+
     @author aceFelix
     @since 2026-12-06
+    @updated 2026-12-08
     """
     from agent.llm import model_catalog
 
@@ -223,15 +229,16 @@ def _vendor_catalog_options(values: dict[str, str]) -> list[tuple[str, str]]:
     key = key or _vendor_api_key(vendor) or _vendor_env_key(vendor)
     if not key:
         return []
-    api_format = "anthropic" if vendor == "anthropic" else "openai"
-    base_url = _infer_base_url(vendor, api_format)
+    provider_sdk = "anthropic" if vendor == "anthropic" else "openai"
+    base_url = _infer_base_url(vendor, provider_sdk)
     models, _reason = model_catalog.fetch_with_reason(
-        api_format=api_format,
+        provider_sdk=provider_sdk,
         base_url=base_url,
         api_key=key,
         timeout=6.0,
+        newest_first=True,
     )
-    ranked = _rank_catalog_models(vendor, models)[:5]
+    ranked = _rank_catalog_models(vendor, models)[:20]
     return [(m, m) for m in ranked]
 
 
@@ -266,14 +273,9 @@ def _add_custom_model_flow(ui: RichCLI, settings: Settings) -> bool:
             "placeholder": "移动到此处自动拉取该厂商最新 5 个模型…",
         },
         {
-            "name": "接口类型",
+            "name": _PROVIDER_SDK_LABEL,
             "type": "select",
-            "options": [
-                ("openai", "OpenAI 兼容"),
-                ("anthropic", "Anthropic"),
-                ("dashscope", "DashScope SDK（qwen 原生）"),
-                ("zai", "智谱 ZhipuAi SDK"),
-            ],
+            "options": _PROVIDER_SDK_OPTIONS,
             "default": "openai",
         },
         {
@@ -296,12 +298,12 @@ def _add_custom_model_flow(ui: RichCLI, settings: Settings) -> bool:
         ui.info("已取消")
         return False
 
-    provider_type = result["接口类型"]
+    provider_sdk = result[_PROVIDER_SDK_LABEL]
     vendor = result.get("模型厂商", "deepseek") or "deepseek"
     base_url = (result.get("Base URL") or "").strip()
     # Base URL 留空时按厂商自动推断，减少用户手动填写。
     if not base_url:
-        base_url = _infer_base_url(vendor, provider_type)
+        base_url = _infer_base_url(vendor, provider_sdk)
     api_key = (result.get("API Key") or "").strip()
     model_type = result["模型类型"]
 
@@ -310,16 +312,17 @@ def _add_custom_model_flow(ui: RichCLI, settings: Settings) -> bool:
         ui.warn("未选择模型（列表没拉到时可选手动输入）")
         return False
 
+    # 落盘字段：vendor = 厂商（deepseek/dashscope…），provider_sdk = 接入协议
+    # （openai/anthropic…）。两者语义不同，不可互相兜底。
+    # @author aceFelix
+    # @since 2026-12-08
     config = {
         "name": name,
-        "provider": vendor,       # 模型提供商（vendor），如 deepseek
-        "api_format": provider_type,  # API 协议，如 openai / anthropic
+        "vendor": vendor,
+        "provider_sdk": provider_sdk,
         "base_url": base_url,
         "api_key": api_key,
         "model_type": model_type,
-        # 保留旧字段名以兼容旧代码读取
-        "vendor": vendor,
-        "provider_type": provider_type,
     }
 
     try:
@@ -371,19 +374,14 @@ def _edit_custom_model(ui: RichCLI, settings: Settings, name: str) -> str | None
         {
             "name": "模型厂商", "type": "select",
             "options": _MODEL_VENDOR_OPTIONS,
-            "default": cfg.get("provider") or cfg.get("vendor", "deepseek"),
+            "default": cfg.get("vendor", "deepseek"),
         },
         {"name": "模型名", "type": "text", "default": name},
         {"name": "API Key", "type": "password", "default": cfg.get("api_key", "")},
         {
-            "name": "接口类型", "type": "select",
-            "options": [
-                ("openai", "OpenAI 兼容"),
-                ("anthropic", "Anthropic"),
-                ("dashscope", "DashScope SDK（qwen 原生）"),
-                ("zai", "智谱 ZhipuAi SDK"),
-            ],
-            "default": cfg.get("api_format") or cfg.get("provider_type", "openai"),
+            "name": _PROVIDER_SDK_LABEL, "type": "select",
+            "options": _PROVIDER_SDK_OPTIONS,
+            "default": cfg.get("provider_sdk", "openai"),
         },
         {"name": "Base URL", "type": "text", "default": cfg.get("base_url", "")},
         {
@@ -405,21 +403,18 @@ def _edit_custom_model(ui: RichCLI, settings: Settings, name: str) -> str | None
         return None
 
     new_vendor = result.get("模型厂商", "deepseek") or "deepseek"
-    new_api_format = result["接口类型"]
+    new_provider_sdk = result[_PROVIDER_SDK_LABEL]
     new_base_url = (result.get("Base URL") or "").strip()
     # Base URL 留空时按厂商自动推断。
     if not new_base_url:
-        new_base_url = _infer_base_url(new_vendor, new_api_format)
+        new_base_url = _infer_base_url(new_vendor, new_provider_sdk)
     new_config = {
         "name": new_name,
-        "provider": new_vendor,
-        "api_format": new_api_format,
+        "vendor": new_vendor,
+        "provider_sdk": new_provider_sdk,
         "base_url": new_base_url,
         "api_key": (result.get("API Key") or "").strip(),
         "model_type": result["模型类型"],
-        # 保留旧字段名以兼容
-        "vendor": new_vendor,
-        "provider_type": new_api_format,
     }
 
     from agent.config.settings import save_custom_model
@@ -441,32 +436,33 @@ def _edit_custom_model(ui: RichCLI, settings: Settings, name: str) -> str | None
 def _edit_builtin_model(ui: RichCLI, settings: Settings, name: str) -> str | None:
     """编辑内置模型（qwen 系列等）的覆盖配置。
 
-    内置模型名固定不可改（来自项目级 configs/models.toml 的 [llm.models]），
-    这里编辑的是"用户级覆盖配置"：保存到 ~/.jarvis/models.toml 的
-    [llm.custom_models."{name}"] 节，启动时和 /models 切换时会优先使用此配置
-    而非内置默认（settings 顶层的 provider/base_url/api_key）。
+    内置模型名固定不可改（来自运行时从阿里云百炼拉取的清单，见
+    ``agent/llm/builtin_models.py``），这里编辑的是"用户级覆盖配置"：保存到
+    ~/.jarvis/models.toml 的 [llm.custom_models."{name}"] 节，启动时和 /models
+    切换时会优先使用此配置而非内置默认。
 
-    默认值取自 settings 顶层字段（即 models.toml 原始的 provider/base_url/api_key），
-    若 last_model 曾覆盖到自定义模型，则用 default_* 字段恢复原始值作为默认。
+    默认值取自内置端点（百炼地址 + 内置 key 链），不再取 settings 顶层字段——
+    主 LLM 若是别家，把别家端点当成内置默认值预填，用户不改一个字就会把 Qwen
+    存成连不通的配置。
 
     Returns:
         保存成功返回模型名（内置模型名不可改）；取消或失败返回 ``None``。
 
     @author aceFelix
+    @updated 2026-12-08
     """
+    from agent.llm.builtin_models import builtin_endpoint
     from agent.ui.terminal_picker import form_input
 
-    # 默认值：优先用 default_*（last_model 覆盖前的原始值），否则用当前 settings 字段
-    default_vendor = settings.default_provider or settings.provider or "dashscope"
-    default_api_fmt = settings.default_api_format or settings.api_format or "openai"
-    default_base_url = settings.default_base_url or settings.base_url or ""
-    default_api_key = settings.default_api_key or settings.api_key or ""
+    # 默认值：内置端点（协议 / base_url / key 全部由 builtin_models 给定）
+    default_api_fmt, default_base_url, default_api_key = builtin_endpoint(settings)
+    default_vendor = "dashscope"
 
     # 若该内置模型已有自定义覆盖配置，用其作为默认值
     existing = settings.custom_models.get(name)
     if isinstance(existing, dict):
-        default_vendor = existing.get("provider") or existing.get("vendor", default_vendor)
-        default_api_fmt = existing.get("api_format") or existing.get("provider_type", default_api_fmt)
+        default_vendor = existing.get("vendor", default_vendor)
+        default_api_fmt = existing.get("provider_sdk", default_api_fmt)
         # DashScope / 智谱 ZhipuAi SDK 模式下 base_url 由 SDK 内部自管，
         # 用空字符串避免误填 OpenAI 兼容路径。
         if default_api_fmt in ("dashscope", "zai"):
@@ -477,10 +473,14 @@ def _edit_builtin_model(ui: RichCLI, settings: Settings, name: str) -> str | Non
         # 已有覆盖配置但没写 model_type → unknown（不能替用户猜成多模态）
         default_model_type = normalize_model_type(existing.get("model_type"))
     else:
-        # 未覆盖时，若顶层 api_format 是 dashscope 或 zai，base_url 也用空（避免误导）
+        # 未覆盖时，若顶层 provider_sdk 是 dashscope 或 zai，base_url 也用空（避免误导）
         if default_api_fmt in ("dashscope", "zai"):
             default_base_url = ""
-        default_model_type = BUILTIN_MODEL_TYPE
+        # 内置清单 2026-12-08 起改为运行时拉取，不再有「发货清单一律多模态」的
+        # 静态例外；按模型 id 启发式给默认值（vl/omni/vision → 多模态）。
+        # @author aceFelix
+        # @since 2026-12-08
+        default_model_type = infer_model_type_from_id(name)
 
     fields = [
         {
@@ -490,13 +490,8 @@ def _edit_builtin_model(ui: RichCLI, settings: Settings, name: str) -> str | Non
         },
         {"name": "API Key", "type": "password", "default": default_api_key},
         {
-            "name": "接口类型", "type": "select",
-            "options": [
-                ("openai", "OpenAI 兼容"),
-                ("anthropic", "Anthropic"),
-                ("dashscope", "DashScope SDK（qwen 原生）"),
-                ("zai", "智谱 ZhipuAi SDK"),
-            ],
+            "name": _PROVIDER_SDK_LABEL, "type": "select",
+            "options": _PROVIDER_SDK_OPTIONS,
             "default": default_api_fmt,
         },
         {"name": "Base URL", "type": "text", "default": default_base_url},
@@ -513,7 +508,7 @@ def _edit_builtin_model(ui: RichCLI, settings: Settings, name: str) -> str | Non
         return None
 
     vendor = result.get("模型厂商", "dashscope") or "dashscope"
-    api_fmt = result["接口类型"]
+    api_fmt = result[_PROVIDER_SDK_LABEL]
     base_url = (result.get("Base URL") or "").strip()
     # Base URL 留空时按厂商自动推断。
     if not base_url:
@@ -523,14 +518,11 @@ def _edit_builtin_model(ui: RichCLI, settings: Settings, name: str) -> str | Non
 
     config = {
         "name": name,
-        "provider": vendor,
-        "api_format": api_fmt,
+        "vendor": vendor,
+        "provider_sdk": api_fmt,
         "base_url": base_url,
         "api_key": api_key,
         "model_type": model_type,
-        # 保留旧字段名以兼容旧代码读取
-        "vendor": vendor,
-        "provider_type": api_fmt,
     }
 
     from agent.config.settings import save_custom_model
@@ -628,10 +620,10 @@ def _build_switched_provider(
     """按目标模型构造 provider（REPL /model 与工作台热切换共用）。
 
     自定义模型：先解析该模型**应有**的端点与密钥（显式配置 > 按归属厂商推断 > 留空则
-    继承当前），再与「当前 provider 端点」比较 api_format / base_url / api_key，有差异
+    继承当前），再与「当前 provider 端点」比较 provider_sdk / base_url / api_key，有差异
     才重建，否则复用原 provider 并同步 model_type（同厂商不同模型可能是 text/multimodal）。
-    内置模型：一律按 default_* 字段恢复原始端点重建，避免从自定义模型切回时
-    误连到自定义端点。
+    内置模型：一律按阿里云百炼端点 + 内置 key 链重建（见 ``builtin_models.builtin_endpoint``），
+    避免从自定义模型切回时误连到自定义端点。
 
     Args:
         settings: 当前 provider 的端点配置快照。REPL 传全局 settings；热切换
@@ -661,18 +653,28 @@ def _build_switched_provider(
     """
     new_provider = provider
     new_is_custom = model_name in settings.custom_models
-    # 比较基准：运行中 provider 的端点，而不是「刚写进去的新值」
-    base = baseline if baseline is not None else settings
+    # 比较基准：运行中 provider 的端点，而不是「刚写进去的新值」。优先级：
+    #   显式 baseline > provider 上记录的端点快照 > settings。
+    # 最后一级只对「启动时建的那个 provider」成立（它确实是用 settings 建的）。
+    # provider 快照是 2026-12-08 真机 404 的修复点：REPL 的 /model、/models 既不传
+    # baseline 也不更新 ctx.settings，切过一次之后基准就停在启动那份配置上，
+    # 「内置 → 自定义」时四条差异判据全为假 → 复用上一个厂商的 provider，
+    # 把 deepseek-flash 发到百炼端点拿回 model_not_found。
+    # @author aceFelix
+    # @since 2026-12-08
+    base = baseline
+    if base is None:
+        base = getattr(provider, "_endpoint_snapshot", None) or settings
 
     # 延迟导入 _build_provider，避免 model_manager 与 bootstrap 模块循环引用
     from agent.bootstrap import _build_provider
 
     if new_is_custom:
-        # 自定义模型 → 检查是否需要重建 provider（不同 base_url/api_key/api_format）
+        # 自定义模型 → 检查是否需要重建 provider（不同 base_url/api_key/provider_sdk）
         cfg = settings.custom_models[model_name]
-        # 兼容旧字段名 provider_type
-        api_fmt = cfg.get("api_format") or cfg.get("provider_type", "openai")
-        current_ptype = base.api_format.lower()
+        # 兼容旧字段名 provider_sdk
+        api_fmt = cfg.get("provider_sdk", "openai")
+        current_ptype = base.provider_sdk.lower()
         # 目标模型「应有」的密钥：显式配置 > 按归属厂商查 keyring > 留空（继承当前）。
         # keyring 接管后 cfg.api_key 正常就是空的，旧代码拿它做判据等于永不触发。
         target_vendor = _infer_model_vendor(model_name, cfg)
@@ -711,8 +713,8 @@ def _build_switched_provider(
             expected_base_url = cfg.get("base_url") or _infer_base_url(target_vendor, api_fmt)
             custom_settings = replace(
                 settings,
-                provider=cfg.get("provider", api_fmt),
-                api_format=api_fmt,
+                vendor=cfg.get("vendor", api_fmt),
+                provider_sdk=api_fmt,
                 base_url=expected_base_url or settings.base_url,
                 api_key=expected_api_key or settings.api_key,
             )
@@ -722,26 +724,30 @@ def _build_switched_provider(
             # 复用同一个 provider，但必须同步 model_type（同厂商不同模型可能是 text/multimodal/unknown）
             if hasattr(new_provider, "set_model_type"):
                 new_provider.set_model_type(mtype)
-            # 复用 → 端点配置仍是入参快照描述的那份
-            used_settings = settings
+            # 复用 → 运行中的端点仍是**基准**描述的那份（不是入参 settings）：
+            # 记错的话下一次切换又拿一份没在跑的端点当基准。
+            # @author aceFelix
+            # @since 2026-12-08
+            used_settings = base
     else:
-        # 内置模型 → 用 models.toml 原始 api_format/base_url 重建 provider
-        # 若启动时 last_model 是自定义模型，settings 字段已被覆盖，
-        # 需用 default_* 字段恢复原始值，否则内置模型会错误地连到自定义模型端点
-        if settings.default_provider or settings.default_base_url or settings.default_api_key:
-            clean_settings = replace(
-                settings,
-                provider=settings.default_provider or settings.provider,
-                api_format=settings.default_api_format or settings.api_format,
-                base_url=settings.default_base_url or settings.base_url,
-                api_key=settings.default_api_key or settings.api_key,
-            )
-        else:
-            clean_settings = settings
-        # 内置模型走 resolve：有覆盖配置（/models 改内置模型写的就是 custom_models）
-        # 时拿用户声明的值，没有才用发货清单的 BUILTIN_MODEL_TYPE。
-        # 以前这里硬写 "multimodal"，等于把刚编辑过的覆盖配置当成不存在。
+        # 内置模型（运行时从阿里云百炼拉取的 Qwen）：端点与 key 走 builtin_models
+        # 的唯一真源，不再读 default_*——default_* 是「last_model 覆盖前的顶层配置」，
+        # 主 LLM 若是别家（DeepSeek 等），拿它连 Qwen 只会 404/401。
+        # 2026-12-08 用户决策：内置模型不由任何配置文件决定，其余都不用自己配。
         # @author aceFelix
+        # @since 2026-12-08
+        from agent.llm.builtin_models import builtin_endpoint
+
+        api_fmt, base_url, api_key = builtin_endpoint(settings)
+        clean_settings = replace(
+            settings,
+            vendor="dashscope",
+            provider_sdk=api_fmt,
+            base_url=base_url,
+            api_key=api_key or settings.api_key,
+        )
+        # 内置模型走 resolve：有覆盖配置（/models 改内置模型写的就是 custom_models）
+        # 时拿用户声明的值，没有才按模型 id 启发式判视觉能力。
         new_provider = _build_provider(
             clean_settings, model_type=resolve_model_type(clean_settings, model_name)
         )
@@ -750,12 +756,16 @@ def _build_switched_provider(
     # 视觉能力提示（desc 取自当前快照的模型表，与 UI 展示口径一致）。
     # 三态而不是两态：把 unknown 念成“多模态”是同一句谎的另一个说法。
     # @author aceFelix
-    model_desc = settings.models.get(model_name, "")
+    from agent.llm.builtin_models import fetch_builtin_models
+
+    model_desc = fetch_builtin_models(settings).get(model_name, "")
     if model_name in settings.custom_models:
         raw = settings.custom_models[model_name]
         cfg = raw if isinstance(raw, dict) else {}
         label = describe_model_type(cfg.get("model_type"))
-        model_desc = f"{label}（{model_desc or cfg.get('name', model_name)}）"
+        # 自定义模型在内置清单里通常没有描述；此时只报模型类型，
+        # 不再用模型名占位（否则回执出现「MiniMax-M4（多模态（MiniMax-M4））」）。
+        model_desc = f"{label}（{model_desc}）" if model_desc else label
     return new_provider, model_desc, used_settings
 
 
@@ -786,7 +796,7 @@ def _switch_model(
 ) -> tuple[object, object, str] | None:
     """切换模型并返回新的 (provider, loop, model_name)。
 
-    如果自定义模型指定了不同的 api_format/base_url/api_key，会重建 provider
+    如果自定义模型指定了不同的 provider_sdk/base_url/api_key，会重建 provider
     （见 _build_switched_provider）。Returns None 表示无需切换。
 
     Args:
@@ -807,6 +817,11 @@ def _switch_model(
     )
     # 记录当前模型名，供下次 _switch_model 判断是否需要重置
     new_provider._model = model_name
+    # 记下「这个 provider 是用哪份配置建的」：REPL 的 /model、/models 不传 baseline
+    # 也不更新 ctx.settings，下一次切换必须靠它当比较基准（2026-12-08 真机 404）。
+    # @author aceFelix
+    # @since 2026-12-08
+    new_provider._endpoint_snapshot = _used_settings
 
     # 图片通路翻转 → 重拼 system prompt：视觉输入段是按切换前的模型拼的，切到
     # 无视觉模型却留着「你能看图」的提示词，本次修复就只在 provider 层生效。
@@ -835,7 +850,9 @@ def _switch_model(
         custom_models=settings.custom_models,
     )
 
-    ui.info(f"模型已切换为: {model_name}（{model_desc}）")
+    ui.info(
+        f"模型已切换为: {model_name}" + (f"（{model_desc}）" if model_desc else "")
+    )
     # 持久化当前模型，下次启动自动恢复
     try:
         from agent.config.settings import save_last_model
@@ -846,26 +863,17 @@ def _switch_model(
 
 
 def _list_models(ui: RichCLI, settings: Settings, current: str) -> None:
-    """列出可选模型列表，标注当前模型。"""
-    models = settings.models
-    if not models:
-        if ui._console:
-            ui._console.print("[dim]暂无配置的可选模型（在 models.toml [llm.models] 里添加）[/dim]")
-        else:
-            print("暂无配置的可选模型（在 models.toml [llm.models] 里添加）")
-        return
+    """列出可选的内置模型，标注当前模型。
 
-    if ui._console:
-        from rich.table import Table
-        table = Table(title="可选模型", show_header=True)
-        table.add_column("模型", style="cyan", no_wrap=True)
-        table.add_column("说明", style="dim")
-        for name, desc in models.items():
-            marker = " ★ 当前" if name == current else ""
-            table.add_row(name + marker, str(desc))
-        ui._console.print(table)
-    else:
-        print("[可选模型]")
-        for name, desc in models.items():
-            mark = " ★ 当前" if name == current else ""
-            print(f"  {name}{mark}  — {desc}")
+    内置清单 2026-12-08 起改为运行时从阿里云百炼拉取最新前 10（见
+    ``agent/llm/builtin_models.py``），不再读 ``[llm.models]`` 静态表。
+    自定义模型仍由 ``/models`` 的分组列表展示，这里不重复列出。
+    渲染细节在 ``agent/ui/model_list.py``。
+
+    @author aceFelix
+    @updated 2026-12-08
+    """
+    from agent.llm.builtin_models import fetch_builtin_models
+    from agent.ui.model_list import render_builtin_model_list
+
+    render_builtin_model_list(ui, fetch_builtin_models(settings), current)

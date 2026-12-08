@@ -196,24 +196,29 @@
 
 ### 内置模型
 
-开箱即用，接入阿里云 DashScope：
+开箱即用，接入阿里云百炼 DashScope。**清单由运行时拉取**（2026-12-08 起）：
+打开 `/models` 时向阿里云要当前账号可用的模型，按 `created` 降序取**最新前 10 个
+Qwen 对话模型**（排除语音 / 实时 / 全模态 / 日期快照 / 专用模型），所以不会像旧的
+静态表那样滞后。
 
-- `qwen3.7-plus` — 通义千问 3.7 Plus（默认，多模态视觉）
-- `qwen3.6-plus` — 通义千问 3.6 Plus
-- `qwen3.6-flash` — 通义千问 3.6 Flash（快速响应）
-- `qwen3.5-plus` — 通义千问 3.5 Plus
-- `qwen3.5-flash` — 通义千问 3.5 Flash（快速响应）
+- Key：默认读环境变量 `DASHSCOPE_API_KEY`；也可以在 `~/.jarvis/models.toml` 顶层写
+  `dashscope_api_key`，或在 `/models` 里给某个模型单独配。
+- 其余（协议 / 端点 / 模型类型）全部走默认，不用自己配。
+- 没配 Key 或拉取失败：内置分组为空，并提示去配 Key；自定义模型不受影响。
+- 视觉能力按模型 id 判定（带 `vl` / `omni` / `vision` 才是多模态），拿不准按纯文本处理。
+
+> 旧配置里的 `[llm.models]` 静态表已不再读取（留着不报错，只是不生效）。
 
 ### 添加自定义模型
 
-通过 `/models` 命令交互式添加自定义模型，支持四种接口类型：
+通过 `/models` 命令交互式添加自定义模型，表单字段为 **Provider SDK**（接入协议），支持四种：
 
-| 接口类型 | 适用模型 | 说明 |
+| Provider SDK | 适用模型 | 说明 |
 |---|---|---|
-| **OpenAI 兼容** | DeepSeek / GPT-4o / 各类兼容服务 | 标准 OpenAI API 格式 |
-| **Anthropic 兼容** | Claude 系列 | Anthropic Messages API 格式 |
+| **OpenAI SDK** | DeepSeek / GPT-4o / 各类兼容服务 | 标准 OpenAI API 格式 |
+| **Anthropic SDK** | Claude 系列 | Anthropic Messages API 格式 |
 | **DashScope SDK** | qwen 系列原生协议 | 支持 MultiModalConversation 和 Generation 双端点 |
-| **智谱 ZhipuAi SDK** | GLM 系列原生协议 | 绕过 OpenAI 兼容层，获得更稳定的响应 |
+| **ZhipuAI SDK** | GLM 系列原生协议 | 绕过 OpenAI 兼容层，获得更稳定的响应 |
 
 配置会自动保存到 `~/.jarvis/models.toml` 的 `[llm.custom_models]` 中（密钥跟随模型配置同文件，并同步写入系统 keyring），重启后保持。
 
@@ -227,14 +232,14 @@
 
 ```toml
 [llm.custom_models."deepseek-v4"]
-api_format = "openai"
+provider_sdk = "openai"
 base_url = "https://api.deepseek.com/v1"
 api_key = "sk-your-deepseek-key"
 model_type = "text"              # "text" 纯文本 / "multimodal" 多模态；没写按无视觉处理
 
 [llm.custom_models."glm-4.7-flash"]
-provider = "zhipu"
-api_format = "zai"
+vendor = "zhipu"
+provider_sdk = "zai"
 api_key = "sk-your-zhipu-key"
 model_type = "text"              # GLM-4.7-flash 为纯文本模型
 ```
@@ -260,7 +265,12 @@ model_type = "text"              # GLM-4.7-flash 为纯文本模型
   - Qwen / DashScope：`enable_thinking` + `thinking_budget`（extra_body/top_level），档位经 `budget_map` 映射 低=512 / 中=2000 / 高=8000
   - DeepSeek / Kimi(Moonshot)：`thinking.type` + `reasoning_effort`，档位映射 低=`low` / 中=`high` / 高=`max`（文档无 medium，就近取档）
   - 智谱 GLM：`thinking.type` + `reasoning_effort`，档位映射原生 低/中/高
+  - MiniMax：`thinking.type` 只认 `adaptive` / `disabled`，档位走 `output_config.effort`
+    （Anthropic 兼容）或 `reasoning_effort`（OpenAI 兼容）；M4 / M3.1 / M2.x 强制思考，
+    `/think off` 会降为最低档并提示，只有 M3 能真正关闭
+  - Kimi K3 / K3.1 Pro：不支持 `thinking`，只能顶层 `reasoning_effort`（low/high/max，
+    省略默认 max）；始终推理，`/think off` 只降档；历史 `reasoning_content` 自动回传
   - 小米 MiMo：`thinking.type` 仅开/关（无强度档位）
-  - OpenAI / MiniMax / Google / SiliconFlow 等无干净思考控制的厂商自动跳过（桌面选择器对其置灰）
+  - OpenAI / Google / SiliconFlow 等无干净思考控制的厂商自动跳过（桌面选择器对其置灰）
 - **桌面壳联动**：输入区「工作模式」「思考」两个选择器经 `mode.set` / `think.set` 指令走引擎队列串行落地，**下一条消息生效**（与终端 `/mode`、`/think` 同口径）
 - **语音模式**：自动关闭思考（降低首字延迟）

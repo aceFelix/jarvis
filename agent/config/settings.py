@@ -12,7 +12,7 @@ v0.1 用 TOML 文件 + 环境变量两层即可。
 6. 环境变量（JARVIS_* 前缀；兼容 MY_AGENT_*）
 7. CLI 参数（在 main.py 里处理）
 
-模型域（provider/model/api_key/custom_models 等）独立成 models.toml，
+模型域（vendor/provider_sdk/model/api_key/custom_models 等）独立成 models.toml，
 动机与读写实现见 agent/config/models_config.py。
 """
 
@@ -45,14 +45,14 @@ class Settings(ResidentFields):
     """
 
     # LLM
-    provider: str = "mock"       # 模型提供商（vendor），如 dashscope/deepseek/openai/anthropic，仅显示用途
-    api_format: str = "openai"   # API 协议格式——控制用哪个 LLM Provider 类（openai 或 anthropic）
-    model: str = ""              # 空字符串 = 用 provider 默认（启动时若 last_model 存在则被覆盖）
+    vendor: str = "mock"         # 模型厂商（Vendor），如 dashscope/deepseek/minimax，仅显示与判定用途
+    provider_sdk: str = "openai"   # Provider SDK（接入协议）——决定用哪个 Provider 类（openai / anthropic / dashscope / zai）
+    model: str = ""              # 空字符串 = 用厂商默认（启动时若 last_model 存在则被覆盖）
     last_model: str = ""         # 上次使用的模型（自动持久化，下次启动时恢复）
-    # settings.toml 原始 provider/api_format/base_url/api_key（last_model 覆盖前的值）
+    # settings.toml 原始 vendor/provider_sdk/base_url/api_key（last_model 覆盖前的值）
     # _switch_model 切回内置模型时用这些值重建 provider，避免停留在自定义模型配置上
-    default_provider: str = ""
-    default_api_format: str = ""
+    default_vendor: str = ""
+    default_provider_sdk: str = ""
     default_base_url: str = ""
     default_api_key: str = ""
     api_key: str = ""
@@ -62,9 +62,7 @@ class Settings(ResidentFields):
     dashscope_api_key: str = ""
     max_tokens: int = 4096
     temperature: float | None = None
-    # 可选模型列表 {model_name: description}，/model 命令列出并切换
-    models: dict[str, str] = field(default_factory=dict)
-    # 用户自定义模型配置 {model_name: {provider, base_url, api_key, api_format, model_type}}
+    # 用户自定义模型配置 {model_name: {vendor, base_url, api_key, provider_sdk, model_type}}
     # 通过 /models → 添加其他模型 创建，持久化到 ~/.jarvis/models.toml [llm.custom_models]
     custom_models: dict[str, dict] = field(default_factory=dict)
     # 用户自定义 TTS 音色 {voice_name: {voice_id, description, vendor, model}}
@@ -321,7 +319,7 @@ class Settings(ResidentFields):
     profile_aliases_enabled: bool = True       # 提炼时生成检索别名（关＝召回降为纯 bigram）
     # 独立提炼模型（便宜模型跑后台提炼；留空 = 用主 LLM 配置）
     profile_refine_model: str = ""
-    profile_refine_provider: str = ""          # api_format，如 openai/dashscope
+    profile_refine_provider_sdk: str = ""          # provider_sdk，如 openai/dashscope
     profile_refine_base_url: str = ""
     profile_refine_api_key: str = ""
 
@@ -747,37 +745,36 @@ def load_settings(workdir: str | None = None, *, launch_dir: str | None = None, 
                 s = s.with_overrides(**{field_name: str(resolved)})
 
     # last_model 是用户上次手动切换的模型，优先级高于 config 文件中的 model。
-    # 若 last_model 是自定义模型，同时恢复其 base_url/api_key/provider_type，
+    # 若 last_model 是自定义模型，同时恢复其 base_url/api_key/provider_sdk，
     # 这样启动时 _build_provider 构造的就是自定义模型的 provider，
     # banner 显示的 provider.name 也会正确（如 deepseek 而非 dashscope）。
-    # 同时保存原始 provider/api_format/base_url/api_key 到 default_* 字段，
+    # 同时保存原始 vendor/provider_sdk/base_url/api_key 到 default_* 字段，
     # 供 _switch_model 切回内置模型时恢复（避免停留在自定义模型配置上）。
     if s.last_model:
         # 先保存原始值（last_model 覆盖前的 settings.toml 值）
         s = s.with_overrides(
-            default_provider=s.provider,
-            default_api_format=s.api_format,
+            default_vendor=s.vendor,
+            default_provider_sdk=s.provider_sdk,
             default_base_url=s.base_url,
             default_api_key=s.api_key,
         )
         if s.last_model in s.custom_models:
             cfg = s.custom_models[s.last_model]
-            # 兼容旧配置字段名 provider_type → api_format
-            api_fmt = cfg.get("api_format") or cfg.get("provider_type", s.api_format)
-            # 自定义模型的厂商（provider 字段，供思考能力等按厂商判定）：优先取
-            # provider，其次 vendor，最后才退回 api_format（传输协议）。旧配置常把
-            # 厂商记在 vendor、provider_type 记传输协议（如 deepseek 走 anthropic 兼容
-            # 端点），只按 api_format 兜底会把厂商误判成 anthropic。@author aceFelix
-            provider = cfg.get("provider") or cfg.get("vendor") or api_fmt
+            api_fmt = cfg.get("provider_sdk") or s.provider_sdk
+            # 自定义模型的厂商（Vendor，供思考能力等按厂商判定）：优先取 vendor，
+            # 缺失才退回 provider_sdk（传输协议）。只按协议兜底会把
+            # “deepseek 走 anthropic 兼容端点”这类模型的厂商误判成 anthropic。
+            # @author aceFelix
+            vendor = cfg.get("vendor") or api_fmt
             s = s.with_overrides(
                 model=s.last_model,
-                provider=provider,
-                api_format=api_fmt,
+                vendor=vendor,
+                provider_sdk=api_fmt,
                 base_url=cfg.get("base_url", s.base_url) or s.base_url,
                 api_key=cfg.get("api_key", s.api_key) or s.api_key,
             )
         else:
-            # 内置模型：只覆盖 model，provider/base_url 用 config 默认值
+            # 内置模型：只覆盖 model，vendor/base_url 用 config 默认值
             s = s.with_overrides(model=s.last_model)
 
     return s
@@ -817,7 +814,7 @@ def _apply_toml(s: Settings, data: dict) -> Settings:
         return s
     updates: dict[str, object] = {}
     for key in (
-        "provider", "api_format", "model", "last_model", "api_key", "base_url",
+        "vendor", "provider_sdk", "model", "last_model", "api_key", "base_url",
         "dashscope_api_key",
         "max_tokens", "temperature",
         "max_iterations",
@@ -859,28 +856,25 @@ def _apply_toml(s: Settings, data: dict) -> Settings:
     # 各功能域表（[tts]/[stt]/[voice]/[monitor]/[sandbox]/[policy]/[percept]/…）
     # → Settings 字段，映射表见 settings_domains.py；表缺失整表跳过
     apply_domain_tables(data, updates)
-    # [llm] 表 → models 列表 + 自定义模型配置
-    # [llm] 表 → models 列表 + 自定义模型配置（需归一化旧字段名，是真正的逻辑，
+    # [llm] 表 → 自定义模型配置（需归一化旧字段名，是真正的逻辑，
     # 故不入 settings_domains.py 的声明式映射）
+    # 注：[llm.models] 静态表自 2026-12-08 起不再读取——内置清单改为运行时从
+    # 阿里云百炼拉取最新前 10（见 agent/llm/builtin_models.py）。旧配置里留着
+    # 这张表不会报错，只是不再生效。
     llm_table = data.get("llm", {})
     if isinstance(llm_table, dict):
-        models_table = llm_table.get("models", {})
-        if isinstance(models_table, dict) and models_table:
-            updates["models"] = models_table
         custom_table = llm_table.get("custom_models", {})
         if isinstance(custom_table, dict) and custom_table:
-            # 向后兼容：旧配置用 provider_type，新配置用 api_format
+            # 字段名口径（2026-12-08 统一）：vendor = 厂商，provider_sdk = 接入协议。
+            # 旧字段名（provider / api_format / provider_type）**不再兼容**。
             normalized: dict[str, dict] = {}
             for cname, cfg in custom_table.items():
                 c = dict(cfg)
-                if "provider_type" in c and "api_format" not in c:
-                    c["api_format"] = c.pop("provider_type")
-                # provider（厂商，用于思考能力等按厂商判定）缺失时：优先取 vendor
-                # 字段，再退回 api_format（传输协议）。只按 api_format 兜底会把
+                # vendor（厂商）缺失时退回 provider_sdk（传输协议）：只按协议兜底会把
                 # “deepseek 走 anthropic 兼容端点”这类模型的厂商误判成 anthropic，
                 # 导致桌面思考选择器置灰。@author aceFelix
-                if "provider" not in c:
-                    c["provider"] = c.get("vendor") or c.get("api_format", "openai")
+                if "vendor" not in c:
+                    c["vendor"] = c.get("provider_sdk", "openai")
                 normalized[cname] = c
             updates["custom_models"] = normalized
     # 注：[update] 表的 check 键已由 apply_domain_tables 强制 bool 处理

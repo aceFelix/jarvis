@@ -13,10 +13,10 @@
 
 # ---- 模型（LLM）----
 # 默认接阿里云百炼 DashScope（OpenAI 兼容接口），用 qwen3.7-plus（带视觉）。
-# provider = 模型提供商（vendor），仅显示用途
-# api_format = API 协议格式（openai / anthropic / dashscope / zai），控制用哪个 Provider 类
-provider = "dashscope"
-api_format = "openai"
+# vendor       = 厂商（dashscope / deepseek / minimax / zhipu …），用于列表分组与取键
+# provider_sdk = 接入协议（openai / anthropic / dashscope_sdk / zai_sdk），决定用哪个 Provider
+vendor = "dashscope"
+provider_sdk = "openai"
 model = "qwen3.7-plus"
 # 模板故意不写 last_model：它是「上次手动切换的模型」这类运行时状态，由程序写入
 # 用户级配置，且优先级高于 model。写进模板会让复制者改 model 无效（没有项目级
@@ -47,20 +47,14 @@ thinking_budget = 800
 # vendor_fallback: 主模型失败后自动尝试的备选厂商（如 "deepseek"），留空不启用。
 # vendor_fallback = ""
 
-# ---- 可选模型列表（/model 命令列出并切换）----
-# 添加新模型只需往这里追加，格式：「模型名」=「显示名」。
-# ⚠️ 表头 [llm.models] 一行不可省略！缺了它，模型条目会被解析进 [llm]，
-#    /models 列表退回内置默认模型，新增模型不生效（解析失败还会被静默忽略）。
-[llm.models]
-"qwen3.7-plus" = "通义千问 3.7 Plus（默认，多模态）"
-"qwen4-max" = "通义千问 4 Max（多模态）"
-"qwen3.8-max" = "通义千问 3.8 Max（多模态）"
-"qwen3.8-flash" = "通义千问 3.8 Flash（多模态）"
-"qwen3.7-max" = "通义千问 3.7 Max（多模态）"
-"qwen3.7-flash" = "通义千问 3.7 Flash（多模态）"
+# ---- 可选模型列表 ----
+# 2026-12-08 起**不需要**这张表：内置清单改为运行时从阿里云百炼拉取最新前 10 个
+# Qwen 对话模型（排除语音/快照/专用），key 走环境变量 DASHSCOPE_API_KEY 或本文件
+# 顶层的 dashscope_api_key，其余都不用配。实现见 agent/llm/builtin_models.py。
+# 旧配置里留着 [llm.models] 不会报错，只是不再生效。
 
 # ---- 自定义模型（/models 添加，或按下面格式手写）----
-# provider_type = 接口协议（openai / anthropic / dashscope / zai）
+# provider_sdk = 接入协议（openai / anthropic / dashscope_sdk / zai_sdk）
 # model_type    = text（纯文本）/ multimodal（支持图片）
 #   这一项不写就是 unknown：jarvis 按「看不见图」处理（宁可少给一项能力，不猜多模态），
 #   且 /models 列表里会标成「视觉未确认」。确认支持图片就显式写 multimodal。
@@ -69,6 +63,6 @@ thinking_budget = 800
 # name = "my-model"
 # base_url = "https://api.example.com/v1"
 # api_key = "sk-..."
-# provider_type = "openai"
+# provider_sdk = "openai"
 # model_type = "text"
 # vendor = "openai"

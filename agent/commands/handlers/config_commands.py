@@ -77,8 +77,8 @@ def _show_llm(ui: RichCLI, settings: Any, provider: Any) -> None:
     展示位置在 ``_show_voice``。
     """
     rows = [
-        ["provider", settings.provider or "(自动检测)"],
-        ["api_format", settings.api_format],
+        ["vendor", settings.vendor or "(自动检测)"],
+        ["provider_sdk", settings.provider_sdk],
         ["model", settings.model or "(默认)"],
         ["base_url", settings.base_url or "(自动检测)"],
         ["api_key", _mask_key(settings.api_key)],
@@ -225,7 +225,7 @@ def _show_custom_models(ui: RichCLI, settings: Any) -> None:
         if not isinstance(cfg, dict):
             continue
         vendor = cfg.get("vendor", "?")
-        api_fmt = cfg.get("provider_type", "?")
+        api_fmt = cfg.get("provider_sdk", "?")
         # 三态：没写 model_type 的旧配置以前会被念成“多模态”
         # @author aceFelix
         mtype_label = describe_model_type(cfg.get("model_type"))

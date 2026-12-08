@@ -78,7 +78,7 @@ APPLY_RESTART = "restart"      # 只落盘，下次启动生效（不假装已�
 APPLY_LLM = "llm"              # provider/QueryLoop 是装配快照 → 需重建 LLM 栈（2026-11）
 
 # ---- 落盘目标：两个文件，不是一处 ----
-# 模型域（provider/model/max_tokens/temperature/thinking 等）由 models_config 拆到了
+# 模型域（vendor/provider_sdk/model/max_tokens/temperature/thinking 等）由 models_config 拆到了
 # **同层的 models.toml**，不在 settings.toml 里；用户 settings.toml 根本没有 [llm] 段。
 # 所以 spec 必须声明自己写哪个文件，否则模型类字段会被写进错的地方。
 # @author aceFelix

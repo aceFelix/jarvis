@@ -156,6 +156,35 @@ def pick_from_list(
     return result[0]
 
 
+def _scroll_offset(offset: int, start: int, end: int, *, height: int, total: int) -> int:
+    """让选中行区间 ``[start, end)`` 落在可视窗口内所需的滚动偏移。
+
+    为什么需要它（2026-12-08）：`pick_from_grouped_list` 的 ``Window`` 没有光标，
+    prompt_toolkit 不会自动滚动。分组多、列表超出屏幕时，Tab 跳到屏幕外的分组会
+    看不到高亮（用户实测）。滚动逻辑抽成纯函数，便于单测。
+
+    Args:
+        offset: 当前滚动偏移（行）。
+        start: 选中内容起始行。
+        end: 选中内容结束行（不含）。
+        height: 可视区行数。
+        total: 内容总行数。
+
+    Returns:
+        新的滚动偏移；内容不足一屏或高度未知时为 0。
+
+    @author aceFelix
+    @since 2026-12-08
+    """
+    if height <= 0 or total <= height:
+        return 0
+    if start < offset:
+        offset = start
+    if end > offset + height:
+        offset = end - height
+    return max(0, min(offset, total - height))
+
+
 def pick_from_grouped_list(
     groups: list[tuple[str, list[tuple[str, str, str]]]],
     *,
@@ -202,6 +231,13 @@ def pick_from_grouped_list(
     if not selectable:
         return None
 
+    # 每个有内容的分组在 selectable 中的首个位置（Tab/Shift+Tab 跳分组用）。
+    # 2026-12-08：分组多（17 家厂商）时逐项挪到「其他 → 添加其他模型」要按几十次。
+    group_first_pos: dict[int, int] = {}
+    for pos, idx in enumerate(selectable):
+        group_first_pos.setdefault(flat[idx][3], pos)
+    group_order = sorted(group_first_pos)
+
     # 预选当前项
     selected_pos = [0]
     for pos in selectable:
@@ -211,8 +247,15 @@ def pick_from_grouped_list(
             break
 
     cancelled = [False]
+    scroll = [0]
 
     kb = KeyBindings()
+
+    def _jump_group(delta: int) -> None:
+        """跳到下/上一个有内容的分组的首项（循环）。"""
+        cur_gi = flat[selectable[selected_pos[0]]][3]
+        pos = group_order.index(cur_gi)
+        selected_pos[0] = group_first_pos[group_order[(pos + delta) % len(group_order)]]
 
     @kb.add("up")
     def _up(event):
@@ -221,6 +264,14 @@ def pick_from_grouped_list(
     @kb.add("down")
     def _down(event):
         selected_pos[0] = (selected_pos[0] + 1) % len(selectable)
+
+    @kb.add("tab")
+    def _tab(event):
+        _jump_group(1)
+
+    @kb.add("s-tab")
+    def _shift_tab(event):
+        _jump_group(-1)
 
     @kb.add("enter")
     def _enter(event):
@@ -249,20 +300,22 @@ def pick_from_grouped_list(
         selected_pos[0] = len(selectable) - 1
 
     def _get_text():
-        hint = "↑↓ 移动  Enter 确认  Esc 取消"
+        hint = "↑↓ 移动  Tab/Shift+Tab 切换分组  Enter 确认  Esc 取消"
         if space_tags:
             hint += "  Space 更多操作"
-        lines: list[tuple[str, str]] = [
+        head: list[tuple[str, str]] = [
             ("", "\n"),
             ("bold #5bc8ff", f"  ◆ {title}"),
             ("dim", f"  ({hint})"),
             ("", "\n\n"),
         ]
 
+        body: list[tuple[str, str]] = []
+        sel_start = sel_end = 0
         for i, (val, label, desc, gi, is_header) in enumerate(flat):
             if is_header:
-                lines.append(("bold #ffffff", f"  {label}"))
-                lines.append(("", "\n"))
+                body.append(("bold #ffffff", f"  {label}"))
+                body.append(("", "\n"))
                 continue
 
             real_idx = selectable.index(i)
@@ -284,12 +337,43 @@ def pick_from_grouped_list(
 
             # label 与 desc 横向对齐；当前标记直接跟在 desc 后面
             current_tag = "  当前" if is_current else ""
-            lines.append((style, f"{prefix} {label:<28}"))
-            lines.append(("dim #888888", f"  {desc}{current_tag}"))
-            lines.append(("", "\n"))
+            if is_selected:
+                sel_start = len(body)
+            body.append((style, f"{prefix} {label:<28}"))
+            body.append(("dim #888888", f"  {desc}{current_tag}"))
+            body.append(("", "\n"))
+            if is_selected:
+                sel_end = len(body)
 
-        lines.append(("", "\n"))
-        return lines
+        body.append(("", "\n"))
+
+        # 滚动：让选中项落在可视区内（Window 无光标，不会自动滚动）
+        cum: list[int] = []
+        lines = 0
+        for _style, text in body:
+            lines += text.count("\n")
+            cum.append(lines)
+        total = lines
+        head_lines = sum(t.count("\n") for _s, t in head)
+        try:
+            rows = app.output.get_size().rows
+        except Exception:  # noqa: BLE001 - 拿不到尺寸就整表渲染
+            rows = 0
+        height = max(1, rows - head_lines - 1) if rows else total
+        start_line = cum[sel_start - 1] if sel_start > 0 else 0
+        end_line = cum[sel_end - 1] if sel_end > 0 else 0
+        scroll[0] = _scroll_offset(
+            scroll[0], start_line, end_line, height=height, total=total,
+        )
+        if total > height:
+            visible = [
+                (s, t) for (s, t), c in zip(body, cum)
+                if scroll[0] < c <= scroll[0] + height
+            ]
+        else:
+            visible = body
+
+        return head + (visible or body)
 
     content = FormattedTextControl(_get_text)
     root = HSplit([Window(content)])
@@ -424,6 +508,36 @@ def input_text(
     return result[0]
 
 
+def _step_option_index(index: int, count: int, delta: int, *, wrap: bool) -> int | None:
+    """select/catalog 选项下标的移动结果；``wrap=False`` 时越界返回 ``None``。
+
+    为什么需要它（2026-12-08）：`/models` 的「模型名」是 catalog 字段，列表展开时
+    ↑↓ 只在列表里移动。旧实现无条件取模循环，于是第一项按 ↑ 落到末项，用户想回到
+    上一个字段（API Key / 模型厂商）却永远出不去（实测反馈）。把"越界要不要循环"
+    显式做成参数，调用方才能在越界时改为切换字段。
+
+    Args:
+        index: 当前选项下标。
+        count: 选项总数。
+        delta: 位移（-1 上一项 / +1 下一项）。
+        wrap: 越界是否循环；False 时越界返回 None，由调用方改为切换字段。
+
+    Returns:
+        移动后的下标；越界且不循环（或没有选项）时为 None。
+
+    @author aceFelix
+    @since 2026-12-08
+    """
+    if count <= 0:
+        return None
+    nxt = index + delta
+    if 0 <= nxt < count:
+        return nxt
+    if not wrap:
+        return None
+    return nxt % count
+
+
 def form_input(
     *,
     title: str = "填写表单",
@@ -441,7 +555,7 @@ def form_input(
     Args:
         title: 表单标题
         fields: [{"name": "模型名", "type": "text", "placeholder": "...", "default": ""},
-                 {"name": "接口类型", "type": "select", "options": [("openai", "OpenAI 兼容"), ...], "default": "openai"},
+                 {"name": "Provider SDK", "type": "select", "options": [("openai", "OpenAI SDK"), ...], "default": "openai"},
                  ...]
 
     Returns:
@@ -542,9 +656,11 @@ def form_input(
     @kb.add("down")
     def _down(event):
         fs = field_state[focused[0]]
-        # select/catalog 展开时，↓ 在选项列表中移动；否则切换字段焦点
+        # select/catalog 展开时，↓ 在选项列表中移动（末项循环回第一项）；否则切换字段焦点
         if fs["type"] in ("select", "catalog") and fs.get("options"):
-            fs["index"] = (fs["index"] + 1) % len(fs["options"])
+            nxt = _step_option_index(fs["index"], len(fs["options"]), 1, wrap=True)
+            if nxt is not None:
+                fs["index"] = nxt
         else:
             _focus(focused[0] + 1)
 
@@ -552,7 +668,13 @@ def form_input(
     def _up(event):
         fs = field_state[focused[0]]
         if fs["type"] in ("select", "catalog") and fs.get("options"):
-            fs["index"] = (fs["index"] - 1) % len(fs["options"])
+            # 第一项按 ↑ 不循环，改为回到上一个字段（2026-12-08：原先会跳到列表最下面，
+            # 用户无法从「模型名」回到 API Key / 模型厂商）。
+            nxt = _step_option_index(fs["index"], len(fs["options"]), -1, wrap=False)
+            if nxt is None:
+                _focus(focused[0] - 1)
+            else:
+                fs["index"] = nxt
         else:
             _focus(focused[0] - 1)
 
@@ -560,13 +682,17 @@ def form_input(
     def _left(event):
         fs = field_state[focused[0]]
         if fs["type"] in ("select", "catalog") and fs.get("options"):
-            fs["index"] = (fs["index"] - 1) % len(fs["options"])
+            nxt = _step_option_index(fs["index"], len(fs["options"]), -1, wrap=True)
+            if nxt is not None:
+                fs["index"] = nxt
 
     @kb.add("right")
     def _right(event):
         fs = field_state[focused[0]]
         if fs["type"] in ("select", "catalog") and fs.get("options"):
-            fs["index"] = (fs["index"] + 1) % len(fs["options"])
+            nxt = _step_option_index(fs["index"], len(fs["options"]), 1, wrap=True)
+            if nxt is not None:
+                fs["index"] = nxt
 
     @kb.add("backspace")
     def _backspace(event):
@@ -614,7 +740,7 @@ def form_input(
         lines: list[tuple[str, str]] = [
             ("", "\n"),
             ("bold #5bc8ff", f"  ◆ {title}"),
-            ("dim", "  (Tab 切换字段  ↑↓ 选择列表项  Enter 下一项/提交  Esc 取消)"),
+            ("dim", "  (Tab/Shift+Tab 切换字段  ↑↓ 选择列表项  Enter 下一项/提交  Esc 取消)"),
             ("", "\n\n"),
         ]
         for i, fs in enumerate(field_state):

@@ -4,7 +4,9 @@
 - DashScope: ``enable_thinking=True/False`` + ``thinking_budget``
 - DeepSeek: ``thinking={"type": "enabled"/"disabled"}`` + ``reasoning_effort``
 - 智谱: ``thinking={"type": "enabled"/"disabled"}`` + ``reasoning_effort``
-- OpenAI / Moonshot / MiniMax 等: 不支持，不发送任何参数
+- MiniMax: ``thinking={"type": "adaptive"/"disabled"}`` + ``reasoning_effort``
+- Kimi K3 / K3.1 Pro: **不支持** ``thinking``，只能顶层 ``reasoning_effort``
+- OpenAI / Google 等: 不支持，不发送任何参数
 
 此前这些差异通过 if-else 分支硬编码在 stream() 中，
 新增厂商需要改代码。现在用配置表驱动：新增厂商只需加一行配置。
@@ -23,7 +25,8 @@ class ThinkingConfig:
     """单个厂商的思考模式参数构造规则。
 
     描述如何将 ``enable_thinking`` + ``thinking_budget`` / 统一强度档位翻译为
-    具体 API 参数。``field`` 为空字符串表示该厂商不支持思考模式。
+    具体 API 参数。``field`` 为空字符串表示该厂商没有开关参数（可能仅支持强度，
+    如 Kimi K3 只认顶层 ``reasoning_effort``，传 ``thinking`` 反而违规）。
 
     ``effort_map`` / ``budget_map`` 把桌面/终端统一的强度档位（low/medium/high）
     翻译成各厂商原生取值：前者映射顶层 ``reasoning_effort``（DeepSeek/Kimi/GLM），
@@ -51,8 +54,8 @@ class ThinkingConfig:
 
     @property
     def supported(self) -> bool:
-        """该厂商是否支持思考模式参数注入。"""
-        return bool(self.field)
+        """该厂商是否支持思考参数注入（开关字段或强度档位任一即可）。"""
+        return bool(self.field or self.effort_map or self.budget_field)
 
     @property
     def has_levels(self) -> bool:
@@ -116,7 +119,8 @@ THINKING_CONFIGS: dict[str, ThinkingConfig] = {
         on_value={"type": "enabled"},
         off_value={"type": "disabled"},
     ),
-    # Kimi / Moonshot —— k3 顶层 reasoning_effort(low/high/max) + thinking.type(k2.5/2.6)
+    # Kimi / Moonshot（K2.x 及更早）—— thinking.type 开关 + reasoning_effort(low/high/max)
+    # 注意：K3 / K3.1 Pro 不认 thinking，走 MOONSHOT_K3_CONFIG（thinking_config_for 分流）。
     "moonshot": ThinkingConfig(
         placement="extra_body",
         field="thinking",
@@ -124,7 +128,77 @@ THINKING_CONFIGS: dict[str, ThinkingConfig] = {
         off_value={"type": "disabled"},
         effort_map={"low": "low", "medium": "high", "high": "max"},
     ),
+    # MiniMax —— OpenAI 兼容（thinking.type: adaptive/disabled + reasoning_effort: low..max）
+    # 与 Anthropic 兼容端点同一口径：M4 / M3.1-Flash 强制思考（disabled → 400），
+    # 只有 M3 能真正关闭，见 minimax_thinking_forced_on()。
+    # @author aceFelix
+    # @since 2026-12-08
+    "minimax": ThinkingConfig(
+        placement="extra_body",
+        field="thinking",
+        on_value={"type": "adaptive"},
+        off_value={"type": "disabled"},
+        reasoning_effort="high",
+        effort_map={"low": "low", "medium": "medium", "high": "high"},
+    ),
 }
+
+
+def moonshot_k3_effort_only(model: str) -> bool:
+    """该模型是否属于 Kimi K3 系列（只认 ``reasoning_effort``，不认 ``thinking``）。
+
+    官方文档（model-docs/kimi，2026-12-08）：K3 / K3.1 Pro 始终推理、
+    Preserved Thinking 始终开启，``thinking`` 不支持，**不应传入**。
+
+    @author aceFelix
+    @since 2026-12-08
+    """
+    return (model or "").lower().startswith("kimi-k3")
+
+
+# Kimi K3 / K3.1 Pro 专用：无开关字段，只能调顶层 reasoning_effort
+# （low/high/max，省略默认 max）。``/think off`` 对这类模型只能降到最低档。
+# @author aceFelix
+# @since 2026-12-08
+MOONSHOT_K3_CONFIG = ThinkingConfig(
+    placement="extra_body",
+    field="",
+    reasoning_effort="high",
+    effort_map={"low": "low", "medium": "high", "high": "max"},
+)
+
+
+def thinking_config_for(vendor: str, model: str = "") -> ThinkingConfig | None:
+    """取厂商（必要时按型号细分）的思考参数规则。
+
+    Kimi 的 K3 系列与更早的 K2.x 口径不同：前者不认 ``thinking``、只能调
+    ``reasoning_effort``；后者沿用 ``thinking.type`` 开关。按型号分流，
+    避免给 K3 发 ``thinking``（官方明确不支持）。
+
+    @author aceFelix
+    @since 2026-12-08
+    """
+    if vendor == "moonshot" and moonshot_k3_effort_only(model):
+        return MOONSHOT_K3_CONFIG
+    return THINKING_CONFIGS.get(vendor)
+
+
+def minimax_thinking_forced_on(model: str) -> bool:
+    """MiniMax 该型号的思考是否强制开启（传 ``disabled`` 会返回 400）。
+
+    官方口径（2026-12-08 查证 MiniMax OpenAI / Anthropic 兼容文档）：
+    M4 / M3.1-Flash 强制开启；M3 可用 ``disabled`` 真正跳过思考。
+    认不出的型号保守按「强制开启」处理——宁可降档也不要把请求打成 400。
+
+    @author aceFelix
+    @since 2026-12-08
+    """
+    name = (model or "").lower()
+    if "m3.1" in name or "-m4" in name or "-m2" in name:
+        return True
+    if "-m3" in name:
+        return False
+    return True
 
 
 def apply_thinking(
@@ -152,16 +226,23 @@ def apply_thinking(
     if not config.supported:
         return
 
-    value = config.on_value if thinking_on else config.off_value
+    # 没有开关字段的厂商（Kimi K3 等）只调强度，不写任何开关参数——
+    # 官方明确 K3 不支持 thinking，发了反而违规。
+    target: dict[str, Any] = request_kwargs
+    if config.field:
+        value = config.on_value if thinking_on else config.off_value
 
-    # 开关字段按 placement 落位：extra_body 域写进 extra_body，否则写顶层
-    if config.placement == "extra_body":
-        target: dict[str, Any] = request_kwargs.setdefault("extra_body", {})
-    else:
-        target = request_kwargs
-    target[config.field] = value
+        # 开关字段按 placement 落位：extra_body 域写进 extra_body，否则写顶层
+        if config.placement == "extra_body":
+            target = request_kwargs.setdefault("extra_body", {})
+        else:
+            target = request_kwargs
+        target[config.field] = value
 
-    if not thinking_on:
+        if not thinking_on:
+            return
+    elif not thinking_on:
+        # 只有强度、没有开关的厂商：off 时无可下发，直接返回
         return
 
     # thinking_budget：优先按档位映射，档位缺失时回退旧入参（向后兼容）

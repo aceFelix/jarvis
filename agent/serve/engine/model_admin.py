@@ -2,7 +2,7 @@
 
 覆盖左栏模型面板的三件事：
 
-- ``list_models``：可选模型列表（内置 ``[llm.models]`` + 自定义
+- ``list_models``：可选模型列表（内置清单运行时从阿里云百炼拉取 + 自定义
   ``[llm.custom_models]``），每项附管理元信息（source / removable / config），
   供桌面壳「双击改配置、右键删除」就地操作；
 - ``add_model`` / ``edit_model``：写用户级 models.toml 的
@@ -23,10 +23,14 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from agent.config.settings import Settings
-from agent.llm.model_capability import BUILTIN_MODEL_TYPE, MODEL_TYPES, vision_form_default
+from agent.llm.model_capability import (
+    MODEL_TYPES,
+    infer_model_type_from_id,
+    vision_form_default,
+)
 
 # 接口类型 / 模型类型枚举（与 serve `_rpc_models_add` 白名单、REPL 表单选项一致）
-VALID_API_FORMATS: tuple[str, ...] = ("openai", "anthropic", "dashscope", "zai")
+VALID_PROVIDER_SDKS: tuple[str, ...] = ("openai", "anthropic", "dashscope", "zai")
 # 直接引用唯一裁决点的三值：以前这里自己抄了一份 ("text", "multimodal")，
 # 而 unknown 是历史配置读回来的合法值，拒绝它等于把旧配置当成非法输入。
 # @author aceFelix
@@ -45,14 +49,14 @@ def _infer_model_vendor(name: str, cfg: dict | None) -> str:
         return ""
 
 
-def _infer_base_url(vendor: str, api_format: str) -> str:
+def _infer_base_url(vendor: str, provider_sdk: str) -> str:
     """按厂商 + 接口类型推断 base_url（与 REPL 添加流程同一实现）。"""
     try:
         from agent.model_manager import _infer_base_url as infer
     except Exception:
         return ""
     try:
-        return infer(vendor, api_format)
+        return infer(vendor, provider_sdk)
     except Exception:
         return ""
 
@@ -67,7 +71,7 @@ def _model_config(
     name: str,
     *,
     vendor: str,
-    api_format: str,
+    provider_sdk: str,
     base_url: str,
     api_key: str,
     model_type: str,
@@ -75,78 +79,96 @@ def _model_config(
     """组装写入 models.toml 的模型配置（字段与 REPL 添加/编辑完全一致）。"""
     return {
         "name": name,
-        "provider": vendor,  # 模型提供商（vendor），如 deepseek
-        "api_format": api_format,  # API 协议，如 openai / anthropic
+        "vendor": vendor,               # 厂商（deepseek / dashscope …）
+        "provider_sdk": provider_sdk,   # 接入协议（openai / anthropic …）
         "base_url": base_url,
         "api_key": api_key,
         "model_type": model_type,
-        # 保留旧字段名以兼容旧代码读取（与 /models 添加口径一致）
-        "vendor": vendor,
-        "provider_type": api_format,
     }
 
 
 def _edit_defaults(settings: Settings, name: str, cfg: dict) -> dict[str, str]:
-    """编辑表单默认值：自定义覆盖配置 > 内置/全局端点。
+    """编辑表单默认值：自定义覆盖配置 > 内置端点 > 全局端点。
 
-    内置模型未加过覆盖配置时，端点取自 ``default_*``（last_model 覆盖前的原始
-    值），否则会把自定义模型的端点当成内置默认值填进去。
+    内置模型未加过覆盖配置时，端点取自 ``builtin_models.builtin_endpoint``
+    （阿里云百炼地址 + 内置 key 链）——内置清单 2026-12-08 起改为运行时拉取，
+    不再由配置文件决定，拿 ``default_*`` 预填会把别家端点写成 Qwen 的默认值。
 
     注意：返回的是「表单能选的值」（只有 text/multimodal 两项），不是模型的客观
     状态。列表里要给用户看的标签请走 ``vision_tag``，不要拿这里的值反推——
     unknown 在这会被映射成 text，那只是表单的保守默认位，不是一个结论。
+
+    @author aceFelix
+    @updated 2026-12-08
     """
+    from agent.llm.builtin_models import builtin_endpoint, builtin_model_ids
+
+    if not cfg and name in builtin_model_ids(settings):
+        provider_sdk, base_url, api_key = builtin_endpoint(settings)
+        return {
+            "vendor": "dashscope",
+            "provider_sdk": provider_sdk,
+            "base_url": base_url,
+            # 表单只认 text/multimodal：把未确认的配置映射到保守那一边。
+            "model_type": vision_form_default(infer_model_type_from_id(name)),
+            "has_key": bool(api_key),
+        }
+
     vendor = (
-        cfg.get("provider")
-        or cfg.get("vendor")
-        or settings.default_provider
-        or settings.provider
+        cfg.get("vendor")
+        or settings.default_vendor
+        or settings.vendor
         or "deepseek"
     )
-    api_format = (
-        cfg.get("api_format")
-        or cfg.get("provider_type")
-        or settings.default_api_format
-        or settings.api_format
+    provider_sdk = (
+        cfg.get("provider_sdk")
+        or settings.default_provider_sdk
+        or settings.provider_sdk
         or "openai"
     )
     base_url = cfg.get("base_url") or settings.default_base_url or settings.base_url or ""
     # DashScope / 智谱 ZhipuAi SDK 模式 endpoint 由 SDK 自管，留空更贴近实际
-    if api_format in ("dashscope", "zai"):
+    if provider_sdk in ("dashscope", "zai"):
         base_url = ""
     return {
         "vendor": str(vendor),
-        "api_format": str(api_format),
+        "provider_sdk": str(provider_sdk),
         "base_url": str(base_url),
         # 表单只认 text/multimodal：把未确认的配置映射到保守那一边，而不是像以前
         # 那样用 `or "multimodal"` 把 unknown 当成多模态预填进表单（用户没改一个字
         # 就保存，会把一个猜的值当成自己确认过的）。
         # @author aceFelix
         "model_type": vision_form_default(
-            cfg.get("model_type") if cfg else BUILTIN_MODEL_TYPE
+            cfg.get("model_type") if cfg else infer_model_type_from_id(name)
         ),
         "has_key": bool(cfg.get("api_key") or settings.api_key),
     }
 
 
 def list_models(settings: Settings, engine: Any) -> list[dict[str, Any]]:
-    """可选模型列表：内置模型（[llm.models]）+ 自定义模型（[llm.custom_models]）。
+    """可选模型列表：内置模型（运行时拉取）+ 自定义模型（[llm.custom_models]）。
 
     当前模型置顶并标 current；厂商经 model_manager._infer_model_vendor 推断，
     内置名 + 自定义覆盖合并去重（同 /models 的 builtin/custom 合并规则）。
     current 取引擎正在跑的模型（热切换即时生效），而非启动配置快照；会话未
     装配时引擎返回待生效的切换目标。
 
+    内置清单 2026-12-08 起改为运行时从阿里云百炼拉最新前 10（见
+    ``agent/llm/builtin_models.py``）；没 key / 拉取失败时内置为空，只列自定义。
+
     每项附带管理元信息（桌面壳模型面板的就地改/删依据）：
-    - ``source``：builtin（[llm.models] 内置）/ custom（用户添加）；
+    - ``source``：builtin（运行时拉取的内置）/ custom（用户添加）;
     - ``editable``：是否可改配置（两类都可，内置模型改的是用户级覆盖配置）；
     - ``removable``：是否可删（仅自定义模型，内置模型不可删）；
     - ``config``：编辑表单默认值（含 has_key 布尔，明文密钥不回传）。
 
     @author aceFelix
+    @updated 2026-12-08
     """
+    from agent.llm.builtin_models import fetch_builtin_models
+
     current = str(getattr(engine, "current_model", "") or "")
-    models_map = settings.models or {}
+    models_map = fetch_builtin_models(settings)
     custom_map = settings.custom_models or {}
     items: list[dict[str, Any]] = []
     seen: set[str] = set()
@@ -170,7 +192,7 @@ def list_models(settings: Settings, engine: Any) -> list[dict[str, Any]]:
         desc = models_map.get(current, "")
         _append(current, desc if isinstance(desc, str) else "")
 
-    # 内置模型表（项目级 [llm.models]，含用户级覆盖合并后的结果）
+    # 内置模型表（运行时从阿里云百炼拉取，含用户级覆盖合并后的结果）
     for name, desc in models_map.items():
         if name in seen:
             continue
@@ -189,7 +211,7 @@ def add_model(
     name: str,
     *,
     vendor: str = "deepseek",
-    api_format: str = "openai",
+    provider_sdk: str = "openai",
     base_url: str = "",
     api_key: str = "",
     model_type: str = "text",
@@ -208,11 +230,11 @@ def add_model(
     from agent.config.model_registry import save_custom_model
 
     vendor = vendor or "deepseek"
-    base_url = base_url or _infer_base_url(vendor, api_format)
+    base_url = base_url or _infer_base_url(vendor, provider_sdk)
     config = _model_config(
         name,
         vendor=vendor,
-        api_format=api_format,
+        provider_sdk=provider_sdk,
         base_url=base_url,
         api_key=api_key,
         model_type=model_type,
@@ -223,7 +245,7 @@ def add_model(
     return {
         "name": name,
         "vendor": vendor,
-        "api_format": api_format,
+        "provider_sdk": provider_sdk,
         "base_url": base_url,
         "model_type": model_type,
     }
@@ -237,7 +259,7 @@ def edit_model(
     *,
     new_name: str = "",
     vendor: str = "",
-    api_format: str = "",
+    provider_sdk: str = "",
     base_url: str = "",
     api_key: str = "",
     model_type: str = "",
@@ -245,7 +267,7 @@ def edit_model(
     """修改模型配置（桌面壳左栏双击模型项 → 编辑表单 → models.edit）。
 
     语义（对齐 REPL「修改配置」）：
-    - 内置模型（[llm.models]）名固定不可改，写入的是用户级覆盖配置；
+    - 内置模型（运行时拉取的内置清单）名固定不可改，写入的是用户级覆盖配置；
     - 自定义模型可改名 —— 改名 = 删旧段 + 写新段（同 _edit_custom_model）；
     - base_url 留空 → 按厂商 + 接口类型推断（同添加口径）；
     - api_key 留空 → **保持原 Key 不变**（桌面壳不回显密钥，不能把「未填」
@@ -254,16 +276,17 @@ def edit_model(
       配置重建 provider，端点/模型类型的改动立即生效，不必重启。
 
     Returns:
-        ``{name, vendor, api_format, base_url, model_type, hot_switched}``。
+        ``{name, vendor, provider_sdk, base_url, model_type, hot_switched}``。
 
     @author aceFelix
     """
     name = (name or "").strip()
     if not name:
         raise ValueError("缺少模型名 name")
-    models_map = settings.models or {}
+    from agent.llm.builtin_models import builtin_model_ids
+
+    builtin = name in builtin_model_ids(settings)
     cfg = _custom_cfg(settings, name)
-    builtin = name in models_map
     if not builtin and not cfg:
         raise ValueError(f"模型不存在，无法修改: {name}")
 
@@ -277,9 +300,9 @@ def edit_model(
 
     defaults = _edit_defaults(settings, name, cfg)
     vendor = (vendor or defaults["vendor"]).strip() or defaults["vendor"]
-    api_format = (api_format or defaults["api_format"]).strip() or defaults["api_format"]
-    if api_format not in VALID_API_FORMATS:
-        raise ValueError(f"不支持的接口类型 api_format: {api_format}")
+    provider_sdk = (provider_sdk or defaults["provider_sdk"]).strip() or defaults["provider_sdk"]
+    if provider_sdk not in VALID_PROVIDER_SDKS:
+        raise ValueError(f"不支持的接口类型 provider_sdk: {provider_sdk}")
     model_type = (model_type or defaults["model_type"]).strip() or defaults["model_type"]
     if model_type not in VALID_MODEL_TYPES:
         raise ValueError(f"不支持的模型类型 model_type: {model_type}")
@@ -288,14 +311,14 @@ def edit_model(
     # 不这样做会把用户手填的自建地址默默换成厂商默认端点。
     base_url = ((base_url or "").strip()
                 or str(cfg.get("base_url", "") or "")
-                or _infer_base_url(vendor, api_format))
+                or _infer_base_url(vendor, provider_sdk))
     # 留空 = 保持原 Key（不回显密钥 → 空值不能解释为清空）
     api_key = (api_key or "").strip() or str(cfg.get("api_key", "") or "")
 
     config = _model_config(
         target,
         vendor=vendor,
-        api_format=api_format,
+        provider_sdk=provider_sdk,
         base_url=base_url,
         api_key=api_key,
         model_type=model_type,
@@ -323,7 +346,7 @@ def edit_model(
     return {
         "name": target,
         "vendor": vendor,
-        "api_format": api_format,
+        "provider_sdk": provider_sdk,
         "base_url": base_url,
         "model_type": model_type,
         "hot_switched": bool(hot),
@@ -333,8 +356,8 @@ def edit_model(
 def remove_model(settings: Settings, engine: Any, name: str) -> dict[str, Any]:
     """删除自定义模型（桌面壳左栏右键模型项 → 删除按钮 → models.remove）。
 
-    内置模型（[llm.models]）不可删：它们来自项目级配置，删掉用户级覆盖段也
-    只是回退到内置默认端点，列表里仍会在（对齐 REPL 的 allow_delete 口径）。
+    内置模型不可删：它们来自运行时拉取的内置清单，删掉用户级覆盖段也只是回退到
+    内置默认端点，列表里仍会在（对齐 REPL 的 allow_delete 口径）。
     用户级 models.toml 里不存在该段时同样拒绝（配置来自项目级，删了会在
     重启后「复活」，属口径分裂）。删除**不动**运行中的 provider：若删的是
     当前模型，引擎仍按已加载配置继续工作，由调用方提示用户另选模型。
@@ -347,7 +370,9 @@ def remove_model(settings: Settings, engine: Any, name: str) -> dict[str, Any]:
     name = (name or "").strip()
     if not name:
         raise ValueError("缺少模型名 name")
-    if name in (settings.models or {}):
+    from agent.llm.builtin_models import builtin_model_ids
+
+    if name in builtin_model_ids(settings):
         raise ValueError(f"内置模型不可删除，仅可修改配置: {name}")
     if name not in (settings.custom_models or {}):
         raise ValueError(f"模型不存在或不是自定义模型: {name}")

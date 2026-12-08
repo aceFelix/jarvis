@@ -29,7 +29,7 @@
 
 阶段一完成后的实际能力：`/talk` 可换**同构度 ≥90%** 的厂商；`/voice` 只有「听」能换，「说」仍是 DashScope——这正是第 1.1 节说的「混用」，允许且已预留解析位。
 
-**抽象形态复用仓库已验证的范式**：[agent/llm/provider_registry.py](../../../agent/llm/provider_registry.py) 的「表驱动 + 能力元数据」（13 项注册，新增厂商只加一行）。目标是把语音侧已存在的**隐式契约显式化**，而不是重写状态机——`realtime_engine.py` 的状态机逻辑零改动。
+**抽象形态复用仓库已验证的范式**：[agent/llm/provider_sdk_registry.py](../../../agent/llm/provider_sdk_registry.py) 的「表驱动 + 能力元数据」（13 项注册，新增厂商只加一行）。目标是把语音侧已存在的**隐式契约显式化**，而不是重写状态机——`realtime_engine.py` 的状态机逻辑零改动。
 
 ---
 

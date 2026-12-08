@@ -29,9 +29,9 @@ def apply_env_overrides(s: "Settings") -> "Settings":
                 return v
         return None
 
-    provider = _env("JARVIS_PROVIDER", "MY_AGENT_PROVIDER")
-    if provider:
-        updates["provider"] = provider
+    vendor = _env("JARVIS_VENDOR", "MY_AGENT_VENDOR")
+    if vendor:
+        updates["vendor"] = vendor
     model = _env("JARVIS_MODEL", "MY_AGENT_MODEL")
     if model:
         updates["model"] = model
@@ -63,7 +63,7 @@ def apply_env_overrides(s: "Settings") -> "Settings":
                 break
         # S-01: 环境变量也没找到 → 尝试系统 keyring（Windows 凭据管理器等）
         if "api_key" not in updates:
-            keyring_key = _try_keyring(s.provider)
+            keyring_key = _try_keyring(s.vendor)
             if keyring_key:
                 updates["api_key"] = keyring_key
 

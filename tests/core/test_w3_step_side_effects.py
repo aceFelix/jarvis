@@ -72,7 +72,7 @@ def _settings(workdir: str, **over) -> SimpleNamespace:
         "checkpoint_timeout_seconds": 10,
         # 让驱动器认为自己"有可用 provider"（真 provider 由 _resolve_provider 现建，
         # mock provider 不会被调用——run_subagent 已被替换）
-        "api_format": "mock",
+        "provider_sdk": "mock",
         "api_key": "test-key",
         "model": "",
         "custom_models": {},

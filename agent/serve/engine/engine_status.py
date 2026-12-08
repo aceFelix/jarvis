@@ -124,8 +124,8 @@ class EngineStatusMixin:
         provider 端点快照随热切换更新（自定义模型可能换厂商），
         故不能一律读启动 settings。@author aceFelix
         """
-        vendor = getattr(self._provider_settings, "provider", "")
-        return str(vendor or self._settings.provider or "")
+        vendor = getattr(self._provider_settings, "vendor", "")
+        return str(vendor or self._settings.vendor or "")
 
     @property
     def current_permission_mode(self) -> str:

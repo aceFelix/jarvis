@@ -1,7 +1,7 @@
 """模型配置（models.toml）——模型域的路径、外科式回写与拆分迁移。
 
 背景（aceFelix）：
-模型域配置（provider / api_format / model / last_model / api_key / base_url /
+模型域配置（provider / provider_sdk / model / last_model / api_key / base_url /
 max_tokens / temperature / enable_thinking / thinking_budget / vendor_fallback
 + [llm.models] + [llm.custom_models.*]）原与其余配置同住 settings.toml，带来两类
 真实伤害：
@@ -37,8 +37,8 @@ from pathlib import Path
 # 模型域顶层键：必须写在任何 [section] 之前（TOML 顺序陷阱）
 MODEL_TOP_KEYS: frozenset[str] = frozenset(
     {
-        "provider",
-        "api_format",
+        "vendor",
+        "provider_sdk",
         "model",
         "last_model",
         "api_key",
@@ -77,7 +77,7 @@ HEADER_LINES: tuple[str, ...] = (
     "#   → 环境变量（JARVIS_* / DASHSCOPE_API_KEY 等）→ CLI 参数",
     "#",
     "# 本文件承载模型域配置：当前模型、密钥、可选模型列表与自定义模型。",
-    "# provider / api_format / model / last_model / api_key / base_url / max_tokens /",
+    "# provider / provider_sdk / model / last_model / api_key / base_url / max_tokens /",
     "# temperature / enable_thinking / thinking_budget / vendor_fallback 等顶层键",
     "# 必须写在任何 [section] 之前——[llm.models] 之后的顶层键会被 TOML 静默解析进",
     "# 该子表，导致「配置写了不生效」。",
@@ -285,7 +285,7 @@ def upsert_custom_model(
         if config.get("base_url"):
             body.append(f'base_url = "{config["base_url"]}"')
         body += [
-            f'provider_type = "{config.get("provider_type", "openai")}"',
+            f'provider_sdk = "{config.get("provider_sdk", "openai")}"',
             # 没写就落 unknown，不落 multimodal：写盘是「把当前认知记下来」而不是
             # 「替用户猜一个」。unknown 读回来会按无视觉处理，且在 /models 里看得见。
             f'model_type = "{normalize_model_type(config.get("model_type"))}"',
@@ -301,7 +301,7 @@ def upsert_custom_model(
         try:
             from agent.config.keyring_store import store_api_key
 
-            store_api_key(config.get("vendor", config.get("provider_type", "openai")), api_key)
+            store_api_key(config.get("vendor", config.get("provider_sdk", "openai")), api_key)
         except Exception:
             pass
     return True
@@ -358,13 +358,13 @@ def save_init_model(
     model_name: str,
     api_key: str,
     base_url: str,
-    api_format: str,
+    provider_sdk: str,
     model_type: str,
 ) -> Path:
     """``jarvis init`` 落盘：用户级 models.toml 写自定义模型 + last_model + 顶层兜底。
 
     与 /models 添加自定义模型同口径：写 [llm.custom_models."<model>"] 让模型可被
-    选中，写 last_model 让下次启动默认用它，并兜底 provider / api_format 顶层键
+    选中，写 last_model 让下次启动默认用它，并兜底 vendor / provider_sdk 顶层键
     （仅缺失时补写，不覆盖用户已有选择）。api_key 非空时同步系统 keyring。
     返回写入的文件路径（供 CLI 提示展示）。
 
@@ -378,14 +378,14 @@ def save_init_model(
     if api_key:
         body.append(f'api_key = "{api_key}"')
     body += [
-        f'provider_type = "{api_format}"',
+        f'provider_sdk = "{provider_sdk}"',
         f'model_type = "{model_type}"',
         f'vendor = "{vendor_key}"',
     ]
     text = upsert_table_block(text, f'[llm.custom_models."{model_name}"]', body)
     text = upsert_top_scalar(text, "last_model", f'"{model_name}"')
-    text = _ensure_top_scalar(text, "provider", f'"{vendor_key}"')
-    text = _ensure_top_scalar(text, "api_format", f'"{api_format}"')
+    text = _ensure_top_scalar(text, "vendor", f'"{vendor_key}"')
+    text = _ensure_top_scalar(text, "provider_sdk", f'"{provider_sdk}"')
     write_toml_text(path, text, eol)
 
     if api_key:
@@ -407,7 +407,7 @@ def save_dashscope_api_key(api_key: str) -> Path | None:
     所以这里必须写拆分后的最终归属地。
 
     为什么**同时**写 keyring 和 TOML 明文：``load_settings`` 只从 TOML 顶层读这个
-    字段（``env.py`` 也只会用 ``settings.provider`` 去 keyring 查**主** key），
+    字段（``env.py`` 也只会用 ``settings.vendor`` 去 keyring 查**主** key），
     并不回填 dashscope 这一项。所以 keyring 在这里只是额外的安全副本，TOML 才是
     真正被读取的那份——别"优化"成只写 keyring，那会让语音彻底取不到 key。
 

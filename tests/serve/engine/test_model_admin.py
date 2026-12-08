@@ -48,8 +48,8 @@ def _custom(name: str, **kw) -> dict:
     """构造一条自定义模型配置（字段与 /models 添加口径一致）。"""
     cfg = {
         "name": name,
-        "provider": "deepseek",
-        "api_format": "openai",
+        "vendor": "deepseek",
+        "provider_sdk": "openai",
         "base_url": "https://api.deepseek.com",
         "api_key": "",
         "model_type": "text",
@@ -68,13 +68,39 @@ def isolated_home(tmp_path):
         yield tmp_path
 
 
+@pytest.fixture(autouse=True)
+def _no_builtin_network(monkeypatch):
+    """内置清单替身（默认空）：2026-12-08 起内置模型运行时从阿里云百炼拉取，
+    单测绝不能发真实网络请求，也绝不能读真实 keyring。需要内置项的用例自己
+    用 ``_patch_builtin`` 覆盖。
+    """
+    import agent.llm.builtin_models as bm
+
+    monkeypatch.setattr(bm, "fetch_builtin_models", lambda settings=None: {})
+    monkeypatch.setattr(bm, "builtin_model_ids", lambda settings=None: set())
+    monkeypatch.setattr(
+        bm, "builtin_endpoint",
+        lambda settings=None: (
+            "openai", "https://dashscope.aliyuncs.com/compatible-mode/v1", "",
+        ),
+    )
+
+
+def _patch_builtin(monkeypatch, mapping: dict[str, str]) -> None:
+    """把内置清单替成给定映射（覆盖 autouse 的空清单）。"""
+    import agent.llm.builtin_models as bm
+
+    monkeypatch.setattr(bm, "fetch_builtin_models", lambda settings=None: dict(mapping))
+    monkeypatch.setattr(bm, "builtin_model_ids", lambda settings=None: set(mapping))
+
+
 # ---- list_models ----
 
-def test_list_models_marks_current_and_admin_meta():
+def test_list_models_marks_current_and_admin_meta(monkeypatch):
     """列表：当前模型置顶标 current，每项带 source/editable/removable/config。"""
+    _patch_builtin(monkeypatch, {"builtin-a": "内置 A", "builtin-b": "内置 B"})
     settings = Settings(
         model="custom-a",
-        models={"builtin-a": "内置 A", "builtin-b": "内置 B"},
         custom_models={"custom-a": _custom("custom-a", api_key="sk-secret")},
     )
     items = model_admin.list_models(settings, _FakeEngine("custom-a"))
@@ -93,9 +119,10 @@ def test_list_models_marks_current_and_admin_meta():
     assert by_name["custom-a"]["config"]["has_key"] is True
 
 
-def test_list_models_follows_engine_current():
+def test_list_models_follows_engine_current(monkeypatch):
     """「当前」取引擎实时模型：待在 _model_override 落地的切换也立即反映。"""
-    settings = Settings(models={"builtin-a": "内置 A"})
+    _patch_builtin(monkeypatch, {"builtin-a": "内置 A"})
+    settings = Settings()
     engine = _FakeEngine("builtin-a", override="switched-model")
     items = model_admin.list_models(settings, engine)
 
@@ -103,12 +130,10 @@ def test_list_models_follows_engine_current():
     assert [m["name"] for m in items if m["current"]] == ["switched-model"]
 
 
-def test_list_models_builtin_with_override_is_not_removable():
+def test_list_models_builtin_with_override_is_not_removable(monkeypatch):
     """内置模型加过覆盖配置后仍不可删（source/removable 以是否内置为准）。"""
-    settings = Settings(
-        models={"builtin-a": "内置 A"},
-        custom_models={"builtin-a": _custom("builtin-a")},
-    )
+    _patch_builtin(monkeypatch, {"builtin-a": "内置 A"})
+    settings = Settings(custom_models={"builtin-a": _custom("builtin-a")})
     by_name = {m["name"]: m for m in model_admin.list_models(settings, _FakeEngine())}
     assert by_name["builtin-a"]["source"] == "builtin"
     assert by_name["builtin-a"]["removable"] is False
@@ -116,9 +141,10 @@ def test_list_models_builtin_with_override_is_not_removable():
 
 # ---- edit_model ----
 
-def test_edit_builtin_writes_override(isolated_home):
+def test_edit_builtin_writes_override(isolated_home, monkeypatch):
     """改内置模型：名字锁定，写的是用户级覆盖配置；非当前模型不入队热切换。"""
-    settings = Settings(models={"builtin-a": "内置 A"})
+    _patch_builtin(monkeypatch, {"builtin-a": "内置 A"})
+    settings = Settings()
     calls: list = []
     result = model_admin.edit_model(
         settings,
@@ -139,9 +165,10 @@ def test_edit_builtin_writes_override(isolated_home):
     assert '[llm.custom_models."builtin-a"]' in text
 
 
-def test_edit_builtin_rename_rejected():
+def test_edit_builtin_rename_rejected(monkeypatch):
     """内置模型改名 → 报错（改不了的内置名换个名字请用「添加模型」）。"""
-    settings = Settings(models={"builtin-a": "内置 A"})
+    _patch_builtin(monkeypatch, {"builtin-a": "内置 A"})
+    settings = Settings()
     with pytest.raises(ValueError, match="内置模型名不可修改"):
         model_admin.edit_model(
             settings, _FakeEngine(), None, "builtin-a", new_name="my-a"
@@ -166,8 +193,8 @@ def test_edit_missing_model_rejected():
 def test_edit_invalid_enum_rejected():
     """接口类型 / 模型类型必须落枚举（写进去引擎也认不了）。"""
     settings = Settings(custom_models={"a-model": _custom("a-model")})
-    with pytest.raises(ValueError, match="api_format"):
-        model_admin.edit_model(settings, _FakeEngine(), None, "a-model", api_format="grpc")
+    with pytest.raises(ValueError, match="provider_sdk"):
+        model_admin.edit_model(settings, _FakeEngine(), None, "a-model", provider_sdk="grpc")
     with pytest.raises(ValueError, match="model_type"):
         model_admin.edit_model(settings, _FakeEngine(), None, "a-model", model_type="audio")
 
@@ -242,7 +269,7 @@ def test_remove_custom_ok_and_reports_current(isolated_home):
     """删自定义模型：磁盘段与内存同步清除，回报 was_current 供前端提示。"""
     settings = Settings()
     # 先走添加链路落盘（删除只删磁盘上真实存在的段）
-    model_admin.add_model(settings, "a-model", vendor="deepseek", api_format="openai")
+    model_admin.add_model(settings, "a-model", vendor="deepseek", provider_sdk="openai")
     result = model_admin.remove_model(settings, _FakeEngine("a-model"), "a-model")
 
     assert result == {"name": "a-model", "was_current": True}
@@ -253,9 +280,10 @@ def test_remove_custom_ok_and_reports_current(isolated_home):
     assert "a-model" not in names
 
 
-def test_remove_builtin_rejected():
+def test_remove_builtin_rejected(monkeypatch):
     """内置模型不可删（删掉用户级覆盖段也只是回退默认端点，列表里仍在）。"""
-    settings = Settings(models={"builtin-a": "内置 A"})
+    _patch_builtin(monkeypatch, {"builtin-a": "内置 A"})
+    settings = Settings()
     with pytest.raises(ValueError, match="内置模型不可删除"):
         model_admin.remove_model(settings, _FakeEngine(), "builtin-a")
 
@@ -281,11 +309,11 @@ def test_add_model_infers_base_url_and_syncs_memory(isolated_home):
     """添加自定义模型：写盘 + 内存同步（列表立即可见），base_url 留空按厂商推断。"""
     settings = Settings()
     result = model_admin.add_model(
-        settings, "added-model", vendor="deepseek", api_format="openai"
+        settings, "added-model", vendor="deepseek", provider_sdk="openai"
     )
 
     assert result["base_url"] == "https://api.deepseek.com/v1"  # 与首启表同一地址
-    assert settings.custom_models["added-model"]["api_format"] == "openai"
+    assert settings.custom_models["added-model"]["provider_sdk"] == "openai"
     text = (isolated_home / ".jarvis" / "models.toml").read_text(encoding="utf-8")
     assert '[llm.custom_models."added-model"]' in text
 

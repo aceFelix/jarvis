@@ -45,6 +45,16 @@ class TestInferModelVendor:
     def test_cfg_none(self) -> None:
         assert _infer_model_vendor("deepseek-chat", None) == "deepseek"
 
+    def test_new_vendor_prefixes(self) -> None:
+        """2026-12-08 新增 6 家厂商：模型前缀与厂商 key 不一致，走显式映射表。"""
+        assert _infer_model_vendor("hy4") == "tokenhub"
+        assert _infer_model_vendor("hy4-flash") == "tokenhub"
+        assert _infer_model_vendor("step-2") == "stepfun"
+        assert _infer_model_vendor("doubao-seed-2-1-pro-260915") == "ark"
+        assert _infer_model_vendor("ernie-5.0") == "qianfan"
+        assert _infer_model_vendor("openpangu-2.0-pro") == "huaweimaas"
+        assert _infer_model_vendor("grok-4.3") == "xai"
+
 
 class TestInferBaseUrl:
     """Base URL 推断测试。"""
@@ -73,7 +83,7 @@ class TestInferBaseUrl:
         from agent.config.vendors import VENDORS
 
         for v in VENDORS:
-            assert _infer_base_url(v["key"], v["api_format"]) == v["default_base_url"], v["key"]
+            assert _infer_base_url(v["key"], v["provider_sdk"]) == v["default_base_url"], v["key"]
 
     def test_zhipu(self) -> None:
         assert "bigmodel.cn" in _infer_base_url("zhipu", "openai")

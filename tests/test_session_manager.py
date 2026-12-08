@@ -537,7 +537,7 @@ class TestSaveSession:
         save_mock = __import__("unittest.mock", fromlist=["MagicMock"]).MagicMock(return_value="/p/s1.json")
         monkeypatch.setattr(store_mod, "save_session", save_mock)
         settings = __import__("types", fromlist=["SimpleNamespace"]).SimpleNamespace(
-            workdir="/wd", model="qwen", provider="ds"
+            workdir="/wd", model="qwen", vendor="ds"
         )
         ui = StubUI()
         _save_session(ui, settings, "/save myname", [Message.user_text("hi")])
@@ -548,7 +548,7 @@ class TestSaveSession:
         save_mock = __import__("unittest.mock", fromlist=["MagicMock"]).MagicMock(return_value="/p")
         monkeypatch.setattr(store_mod, "save_session", save_mock)
         settings = __import__("types", fromlist=["SimpleNamespace"]).SimpleNamespace(
-            workdir="", model="", provider=""
+            workdir="", model="", vendor=""
         )
         ui = StubUI()
         _save_session(ui, settings, "/save", [Message.user_text("hi")])
@@ -560,7 +560,7 @@ class TestSaveSession:
         save_mock = __import__("unittest.mock", fromlist=["MagicMock"]).MagicMock()
         monkeypatch.setattr(store_mod, "save_session", save_mock)
         settings = __import__("types", fromlist=["SimpleNamespace"]).SimpleNamespace(
-            workdir="", model="", provider=""
+            workdir="", model="", vendor=""
         )
         ui = StubUI()
         _save_session(ui, settings, "/save x", [])
@@ -571,7 +571,7 @@ class TestSaveSession:
         save_mock = __import__("unittest.mock", fromlist=["MagicMock"]).MagicMock(return_value="/p")
         monkeypatch.setattr(store_mod, "save_session", save_mock)
         settings = __import__("types", fromlist=["SimpleNamespace"]).SimpleNamespace(
-            workdir="", model="", provider=""
+            workdir="", model="", vendor=""
         )
         ui = StubUI()
         _save_session(ui, settings, "/save 带空格 的名字", [Message.user_text("hi")])

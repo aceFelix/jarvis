@@ -58,7 +58,7 @@ class TestSaveRecoveryPoint:
         assert data["clean_exit"] is False
         assert data["workdir"] == "/tmp/wd"
         assert data["model"] == "qwen-max"
-        assert data["provider"] == "dashscope"
+        assert data["vendor"] == "dashscope"
         assert data["dialog_count"] == 3
         assert data["saved_at"] > 0
         assert len(data["messages"]) == 2
@@ -180,7 +180,7 @@ class TestLoadRecoveryPoint:
                 "saved_at": time.time(),
                 "workdir": "",
                 "model": "",
-                "provider": "",
+                "vendor": "",
                 "dialog_count": 0,
                 "messages": ["not-a-dict"],
             }),

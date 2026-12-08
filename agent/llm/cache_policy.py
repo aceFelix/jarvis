@@ -7,7 +7,7 @@
 - **隐式缓存**（DeepSeek / 智谱 ZAI / OpenAI）：服务端自动识别公共前缀，
   无需任何标记，只要前缀稳定即可命中。
 
-设计（与 thinking.py / provider_registry.py 同源）：
+设计（与 thinking.py / provider_sdk_registry.py 同源）：
 - CachePolicy 数据类描述一个厂商的缓存规则
 - CACHE_POLICIES 是唯一的缓存策略信息源，新增厂商只加一行
 - apply_cache_markers() 按策略注入 cache_control 标记（显式模式）
@@ -65,7 +65,7 @@ class CachePolicy:
 
 # ═══════════════════════════════════════════════════════════════
 # 缓存策略注册表 —— 新增厂商只加这一行
-# key 与 provider_registry 的厂商名保持一致（self.name 解析结果）
+# key 与 provider_sdk_registry 的厂商名保持一致（self.name 解析结果）
 # ═══════════════════════════════════════════════════════════════
 CACHE_POLICIES: dict[str, CachePolicy] = {
     # ── DashScope（阿里云百炼）：显式缓存，命中 10%，最多 4 标记 ──

@@ -113,23 +113,23 @@ def _build_refine_provider(settings: Any):
 
     refine_model = getattr(settings, "profile_refine_model", "")
     if refine_model:
-        # 同名自定义模型的配置（协议 / base_url / vendor），留空字段时继承，
-        # 与 /model 切换自定义模型的取值逻辑保持一致（兼容旧字段名）
+        # 同名自定义模型的配置（provider_sdk 协议 / base_url / vendor 厂商），
+        # 留空字段时继承，与 /model 切换自定义模型的取值逻辑保持一致。
         custom = settings.custom_models.get(refine_model) if hasattr(settings, "custom_models") else None
         if not isinstance(custom, dict):
             custom = {}
 
-        api_format = (
-            getattr(settings, "profile_refine_provider", "")
-            or custom.get("api_format") or custom.get("provider_type", "")
-            or settings.api_format
+        provider_sdk = (
+            getattr(settings, "profile_refine_provider_sdk", "")
+            or custom.get("provider_sdk", "")
+            or settings.provider_sdk
         )
         base_url = (
             getattr(settings, "profile_refine_base_url", "")
             or custom.get("base_url", "")
             or settings.base_url
         )
-        vendor = str(custom.get("provider") or custom.get("vendor", "") or api_format)
+        vendor = str(custom.get("vendor", "") or provider_sdk)
         # key 解析链：refine 配置 → 环境变量 → 自定义模型配置 → 主 LLM key
         api_key = (
             getattr(settings, "profile_refine_api_key", "")
@@ -145,13 +145,13 @@ def _build_refine_provider(settings: Any):
         # 聊到第十句左右必挂）。物理隔开最省心。@author aceFelix
         s = settings.with_overrides(
             model=refine_model,
-            api_format=api_format,
+            provider_sdk=provider_sdk,
             base_url=base_url,
             api_key=api_key,
         )
         return _build_provider(s, model_type="text", dedicated_client=True)
 
-    if (getattr(settings, "api_format", "") or "").lower() == "mock":
+    if (getattr(settings, "provider_sdk", "") or "").lower() == "mock":
         return None  # 开发模拟环境，无真实 LLM 可用
     # 回退主 LLM 也走独占池：即便模型/端点相同，也必须与前台对话的连接池分开
     return _build_provider(settings, model_type="text", dedicated_client=True)

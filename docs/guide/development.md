@@ -75,7 +75,7 @@ agent/
 ├── llm/               # LLM 抽象层
 │   ├── base.py        # 基础 Provider 接口
 │   ├── thinking.py    # ThinkingConfig 配置表（思考参数策略化）
-│   ├── provider_registry.py # ProviderMeta 厂商注册表（延迟导入 + URL 检测）
+│   ├── provider_sdk_registry.py # ProviderSDKMeta 注册表（延迟导入 + URL 检测 Vendor）
 │   ├── model_capability.py # 模型能力面裁决点（model_type 三值 / has_vision / 省略措辞的唯一出处）
 │   ├── openai_provider.py    # OpenAI 兼容协议
 │   ├── anthropic_provider.py # Anthropic Messages API

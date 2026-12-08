@@ -42,7 +42,7 @@ def _pick_vendor(ui: RichCLI) -> dict | None:
     from agent.ui.terminal_picker import pick_from_list
 
     items = [
-        (v["key"], v["name"], f"{v['desc']}  |  {v['api_format_desc']}")
+        (v["key"], v["name"], f"{v['desc']}  |  {v['provider_sdk_desc']}")
         for v in _VENDORS
     ]
 
@@ -116,14 +116,14 @@ def _ask_custom(ui: RichCLI, vendor: dict) -> dict | None:
 
 
 async def _test_connection(vendor: dict, api_key: str) -> tuple[bool, str]:
-    """测试 API 连接：根据厂商 api_format 选择正确的 Provider 发请求。"""
+    """测试 API 连接：根据厂商 provider_sdk 选择正确的 Provider 发请求。"""
     try:
-        from agent.llm.provider_registry import PROVIDER_REGISTRY
+        from agent.llm.provider_sdk_registry import PROVIDER_SDK_REGISTRY
 
-        api_fmt = vendor.get("api_format", "openai")
-        meta = PROVIDER_REGISTRY.get(api_fmt)
+        api_fmt = vendor.get("provider_sdk", "openai")
+        meta = PROVIDER_SDK_REGISTRY.get(api_fmt)
         if meta is None:
-            return False, f"未知的 api_format: {api_fmt}"
+            return False, f"未知的 provider_sdk: {api_fmt}"
 
         # 构造参数：只传 api_key 和 base_url（有则传）
         kwargs: dict = {"api_key": api_key}
@@ -217,7 +217,7 @@ def _save_config(vendor: dict, api_key: str, model_type: str = "text") -> Path:
     （save_init_model），与 /models 添加自定义模型同口径：
     1. 在 [llm.custom_models] 中写入模型完整配置
     2. 设置 last_model 让下次启动默认使用该模型
-    3. 兜底 provider/api_format 顶层键（仅缺失时补写）
+    3. 兜底 vendor/provider_sdk 顶层键（仅缺失时补写）
 
     @author aceFelix
     """
@@ -228,7 +228,7 @@ def _save_config(vendor: dict, api_key: str, model_type: str = "text") -> Path:
         model_name=vendor.get("default_model", ""),
         api_key=api_key,
         base_url=vendor.get("default_base_url", ""),
-        api_format=vendor.get("api_format", "openai"),
+        provider_sdk=vendor.get("provider_sdk", "openai"),
         model_type=model_type,
     )
 
@@ -274,7 +274,7 @@ def _apply_to_session(ctx: object, saved_model: str) -> str:
     baseline = replace(settings)
 
     # 原地更新：ctx.settings 被多处共享，换对象会让别处继续用旧值
-    for name in ("provider", "api_format", "model", "last_model", "api_key",
+    for name in ("vendor", "provider_sdk", "model", "last_model", "api_key",
                  "base_url", "custom_models", "models"):
         if hasattr(fresh, name):
             try:
@@ -294,7 +294,7 @@ def _apply_to_session(ctx: object, saved_model: str) -> str:
 
     if result:
         ctx.provider, ctx.loop, ctx.model = result
-        return f"已在本会话生效：{settings.provider} / {saved_model}"
+        return f"已在本会话生效：{settings.vendor} / {saved_model}"
     return "配置已保存；重启 jarvis 后生效"
 
 
@@ -417,7 +417,7 @@ async def _handle_full_init(ctx: CommandContext) -> bool:
     model_type = _ask_model_type(ui)
 
     # 4. 输入 API Key
-    ui._console.print(f"\n[bold]API 格式:[/bold] {vendor['api_format_desc']}")
+    ui._console.print(f"\n[bold]API 格式:[/bold] {vendor['provider_sdk_desc']}")
     api_key = _ask_api_key(ui, vendor)
     if api_key is None:
         ui.info("跳过 API Key（可稍后在 ~/.jarvis/models.toml 中手动配置）")

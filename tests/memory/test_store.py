@@ -205,7 +205,7 @@ class TestSessionList:
                 "message_count": 3,
                 "workdir": "",
                 "model": "",
-                "provider": "",
+                "vendor": "",
             },
             "messages": [],
         }

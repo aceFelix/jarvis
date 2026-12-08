@@ -49,7 +49,7 @@ from agent.serve.rpc_agents import AgentsRpcMixin
 from agent.serve.rpc_memory import MemoryRpcMixin
 from agent.serve.engine.api import WorkbenchAPI
 from agent.serve.engine.metrics import collect_metrics
-from agent.serve.engine.model_admin import VALID_API_FORMATS, VALID_MODEL_TYPES
+from agent.serve.engine.model_admin import VALID_PROVIDER_SDKS, VALID_MODEL_TYPES
 
 # 附件上限（与桌面壳前端同一口径）：防单条消息超大 payload 打爆 WS/上下文。
 # 超限在入队前快速失败（reply ok=False），不进引擎队列。@author aceFelix
@@ -431,7 +431,7 @@ class DesktopBridgeServer(
     def _rpc_models_add(self, data: dict) -> dict:
         """models.add：添加/覆盖自定义模型（桌面壳左栏「添加模型」表单提交）。
 
-        入表前完成字段校验：name 必填；api_format / model_type 限枚举值，
+        入表前完成字段校验：name 必填；provider_sdk / model_type 限枚举值，
         避免写入引擎无法识别的配置（写盘与内存同步由 api.add_model 承担，
         与 REPL /models 添加其他模型同口径）。
 
@@ -440,16 +440,16 @@ class DesktopBridgeServer(
         name = (data.get("name") or "").strip()
         if not name:
             raise ValueError("缺少模型名 name")
-        api_format = (data.get("api_format") or "openai").strip() or "openai"
-        if api_format not in VALID_API_FORMATS:
-            raise ValueError(f"不支持的接口类型 api_format: {api_format}")
+        provider_sdk = (data.get("provider_sdk") or "openai").strip() or "openai"
+        if provider_sdk not in VALID_PROVIDER_SDKS:
+            raise ValueError(f"不支持的接口类型 provider_sdk: {provider_sdk}")
         model_type = (data.get("model_type") or "text").strip() or "text"
         if model_type not in VALID_MODEL_TYPES:
             raise ValueError(f"不支持的模型类型 model_type: {model_type}")
         return self._api.add_model(
             name,
             vendor=(data.get("vendor") or "deepseek").strip() or "deepseek",
-            api_format=api_format,
+            provider_sdk=provider_sdk,
             base_url=(data.get("base_url") or "").strip(),
             api_key=(data.get("api_key") or "").strip(),
             model_type=model_type,
@@ -460,7 +460,7 @@ class DesktopBridgeServer(
 
         与 models.add 同族：同步写盘 + 同步内存 → reply 回执，前端拿到回执后
         刷新模型列表（不新增事件）。字段校验口径同 add：name 必填，
-        api_format / model_type 非空时须落枚举；留空表示「沿用现值」由 api 层
+        provider_sdk / model_type 非空时须落枚举；留空表示「沿用现值」由 api 层
         回填，因此这里不填默认值（否则会把用户没改的字段冲成默认）。
 
         两处语义需前端配合（见 api.edit_model / model_admin 模块说明）：
@@ -473,9 +473,9 @@ class DesktopBridgeServer(
         name = (data.get("name") or "").strip()
         if not name:
             raise ValueError("缺少模型名 name")
-        api_format = (data.get("api_format") or "").strip()
-        if api_format and api_format not in VALID_API_FORMATS:
-            raise ValueError(f"不支持的接口类型 api_format: {api_format}")
+        provider_sdk = (data.get("provider_sdk") or "").strip()
+        if provider_sdk and provider_sdk not in VALID_PROVIDER_SDKS:
+            raise ValueError(f"不支持的接口类型 provider_sdk: {provider_sdk}")
         model_type = (data.get("model_type") or "").strip()
         if model_type and model_type not in VALID_MODEL_TYPES:
             raise ValueError(f"不支持的模型类型 model_type: {model_type}")
@@ -483,7 +483,7 @@ class DesktopBridgeServer(
             name,
             new_name=(data.get("new_name") or "").strip(),
             vendor=(data.get("vendor") or "").strip(),
-            api_format=api_format,
+            provider_sdk=provider_sdk,
             base_url=(data.get("base_url") or "").strip(),
             api_key=(data.get("api_key") or "").strip(),
             model_type=model_type,
@@ -492,7 +492,7 @@ class DesktopBridgeServer(
     def _rpc_models_remove(self, data: dict) -> dict:
         """models.remove：删除自定义模型（桌面壳左栏右键模型项 → 删除按钮）。
 
-        仅自定义模型可删（内置模型来自项目级 [llm.models]，删掉用户级覆盖段
+        仅自定义模型可删（内置模型来自运行时拉取的内置清单，删掉用户级覆盖段
         仍会留在列表里，api 层直接拒绝）；删成功即同步内存 custom_models，
         回执 {name, was_current}，was_current=true 时前端提示「当前仍在使用
         该模型，可另选一个」。删除不动运行中的 provider。

@@ -109,7 +109,7 @@ class MockProvider(LLMProvider):
                 "  - 「列表」/「list」 -> 触发 GlobTool\n"
                 "  - 「读」/「read」  -> 触发 FileReadTool\n"
                 "  - 「待办」/「todo」-> 触发 TodoWriteTool\n\n"
-                "接入真实 LLM 请用 --provider anthropic 或 --provider openai。"
+                "接入真实 LLM 请用 --provider-sdk anthropic 或 --provider-sdk openai。"
             )
         )
         yield Stop(reason="stop", usage=Usage(input_tokens=20, output_tokens=80))

@@ -43,9 +43,9 @@ from __future__ import annotations
 import os
 from typing import Any
 
-#: 走 DashScope 的厂商标识（``provider`` 字段的合法值）。
-#: ``vendors.py`` 里 DashScope 的 ``api_format`` 是 ``openai``（走兼容端点），
-#: 所以 ``api_format == "dashscope"`` 只出现在旧配置里，一并认。
+#: 走 DashScope 的厂商标识（``vendor`` 字段的合法值）。
+#: ``vendors.py`` 里 DashScope 的 ``provider_sdk`` 是 ``openai``（走兼容端点），
+#: 所以 ``provider_sdk == "dashscope"`` 只出现在旧配置里，一并认。
 _DASHSCOPE_VENDORS = frozenset({"dashscope"})
 
 #: DashScope 的域名后缀（判断「这个 base_url 指向阿里云」）。
@@ -74,14 +74,14 @@ def _text(value: Any) -> str:
     return value.strip() if isinstance(value, str) else ""
 
 
-def _is_dashscope(provider: Any, api_format: Any, base_url: Any) -> bool:
+def _is_dashscope(provider: Any, provider_sdk: Any, base_url: Any) -> bool:
     """三个信号任一命中即认为是 DashScope（信号选择理由见 ``llm_is_dashscope``）。
 
     @author aceFelix
     """
     if _text(provider).lower() in _DASHSCOPE_VENDORS:
         return True
-    if _text(api_format).lower() in _DASHSCOPE_VENDORS:
+    if _text(provider_sdk).lower() in _DASHSCOPE_VENDORS:
         return True
     return _DASHSCOPE_HOST in _text(base_url).lower()
 
@@ -90,10 +90,10 @@ def llm_is_dashscope(settings: Any) -> bool:
     """当前**运行中**的 LLM 是否就走 DashScope。
 
     三个信号任一成立即认为是：
-    - ``provider == "dashscope"`` —— 正常情况；
-    - ``api_format == "dashscope"`` —— 旧配置/SDK 自管端点写法；
+    - ``vendor == "dashscope"`` —— 正常情况；
+    - ``provider_sdk == "dashscope"`` —— 旧配置/SDK 自管端点写法；
     - ``base_url`` 含 ``dashscope.aliyuncs.com`` —— 用户配的是百炼的 OpenAI 兼容
-      端点，但 provider 手填成了 ``openai``（很容易发生）。
+      端点，但 vendor 手填成了 ``openai``（很容易发生）。
 
     宁可多判一个（最坏是拿着 DashScope 的 key 去连 DashScope，本来也对），
     也不要漏判（漏判的后果就是拿别家的 key 去连，报一个看不出原因的 401）。
@@ -103,8 +103,8 @@ def llm_is_dashscope(settings: Any) -> bool:
     if settings is None:
         return False
     return _is_dashscope(
-        getattr(settings, "provider", ""),
-        getattr(settings, "api_format", ""),
+        getattr(settings, "vendor", ""),
+        getattr(settings, "provider_sdk", ""),
         getattr(settings, "base_url", ""),
     )
 
@@ -114,15 +114,15 @@ def default_is_dashscope(settings: Any) -> bool:
 
     与 ``llm_is_dashscope`` 的区别是场景：用户的 ``settings.toml``/``models.toml``
     顶层写着百炼 + 百炼 key，但 ``last_model`` 切到了 DeepSeek 模型，于是运行时的
-    ``provider``/``api_key`` 都指向 DeepSeek。这一层让语音仍能从顶层找到百炼 key。
+    ``vendor``/``api_key`` 都指向 DeepSeek。这一层让语音仍能从顶层找到百炼 key。
 
     @author aceFelix
     """
     if settings is None:
         return False
     return _is_dashscope(
-        getattr(settings, "default_provider", ""),
-        getattr(settings, "default_api_format", ""),
+        getattr(settings, "default_vendor", ""),
+        getattr(settings, "default_provider_sdk", ""),
         getattr(settings, "default_base_url", ""),
     )
 

@@ -307,7 +307,11 @@ class SlashCompleter(Completer):
             from agent.llm.model_capability import vision_tag
 
             settings = load_settings()
-            for name, desc in settings.models.items():
+            # 内置清单运行时从阿里云百炼拉取（见 agent/llm/builtin_models.py），
+            # 不再读 [llm.models] 静态表。@author aceFelix @since 2026-12-08
+            from agent.llm.builtin_models import fetch_builtin_models
+
+            for name, desc in fetch_builtin_models(settings).items():
                 all_models.append((name, desc))
             for name, cfg in settings.custom_models.items():
                 if isinstance(cfg, dict):

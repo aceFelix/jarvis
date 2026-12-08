@@ -93,8 +93,8 @@ def child(run_dir: Path, args: argparse.Namespace) -> int:
         print(f"缺少凭据环境变量 {args.key_env}", file=sys.stderr)
         return 4
     s = Settings()
-    s.api_format = args.provider
-    s.provider = args.provider
+    s.provider_sdk = args.provider
+    s.vendor = args.provider
     s.model = args.model
     s.api_key = key
     s.base_url = args.base_url
@@ -376,7 +376,7 @@ def _dump(run_dir: Path, v: dict) -> None:
 
 def build_parser() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="W3 到点自动执行链路的实机自检")
-    p.add_argument("--provider", default="deepseek", help="api_format（默认 deepseek）")
+    p.add_argument("--provider", default="deepseek", help="provider_sdk（默认 deepseek）")
     p.add_argument("--model", default="deepseek-chat", help="模型名")
     p.add_argument("--base-url", default="https://api.deepseek.com", help="API 端点")
     p.add_argument("--key-env", default="DEEPSEEK_API_KEY", help="凭据所在的环境变量名")

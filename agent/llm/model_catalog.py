@@ -24,15 +24,15 @@ from typing import Any
 DEFAULT_TIMEOUT_S = 10.0
 
 
-def fetch_online(*, api_format: str = "openai", base_url: str = "",
+def fetch_online(*, provider_sdk: str = "openai", base_url: str = "",
                  api_key: str = "", timeout: float = DEFAULT_TIMEOUT_S) -> list[str]:
     """只要模型 id 列表时用这个（`fetch_with_reason` 的简化封装）。"""
     return fetch_with_reason(
-        api_format=api_format, base_url=base_url, api_key=api_key, timeout=timeout
+        provider_sdk=provider_sdk, base_url=base_url, api_key=api_key, timeout=timeout
     )[0]
 
 
-def fetch_with_reason(*, api_format: str = "openai", base_url: str = "",
+def fetch_with_reason(*, provider_sdk: str = "openai", base_url: str = "",
                       api_key: str = "", timeout: float = DEFAULT_TIMEOUT_S,
                       limit: int = 0, newest_first: bool = False
                       ) -> tuple[list[str], str]:
@@ -43,7 +43,7 @@ def fetch_with_reason(*, api_format: str = "openai", base_url: str = "",
     他根本不知道该补 key 还是该检查网络。原因必须带回给上层说出口。
 
     Args:
-        api_format: 厂商协议（``openai`` / ``anthropic``，其余按 OpenAI 兼容试）。
+        provider_sdk: 厂商协议（``openai`` / ``anthropic``，其余按 OpenAI 兼容试）。
         base_url: 厂商接入地址；空则用 SDK 默认。
         api_key: 为空直接返回（``[]``, ``未提供 API Key``），不发请求。
         timeout: 单次请求超时秒数。
@@ -55,7 +55,7 @@ def fetch_with_reason(*, api_format: str = "openai", base_url: str = "",
     """
     if not api_key.strip():
         return [], "未提供 API Key，未发起在线查询"
-    client = _make_client(api_format=api_format, base_url=base_url,
+    client = _make_client(provider_sdk=provider_sdk, base_url=base_url,
                           api_key=api_key, timeout=timeout)
     if client is None:
         return [], "无法创建客户端（SDK 未安装或 base_url 非法）"
@@ -71,14 +71,14 @@ def fetch_with_reason(*, api_format: str = "openai", base_url: str = "",
         _close(client)
 
 
-def _make_client(*, api_format: str, base_url: str, api_key: str,
+def _make_client(*, provider_sdk: str, base_url: str, api_key: str,
                  timeout: float) -> Any | None:
     """按协议构造 SDK 客户端；缺依赖/构造失败返回 None。"""
     kwargs: dict[str, Any] = {"api_key": api_key, "timeout": timeout}
     if base_url.strip():
         kwargs["base_url"] = base_url.strip()
     try:
-        if api_format == "anthropic":
+        if provider_sdk == "anthropic":
             from anthropic import Anthropic
 
             return Anthropic(**kwargs)
@@ -109,6 +109,58 @@ def _read_ids(client: Any, *, newest_first: bool = False) -> list[str]:
         order = sorted(range(len(seen)), key=lambda i: stamps[i], reverse=True)
         seen = [seen[i] for i in order]
     return seen
+
+
+def fetch_rows_with_reason(*, provider_sdk: str = "openai", base_url: str = "",
+                           api_key: str = "", timeout: float = DEFAULT_TIMEOUT_S
+                           ) -> tuple[list[tuple[str, int]], str]:
+    """同 ``fetch_with_reason``，但保留每个模型的 ``created`` 时间戳。
+
+    为什么需要它（2026-12-08）：内置模型要按「最新前 10」拉取，描述里还要写上线
+    日期，只有 id 的 ``fetch_with_reason`` 给不了这两样。
+
+    Args:
+        provider_sdk: 厂商协议（``openai`` / ``anthropic``，其余按 OpenAI 兼容试）。
+        base_url: 厂商接入地址；空则用 SDK 默认。
+        api_key: 为空直接返回（``[]``, ``未提供 API Key``），不发请求。
+        timeout: 单次请求超时秒数。
+
+    Returns:
+        ``([(模型 id, created 时间戳), ...], 失败原因)``；成功时原因为空串。
+
+    @author aceFelix
+    @since 2026-12-08
+    """
+    if not api_key.strip():
+        return [], "未提供 API Key，未发起在线查询"
+    client = _make_client(provider_sdk=provider_sdk, base_url=base_url,
+                          api_key=api_key, timeout=timeout)
+    if client is None:
+        return [], "无法创建客户端（SDK 未安装或 base_url 非法）"
+    try:
+        rows = _read_rows(client)
+        return rows, ("" if rows else "厂商返回了空的模型列表")
+    except Exception as e:  # noqa: BLE001 - 拉目录是增强，不是前置条件
+        return [], f"{type(e).__name__}: {e}"[:160]
+    finally:
+        _close(client)
+
+
+def _read_rows(client: Any) -> list[tuple[str, int]]:
+    """读出 ``(id, created)``；``created`` 缺失记 0，按 id 去重。"""
+    page = client.models.list()
+    rows = getattr(page, "data", None)
+    if rows is None:                       # 有的版本直接可迭代
+        rows = list(page)
+    out: list[tuple[str, int]] = []
+    seen: set[str] = set()
+    for item in rows:
+        mid = str(getattr(item, "id", "") or "").strip()
+        if not mid or mid in seen:
+            continue
+        seen.add(mid)
+        out.append((mid, int(getattr(item, "created", 0) or 0)))
+    return out
 
 
 def _close(client: Any) -> None:

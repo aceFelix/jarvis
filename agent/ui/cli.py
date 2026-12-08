@@ -785,16 +785,16 @@ class RichCLI(UIProtocol):
             return await self._pt_session.prompt_async(prompt_str)
         return input(prompt_str)
 
-    def banner(self, provider: str, model: str, workdir: str) -> None:
-        """启动横幅。优先播放 JARVIS 方舟反应炉动画，不支持则回退到 Panel。"""
+    def banner(self, vendor: str, model: str, workdir: str) -> None:
+        """启动横幅（vendor = 厂商，如 minimax；model = 具体模型）。"""
         if not self._console:
-            print(f"jarvis | provider={provider} model={model} workdir={workdir}")
+            print(f"jarvis | vendor={vendor} model={model} workdir={workdir}")
             return
         if self._boot_animation:
             try:
                 from agent.ui.boot_animation import play_boot_animation
 
-                if play_boot_animation(self._console, provider, model, workdir):
+                if play_boot_animation(self._console, vendor, model, workdir):
                     return
             except Exception:
                 pass  # 动画失败 → 回退到简单 Panel
@@ -802,7 +802,7 @@ class RichCLI(UIProtocol):
         self._console.print(
             Panel(
                 f"[bold]jarvis[/bold] v0.1\n"
-                f"provider: [cyan]{provider}[/cyan]  model: [cyan]{model}[/cyan]\n"
+                f"vendor: [cyan]{vendor}[/cyan]  model: [cyan]{model}[/cyan]\n"
                 f"workdir:  [cyan]{workdir}[/cyan]\n"
                 f"输入 [magenta]/help[/magenta] 查看命令，[magenta]/voice[/magenta] 语音对话，"
                 f"[magenta]/talk[/magenta] 实时聊天，[magenta]/exit[/magenta] 退出",

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from agent.llm.builtin_models import fetch_builtin_models
 from agent.llm.model_capability import vision_tag
 from agent.model_manager import (
     _MODEL_VENDOR_OPTIONS,
@@ -35,14 +36,26 @@ async def handle_models(ctx: "CommandContext", stripped: str) -> bool:
     ui = ctx.ui
     settings = ctx.settings
 
+    # 内置清单：2026-12-08 起改为运行时从阿里云百炼拉最新前 10（见
+    # agent/llm/builtin_models.py），不再读 [llm.models] 静态表。进程内缓存，
+    # 循环里不必重复拉；拉不到（没 key / 网络失败）就只显示自定义模型。
+    # @author aceFelix
+    # @since 2026-12-08
+    builtin_map = fetch_builtin_models(settings)
+    if not builtin_map:
+        ui.info(
+            "内置模型列表为空：需要阿里云百炼 Key（环境变量 DASHSCOPE_API_KEY），"
+            "或在下面选「+ 添加其他模型」自己配"
+        )
+
     while True:
         custom_names: set[str] = set()
-        builtin_names: set[str] = set(settings.models.keys())
+        builtin_names: set[str] = set(builtin_map)
         vendor_to_items: dict[str, list[tuple[str, str, str]]] = {
             v: [] for v, _ in _MODEL_VENDOR_OPTIONS
         }
 
-        for k, v in settings.models.items():
+        for k, v in builtin_map.items():
             if k in settings.custom_models and isinstance(settings.custom_models[k], dict):
                 cfg = settings.custom_models[k]
                 prefix = f"[{vision_tag(cfg.get('model_type'))}]"
@@ -116,6 +129,18 @@ async def handle_models(ctx: "CommandContext", stripped: str) -> bool:
         if picked == _ADD_MARKER:
             added = _add_custom_model_flow(ui, settings)
             if added:
+                # 刚补的配置若正是**当前运行**那个模型：provider 是启动/上次切换时的
+                # 快照，不重建的话「已添加并保存」之后下一句仍打旧端点（真机 404）。
+                # 与「修改配置」同口径走 force。
+                # @author aceFelix
+                # @since 2026-12-08
+                if ctx.model in settings.custom_models:
+                    result = _switch_model(
+                        ui, settings, ctx.provider, ctx.registry, ctx.orchestrator,
+                        ctx.system_prompt, ctx.model, force=True,
+                    )
+                    if result:
+                        ctx.provider, ctx.loop, ctx.model = result
                 continue
             else:
                 break
@@ -128,11 +153,26 @@ async def handle_models(ctx: "CommandContext", stripped: str) -> bool:
                 ctx.provider, ctx.loop, ctx.model = result
         else:
             # 选中的正是当前模型：不能静默什么都不做（用户会以为“切了”），
-            # 也不该默默重建（没改东西，白白断一次连接）。把下一步告诉用户。
-            ui.info(
-                f"「{picked}」已经是当前模型。想改它的配置："
-                "在列表里按【空格】打开管理菜单 → 修改配置（保存后立即生效）"
-            )
+            # 也不该默默重建（没改东西，白白断一次连接）。但**配置与运行中端点
+            # 已经不一致**（用户刚补/改完配置）时必须 force 重建，否则「已保存」
+            # 之后下一句仍打旧端点（真机 2026-12-08 404）。
+            # @author aceFelix
+            # @since 2026-12-08
+            cfg = settings.custom_models.get(picked)
+            snapshot = getattr(ctx.provider, "_endpoint_snapshot", None) or settings
+            stale = bool(cfg) and bool(cfg.get("base_url")) and cfg["base_url"] != snapshot.base_url
+            if stale:
+                result = _switch_model(
+                    ui, settings, ctx.provider, ctx.registry, ctx.orchestrator,
+                    ctx.system_prompt, picked, force=True,
+                )
+                if result:
+                    ctx.provider, ctx.loop, ctx.model = result
+            else:
+                ui.info(
+                    f"「{picked}」已经是当前模型。想改它的配置："
+                    "在列表里按【空格】打开管理菜单 → 修改配置（保存后立即生效）"
+                )
         break
 
     return True
@@ -143,7 +183,11 @@ async def handle_model(ctx: "CommandContext", stripped: str) -> bool:
     ui = ctx.ui
     settings = ctx.settings
     want = stripped.split(None, 1)[1].strip().lower()
-    all_models = list(settings.models.keys()) + list(settings.custom_models.keys())
+    # 内置清单运行时拉取（见 agent/llm/builtin_models.py），不再读 [llm.models]。
+    # @author aceFelix
+    # @since 2026-12-08
+    builtin_map = fetch_builtin_models(settings)
+    all_models = list(builtin_map) + list(settings.custom_models)
 
     exact = next((m for m in all_models if m.lower() == want), None)
     if exact:
@@ -168,8 +212,8 @@ async def handle_model(ctx: "CommandContext", stripped: str) -> bool:
     else:
         match_items = []
         for m in matches:
-            if m in settings.models:
-                match_items.append((m, m, settings.models[m]))
+            if m in builtin_map:
+                match_items.append((m, m, builtin_map[m]))
             elif m in settings.custom_models:
                 cfg = settings.custom_models[m]
                 # 配置不是 dict（写坏了）也不能念成多模态：交给 vision_tag 归入未确认

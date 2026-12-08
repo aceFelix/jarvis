@@ -598,7 +598,7 @@ class ChatEngine(EngineStatusMixin, EngineSessionMixin, EngineTalkMixin, EngineV
                 self._messages,
                 workdir=self._settings.workdir,
                 model=self._model,
-                provider=self._settings.provider,
+                provider=self._settings.vendor,
                 session_name=self._session_name,
                 verbose=False,
                 dialog_count=self._dialog_count,

@@ -81,7 +81,7 @@ class TestFetchOnline:
                 return None
 
         with patch("anthropic.Anthropic", _FakeAnthropic):
-            model_catalog.fetch_online(api_format="anthropic", api_key="sk")
+            model_catalog.fetch_online(provider_sdk="anthropic", api_key="sk")
         assert calls == ["anthropic"]
 
 

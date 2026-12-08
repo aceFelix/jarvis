@@ -52,6 +52,7 @@ jarvis           # 开聊：自然语言直接说，输入 "/" 弹命令面板�
 ```
 
 - 默认接阿里云 DashScope（`qwen3.7-plus` 多模态），也可 `export DASHSCOPE_API_KEY=sk-xxx` 后直接启动
+- 内置模型清单运行时从阿里云百炼拉取最新前 10 个 Qwen 对话模型，Key 默认读 `DASHSCOPE_API_KEY`，其余不用配
 - 所有配置在 `~/.jarvis/`（settings.toml + models.toml），`/mode` 切换权限模式，`/think` 调深度思考
 - 遇到功能不可用？`jarvis --doctor` 一键诊断依赖与配置
 
@@ -76,7 +77,7 @@ jarvis           # 开聊：自然语言直接说，输入 "/" 弹命令面板�
 | 🧩 **开放生态** | MCP 接入、插件市场、Skill 技能包、CLI-Anything 把任意软件变工具、多 Agent 协作 |
 | 🔐 **安全底线** | 五层权限 + 四级沙箱 + 操作审计 + keyring 加密存储，危险操作硬阻断 |
 
-**接入自由**：支持 11 家厂商（阿里云 DashScope / DeepSeek / OpenAI / 智谱 / Anthropic / Kimi / MiniMax / SiliconFlow / 小米 MiMo / Google Gemini / 自定义兼容服务），`/models` 双击即改、运行中热切换。
+**接入自由**：支持 17 家厂商（阿里云百炼DashScope / 深度求索DeepSeek / 智谱BigModel / 月之暗面Moonshot AI / 小米MIMO / MINIMAX / 腾讯云TokenHub / 阶跃星辰StepFun / 火山方舟 / 百度千帆 / 华为云MaaS / OpenAI / Google AI / Anthropic / xAI / SiliconFlow / 自定义兼容服务），`/models` 双击即改、运行中热切换。
 
 ## 效果展示
 

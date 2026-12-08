@@ -51,11 +51,11 @@ class TestReadToml:
         with tempfile.NamedTemporaryFile(
             mode="wb", suffix=".toml", delete=False
         ) as f:
-            f.write(b"\xef\xbb\xbfmodel = 'gpt-4o'\nprovider = 'openai'\n")
+            f.write(b"\xef\xbb\xbfmodel = 'gpt-4o'\nvendor = 'openai'\n")
             path = f.name
         try:
             data = _read_toml(Path(path))
-            assert data == {"model": "gpt-4o", "provider": "openai"}
+            assert data == {"model": "gpt-4o", "vendor": "openai"}
         finally:
             os.unlink(path)
 
@@ -63,11 +63,11 @@ class TestReadToml:
         with tempfile.NamedTemporaryFile(
             mode="w", suffix=".toml", delete=False, encoding="utf-8"
         ) as f:
-            f.write("provider = 'dashscope'\nmax_tokens = 4096\n")
+            f.write("vendor = 'dashscope'\nmax_tokens = 4096\n")
             path = f.name
         try:
             data = _read_toml(Path(path))
-            assert data["provider"] == "dashscope"
+            assert data["vendor"] == "dashscope"
             assert data["max_tokens"] == 4096
         finally:
             os.unlink(path)
@@ -102,7 +102,7 @@ class TestApplyToml:
 
         # 随后叠加一份只有模型域的 TOML（模拟 models.toml）
         s = _apply_toml(
-            s, {"model": "qwen3.7-plus", "llm": {"models": {"qwen3.7-plus": "Qwen"}}}
+            s, {"model": "qwen3.7-plus", "llm": {"custom_models": {}}}
         )
         assert s.model == "qwen3.7-plus"
         assert s.lsp_servers == {"python": {"command": "pylsp"}}
@@ -120,12 +120,12 @@ class TestApplyToml:
         """顶层字段应直接映射。"""
         s = Settings()
         result = _apply_toml(s, {
-            "provider": "dashscope",
+            "vendor": "dashscope",
             "model": "qwen-plus",
             "max_tokens": 8192,
             "temperature": 0.7,
         })
-        assert result.provider == "dashscope"
+        assert result.vendor == "dashscope"
         assert result.model == "qwen-plus"
         assert result.max_tokens == 8192
         assert result.temperature == 0.7
@@ -197,8 +197,12 @@ class TestApplyToml:
         assert result.briefing_catchup_window_min == 45
         assert not hasattr(result, "daemon_hotkey"), "热键字段已删除，不该复活"
 
-    def test_llm_models_subtable(self) -> None:
-        """[llm.models] 应映射到 models 字典。"""
+    def test_llm_models_subtable_is_ignored(self) -> None:
+        """[llm.models] 静态表自 2026-12-08 起不再读取。
+
+        内置清单改为运行时从阿里云百炼拉取最新前 10（见 agent/llm/builtin_models.py）。
+        旧配置里留着这张表**不能报错**（用户升级后不该被配置拦住），只是不生效。
+        """
         s = Settings()
         result = _apply_toml(s, {
             "llm": {
@@ -208,13 +212,11 @@ class TestApplyToml:
                 }
             }
         })
-        assert result.models == {
-            "qwen-plus": "通义千问 Plus",
-            "deepseek-chat": "DeepSeek Chat",
-        }
+        assert not hasattr(result, "models")
+        assert result.custom_models == {}
 
     def test_llm_custom_models_normalization(self) -> None:
-        """[llm.custom_models] 应规范化 provider_type → api_format 并补充 provider。"""
+        """[llm.custom_models] 应规范化 provider_sdk → provider_sdk 并补充 provider。"""
         s = Settings()
         result = _apply_toml(s, {
             "llm": {
@@ -222,24 +224,24 @@ class TestApplyToml:
                     "my-model": {
                         "base_url": "https://api.example.com/v1",
                         "api_key": "sk-xxx",
-                        "provider_type": "openai",  # 旧字段名
+                        "provider_sdk": "openai",  # 旧字段名
                     }
                 }
             }
         })
         cm = result.custom_models
         assert "my-model" in cm
-        assert cm["my-model"]["api_format"] == "openai"  # 从 provider_type 规范化
-        assert cm["my-model"]["provider"] == "openai"    # 自动补充
+        assert cm["my-model"]["provider_sdk"] == "openai"  # 从 provider_sdk 规范化
+        assert cm["my-model"]["vendor"] == "openai"    # 自动补充
 
     def test_llm_custom_models_provider_prefers_vendor(self) -> None:
-        """缺 provider 时厂商应优先取 vendor，而非被 api_format（传输协议）顶替。
+        """缺 provider 时厂商应优先取 vendor，而非被 provider_sdk（传输协议）顶替。
 
         复现 deepseek-flash（走 api.deepseek.com/anthropic 兼容端点）旧配置：
-        provider_type=anthropic + vendor=deepseek 无 provider 键，若按 api_format
+        provider_sdk=anthropic + vendor=deepseek 无 provider 键，若按 provider_sdk
         兜底会把厂商误判成 anthropic，导致桌面思考选择器置灰。@author aceFelix
         """
-        from agent.llm.provider_registry import lookup_thinking_key
+        from agent.llm.provider_sdk_registry import lookup_thinking_key
         from agent.llm.thinking import supported_efforts
 
         s = Settings()
@@ -249,17 +251,17 @@ class TestApplyToml:
                     "deepseek-flash": {
                         "base_url": "https://api.deepseek.com/anthropic",
                         "api_key": "sk-xxx",
-                        "provider_type": "anthropic",  # 传输协议
+                        "provider_sdk": "anthropic",  # 传输协议
                         "vendor": "deepseek",          # 真实厂商
                     }
                 }
             }
         })
         cm = result.custom_models["deepseek-flash"]
-        assert cm["api_format"] == "anthropic"   # 传输协议不变
-        assert cm["provider"] == "deepseek"      # 厂商认 vendor，不被 anthropic 顶替
+        assert cm["provider_sdk"] == "anthropic"   # 传输协议不变
+        assert cm["vendor"] == "deepseek"      # 厂商认 vendor，不被 anthropic 顶替
         # 按厂商解析思考档位：deepseek 有配置 → 非空（选择器不置灰）
-        key = lookup_thinking_key(cm["provider"]) or cm["provider"]
+        key = lookup_thinking_key(cm["vendor"]) or cm["vendor"]
         assert supported_efforts(key) == ["off", "low", "medium", "high"]
 
     def test_empty_data_returns_same_instance(self) -> None:
@@ -293,10 +295,10 @@ class TestEnvOverrides:
     """环境变量覆盖测试。"""
 
     def test_provider_env_override(self) -> None:
-        with patch.dict(os.environ, {"JARVIS_PROVIDER": "deepseek"}, clear=True):
-            s = Settings(provider="dashscope")
+        with patch.dict(os.environ, {"JARVIS_VENDOR": "deepseek"}, clear=True):
+            s = Settings(vendor="dashscope")
             result = apply_env_overrides(s)
-            assert result.provider == "deepseek"
+            assert result.vendor == "deepseek"
 
     def test_model_env_override(self) -> None:
         with patch.dict(os.environ, {"JARVIS_MODEL": "gpt-4o"}, clear=True):
@@ -338,17 +340,17 @@ class TestEnvOverrides:
 
     def test_no_env_vars_no_change(self) -> None:
         with patch.dict(os.environ, {}, clear=True):
-            s = Settings(provider="dashscope", model="qwen")
+            s = Settings(vendor="dashscope", model="qwen")
             result = apply_env_overrides(s)
-            assert result.provider == "dashscope"
+            assert result.vendor == "dashscope"
             assert result.model == "qwen"
 
     def test_my_agent_compat(self) -> None:
         """MY_AGENT_* 环境变量兼容性。"""
-        with patch.dict(os.environ, {"MY_AGENT_PROVIDER": "zhipu"}, clear=True):
-            s = Settings(provider="dashscope")
+        with patch.dict(os.environ, {"MY_AGENT_VENDOR": "zhipu"}, clear=True):
+            s = Settings(vendor="dashscope")
             result = apply_env_overrides(s)
-            assert result.provider == "zhipu"
+            assert result.vendor == "zhipu"
 
 
 # ── Model Persistence ──
@@ -419,7 +421,7 @@ class TestModelPersistence:
                 result = save_custom_model("my-gpt", {
                     "base_url": "https://api.example.com/v1",
                     "api_key": "sk-xxx",
-                    "provider_type": "openai",
+                    "provider_sdk": "openai",
                 })
                 assert result is True
 

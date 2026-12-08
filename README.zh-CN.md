@@ -142,7 +142,9 @@
 | 🔐 **安全底线** | 五层权限 + 四级沙箱 + 操作审计 + keyring 加密存储，危险操作硬阻断 | [核心机制](docs/guide/concepts.md#五层权限系统) |
 | 🛰️ **常驻托盘（终端本体）** | `jarvis --resident` 常驻系统托盘：桌面图标选终端（cmd/PowerShell/Git Bash…）打开 REPL，关窗后托盘继续待命；右键切换 **Jarvis voice**（半双工，喊「贾维斯」唤醒）/ **Friday talk**（全双工，说「退下」进待机、喊「星期五」重连）；语音时屏幕中央浮现反应炉粒子（蓝/绿，随音波波动，静默自动隐藏且点击穿透）；提醒由贾维斯音色播报。依赖 PySide6（extras `resident`） | [使用指南](USER_GUIDE.md#常驻托盘终端本体v27) · [方案](docs/plans/voice/resident-tray-voice-plan.md) |
 
-**接入自由**：支持 11 家厂商（阿里云 DashScope / DeepSeek / OpenAI / 智谱 / Anthropic / Kimi / MiniMax / SiliconFlow / 小米 MiMo / Google Gemini / 自定义兼容服务），`/models` 双击即改、运行中热切换。
+**接入自由**：支持 17 家厂商（阿里云百炼DashScope / 深度求索DeepSeek / 智谱BigModel / 月之暗面Moonshot AI / 小米MIMO / MINIMAX / 腾讯云TokenHub / 阶跃星辰StepFun / 火山方舟 / 百度千帆 / 华为云MaaS / OpenAI / Google AI / Anthropic / xAI / SiliconFlow / 自定义兼容服务），`/models` 双击即改、运行中热切换。
+
+**内置模型零配置**：内置清单由运行时从阿里云百炼拉取**最新前 10 个 Qwen 对话模型**（排除语音 / 快照 / 专用模型），Key 默认读环境变量 `DASHSCOPE_API_KEY`（也可自己配），其余全部走默认——不用再维护 `[llm.models]` 静态表。
 
 ## 快速开始
 
@@ -171,7 +173,7 @@ jarvis           # 开聊：自然语言直接说，"/" 弹命令面板，Tab �
 - **需要卸载？** 安装器 / pip / uv / npm / 源码五种方式的完整卸载与残留清理（运行时、PATH、环境变量、用户数据）见 [卸载指南](docs/guide/uninstall.md)。
 - **国内网络提示**：GitHub Release 直连不稳定时，给下载地址加 GitHub 加速前缀——`https://ghproxy.net/`（备选 `https://gh-proxy.com/`、`https://ghfast.top/`），例如 `https://ghproxy.net/https://github.com/aceFelix/jarvis/releases/download/v2.6.10/Jarvis-Setup-2.6.10.exe`；下完务必核对同页 `.sha256`。GitCode 只镜像 **git 仓库**，安装包二进制只放在 GitHub Release。
 
-- 默认接阿里云 DashScope（`qwen3.7-plus` 多模态），也可 `export DASHSCOPE_API_KEY=sk-xxx` 后直接启动
+- 默认接阿里云 DashScope（`qwen3.7-plus` 多模态），可 `export DASHSCOPE_API_KEY=sk-xxx` 后直接启动
 - 不想装 Python、只想用图形界面？直接下载 [jarvis-desktop 安装包](https://github.com/aceFelix/jarvis-desktop/releases/latest)（Windows，免装 Python 双击即用）
 - 所有配置在 `~/.jarvis/`（settings.toml + models.toml），`/mode` 切换权限模式，`/think` 调深度思考
 - **懒得改配置就直接说**：“太吵了”“每天 7:15 给我出简报”“把我切窗口的记录关掉”——它自己改配置并当场生效，回执含原值多少、怎么 `/undo` 回退；沙箱开关与凭据一律拒绝（那是它该守的护栏）

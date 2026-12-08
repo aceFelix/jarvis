@@ -137,6 +137,6 @@ def build_session(
     ctx = _build_context(settings, ui, [])
     log.info(
         "会话装配完成：provider=%s model=%s tools=%s deferred=%s",
-        settings.provider, model, len(registry), settings.tools_deferred_loading,
+        settings.vendor, model, len(registry), settings.tools_deferred_loading,
     )
     return SessionBundle(query_loop=query_loop, ctx=ctx, provider=provider, registry=registry)

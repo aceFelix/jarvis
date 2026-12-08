@@ -19,6 +19,187 @@
 
 ## [Unreleased]
 
+### 重构（模型域命名统一：Vendor / Provider SDK，2026-12-08）
+
+- **Vendor = 厂商**（dashscope / deepseek / minimax / zhipu …），**Provider SDK = 接入协议**
+  （openai / anthropic / dashscope_sdk / zai_sdk / mock …）。同一厂商可以有多个 Provider SDK
+  （例：MiniMax 既支持 OpenAI 兼容，也支持 Anthropic 兼容）。
+- 配置字段改名：`provider` → `vendor`、`api_format` / `provider_type` → `provider_sdk`；
+  `Settings.default_provider` / `default_api_format` → `default_vendor` / `default_provider_sdk`。
+  **旧字段不再兼容**，`~/.jarvis/models.toml` 与 `settings.toml` 需手工改名。
+- 注册表改名：`agent/llm/provider_registry.py` → `provider_sdk_registry.py`，
+  `ProviderMeta` → `ProviderSDKMeta`、`PROVIDER_REGISTRY` → `PROVIDER_SDK_REGISTRY`。
+- CLI：`--provider` → `--provider-sdk`；WS/引擎状态字段 `provider` → `vendor`（桌面壳需同步）。
+- Provider 实例：`name` 恒为 SDK 名，新增 `vendor` 属性存厂商（banner / `/cost` 显示厂商）。
+- 补契约测试 `tests/llm/test_provider_registry.py::TestInitKeysContract`：校验每个
+  `init_keys` 都是 Provider 构造函数参数名（2026-12-08 启动 `TypeError` 事故的直接防线）。
+- 修复改名波及的两处运行时缺陷：故障转移 `_try_failover` 仍按旧参数构造 `Settings`
+  （`TypeError` 被 `except` 吞掉 → 转移静默失效）；会话元信息 `load_session` 与
+  `save_session` 字段不对称（重启后模型名丢失）。
+- 文档同步：README 中英 / USER_GUIDE / config-docs / architecture 03·06·07·09·12 / guide/commands；
+  配置模板 `configs/*.example.toml` 与 `configs/models.toml` 同步改名。
+- 测试：`TestInitKeysContract` 等 3 例参数化；全量 **5710 passed / 3 skipped**。
+
+### 修复（MiniMax OpenAI 兼容路径思考参数未下发 / 启动横幅仍写 provider，2026-12-08）
+
+- **启动横幅文案**：`provider minimax` → `vendor minimax`（`vendor` 才是厂商；
+  值本来就取 `provider.vendor`，只有标签是旧的）。
+- **MiniMax OpenAI 兼容思考控制**：`THINKING_CONFIGS` 缺 `minimax` 一项，
+  OpenAI SDK 路径下 `thinking` / `reasoning_effort` 一个都不发——`/think off`
+  显示已关闭但实际仍强制思考（官方默认 `max`），低/中/高档位也全部无效。
+  补 `minimax` 配置（`adaptive` / `disabled` + `reasoning_effort`
+  low/medium/high），并新增 `OpenAIProvider.can_disable_thinking()`；
+  M4 / M3.1 / M2.x 关不掉时改为 `adaptive` + 最低档 `low`，不再发 `disabled` 打 400。
+- 判据收敛：`thinking.minimax_thinking_forced_on(model)` 由两个 Provider 共用，
+  避免 Anthropic / OpenAI 两条路径各自维护一份型号判断而漂移。
+- 测试：新增 `TestMinimaxThinking` 6 例与 `OpenAIProvider` 参数注入 3 例；
+  全量 **5719 passed / 3 skipped**。
+
+### 修复（Kimi K3 思考参数不符官方口径，2026-12-08）
+
+- **不再给 K3 发 `thinking`**：官方文档明确 `kimi-k3` / `kimi-k3.1-pro` 不支持
+  `thinking`（始终推理、Preserved Thinking 始终开启），只能顶层 `reasoning_effort`
+  （low/high/max，默认 max）。此前统一按老 K2.x 口径发 `{"type":"enabled"}`，
+  `off` 还会发 `{"type":"disabled"}`——虽被服务端忽略，但属于违规参数。
+- 新增型号分流 `thinking_config_for(vendor, model)`：`kimi-k3*` 走
+  `MOONSHOT_K3_CONFIG`（`field=""`，仅强度），K2.x 及更早仍用表内 `moonshot`。
+  `apply_thinking` 在无开关字段时只写 `reasoning_effort`，不创建 `extra_body`。
+- `/think off` 对 K3 不再假装关闭：`can_disable_thinking()` 判 False，降为最低档
+  `low` 并提示「始终推理」。
+- **Preserved Thinking**：moonshot / minimax 的历史 assistant 消息现在会把
+  `ThinkingContent` 作为 `reasoning_content` 原样回传（官方要求多轮/工具调用必须带回；
+  其余厂商仍过滤该字段，避免严格端点拒收）。
+- `/think` 能力判定改用**当前运行模型**（`ctx.model`）而非 `settings.model`：
+  此前 `/model` 切换后配置默认模型不变，`/think off` 会拿旧模型判能力，
+  对 K3 误回执「❌ 关」（实际仍强制推理）。
+- 测试：新增 K3 配置/参数/历史回传 6 例、`/think` 运行模型判定 2 例；
+  全量 **5727 passed / 3 skipped**。
+
+### 变更（模型表单字段改名为 Provider SDK，2026-12-08）
+
+- `/models` 添加 / 改自定义 / 改内置三处表单的「接口类型」字段更名为
+  **「Provider SDK」**，选项按厂商官方 SDK 命名：`OpenAI SDK` / `Anthropic SDK` /
+  `DashScope SDK` / `ZhipuAI SDK`（值仍是 `openai` / `anthropic` / `dashscope` / `zai`）。
+- 三处重复的选项列表收敛为 `_PROVIDER_SDK_OPTIONS` 一份，避免以后改一处漏两处。
+- 文档同步：`docs/guide/commands.md` 的添加模型表格。
+
+### 修复（MiniMax：端点推断不分协议 / 厂商显示成协议 / 思考开关失效，2026-12-08）
+
+- **base_url 按协议推断**：`vendors.default_base_url(vendor, provider_sdk)` 先查厂商的
+  `base_urls`（新增字段），查不到再退回 `default_base_url`。MiniMax 两个协议端点不同：
+  OpenAI 兼容 `https://api.minimaxi.com/v1`、Anthropic 兼容
+  `https://api.minimax.cn/anthropic`（官方文档查证 2026-12-08）。
+  根因（真机）：厂商表每家只存一个 `default_base_url`，`openai` 与 `anthropic`
+  共用它，选 Anthropic + 留空就被推断成 OpenAI 兼容地址 → `404 page not found`。
+  MiniMax 的 OpenAI 兼容默认值同时从旧的 `api.minimax.chat/v1` 更新为文档值。
+- **厂商显示而不是协议**：`AnthropicProvider` 新增 `vendor` 入参（由
+  `provider_sdk_registry` 的 `init_keys` 下发 `settings.vendor`），展示名优先用真实厂商；
+  行为分支（思考参数）仍按 URL 推断的后端走，不改变既有行为。
+  根因：`_derive_name` 只认 `deepseek` / `anthropic.com`，其余一律兜底
+  `anthropic_compatible`，banner 于是显示 `provider anthropic_compatible`。
+- **MiniMax 思考参数**：开启发 `thinking={"type": "adaptive"}`（MiniMax 不认
+  `enabled`），档位走 `output_config.effort`；关闭时对 **M4 / M3.1 / M2.x**
+  （思考始终开启，传 `disabled` 会 400）改为降到最低档 `low`，`/think off` 明确提示
+  「当前模型不支持关闭思考」而不是回执「已关」。只有 M3 真正发 `disabled`。
+  新增 `AnthropicProvider.can_disable_thinking(model)` 供命令层判断。
+- 测试：`tests/config/test_vendors.py::TestPerProtocolBaseUrl`、
+  `tests/llm/test_anthropic_provider.py::{TestVendorAwareName,TestMiniMaxThinking}`
+  先红后绿；`test_model_manager_extra.py` 的 MiniMax 断言更新为文档值。
+  全量 5697 passed / 3 skipped。
+
+### 修复（模型配置补完 / 端点不一致时不生效，2026-12-08）
+
+- 启动期自检：当前模型**没有自定义配置、且与默认端点不是同一家厂商**时明确告警
+  （原来静默沿用默认端点，第一句就 404 model_not_found，报错文案还只说「模型不存在」）。
+  新增 `agent/llm/builtin_models.py::unconfigured_model_warning`：纯静态比对
+  「模型名前缀推断的厂商」与「默认端点 host 所属厂商」，**不发网络请求**；自建网关、
+  SDK 自管端点、厂商推不出来三种情况一律不告警。`main.py` 在 banner 后提示。
+- `/models` 补完配置后当场生效：添加的模型若正是**当前运行**那个，保存后 force 重建
+  provider；在列表里选中当前模型但其配置端点与运行中快照不一致时同样 force 重建
+  （原来只提示「已经是当前模型」，下一句仍打旧端点）。
+- 测试：`tests/llm/test_builtin_models.py` 新增 `TestUnconfiguredModelWarning`（5 例）、
+  `tests/test_command_router.py` 新增 2 例；`tests/commands/test_models_edit_applies.py`
+  的 fixture 补齐顶层四元组（原来与真实启动状态不符，会被新判据判成「端点不一致」）。
+
+### 修复（内置 → 自定义切换后端点错，2026-12-08）
+
+- `/model`、`/models` 连续切换时端点不再错：判断「要不要重建 provider」的比较基准改为
+  **运行中 provider 实际所用的配置快照**（provider 上记 `_endpoint_snapshot`），
+  不再默认拿启动时的 settings。
+- 根因（真机）：启动是自定义 `deepseek-flash` → `/model qwen3.6-flash`（内置，provider
+  变百炼）→ `/model deepseek-flash`。`_switch_model` 算出的 `used_settings` 被丢弃，
+  REPL 也不传 `baseline`，基准停在启动那份 deepseek 配置上，四条差异判据全为假 →
+  复用百炼 provider → `404 model_not_found`。桌面壳一直存着 `engine._provider_settings`
+  所以不受影响，REPL 两条路径都踩中。
+- 改动：`model_manager._build_switched_provider` 基准优先级改为
+  `显式 baseline > provider 快照 > settings`；复用分支返回的快照改为基准本身
+  （原来返回入参 settings，会把没在跑的端点记成运行中）；`_switch_model` 与桌面壳
+  `model_switch` 都在 provider 上记录快照。
+- 测试：`tests/llm/test_model_manager_extra.py` 新增两条红→绿用例（内置→自定义必须
+  重建、切换后必须留下快照），并修正「复用时返回基准」的口径。全量 5679 passed / 3 skipped。
+- 顺带按 900 行上限拆分：`agent/ui/model_list.py` 承接内置清单的终端渲染。
+
+### 功能（内置模型清单改为运行时拉取，2026-12-08）
+
+- 内置模型不再来自 `models.toml` 的 `[llm.models]` 静态表，改为**运行时从阿里云百炼
+  拉取最新前 10 个 Qwen 对话模型**（按 `created` 降序；排除语音 / 实时 / 全模态 /
+  日期快照 / 专用模型与第三方托管模型）。静态表与 `Settings.models` 字段、
+  对应 ConfigSpec、示例文件里的 `[llm.models]` 段一并删除（用户明确许可删代码）；
+  旧配置留着这张表不报错，只是不再生效。
+- Key 默认读环境变量 `DASHSCOPE_API_KEY`（显式 `dashscope_api_key` > keyring > 环境
+  变量），协议 / 端点 / 模型类型全部走默认，其余都不用自己配；没 Key 或拉取失败时
+  内置分组为空并提示去配 Key，不读任何配置文件兜底。
+- 新增 `agent/llm/builtin_models.py`（过滤口径纯函数 + 进程内缓存 + `builtin_endpoint`
+  端点真源），改造 7 处消费点（`/models`、`/model <prefix>`、`_list_models`、
+  `_build_switched_provider`、`_edit_builtin_model`、斜杠补全、桌面壳 `model_admin`、
+  首启 `onboarding`）。
+- 视觉能力不再有「发货清单一律多模态」的例外：新增
+  `model_capability.infer_model_type_from_id`（`vl`/`omni`/`vision` → `multimodal`，
+  其余 `text`），删除 `BUILTIN_MODEL_TYPE`。
+- 测试：新增 `tests/llm/test_builtin_models.py`；单测一律替身掉内置清单，绝不发真实
+  网络请求。全量 5676 passed / 3 skipped。
+
+### 功能（外层模型选择器 Tab 跳分组，2026-12-08）
+
+- `/models` 的「选择模型」界面支持 **Tab 跳到下一个分组**、**Shift+Tab 回上一个分组**
+  （循环），例如从阿里云模型分组直接跳到「+ 添加其他模型」；选中项所在行保证滚动可见。
+- 新增 `tests/ui/test_terminal_picker_grouped_keys.py`（纯函数边界 + 管道输入真按键驱动）。
+
+### 修复（表单列表首项按 ↑ 跳到末项，无法回上一字段，2026-12-08）
+
+- `form_input` 的 select/catalog 字段：列表**第一项按 ↑ 改为回到上一个字段**，
+  不再取模循环跳到列表最下面；`↓` 保持循环（末项按 ↓ 回第一项）。
+- 根因：`up` 无条件 `(index - 1) % len(options)`，`/models` 的「模型名」列表展开时
+  按 ↑ 想回 API Key / 模型厂商却跳到末项「手动输入模型名…」，永远出不去（用户实测）。
+- 标题按键提示补上 `Shift+Tab`（回上一字段的入口原先就存在，但界面没写）。
+- 新增 `tests/ui/test_terminal_picker_form_keys.py`：纯函数边界用例 + 管道输入真按键
+  驱动（先红后绿）。
+
+### 修复（/models 模型名下拉只剩老模型，2026-12-08）
+
+- `/models` 添加/编辑自定义模型的「模型名」下拉不再只剩老模型：拉取时改为按厂商
+  `created` 降序（`newest_first=True`），选项上限从 5 放宽到 20。
+- 根因：厂商返回顺序不保证新→旧。阶跃星辰实测 `GET /v1/models` 按 `created` **升序**
+  返回 39 个模型（最老在前），旧实现不排序 + `[:5]` 截断，下拉里只剩
+  `step-1o-turbo-vision` / `step-audio-2` 等老音频模型，最新的 `step-5` 排在第 39 位
+  被截掉。修复后 `step-5` 排第一。
+- `/init` 首启的在线目录同样改为 `created` 降序（它不截断，但原先老模型排在最前）。
+- 新增回归用例：`tests/llm/test_model_manager_extra.py`（真实 StepFun 顺序 fixture）、
+  `tests/config/test_onboarding.py`。
+
+### 功能（/models 厂商重命名与新增 6 家厂商，2026-12-08）
+
+- `/models` 添加/编辑模型的厂商列表统一为「厂商（模型系列）」命名，并新增 6 家
+  OpenAI 兼容厂商：腾讯云TokenHub（Hy）、阶跃星辰StepFun（Step）、火山方舟（Doubao）、
+  百度千帆（ERNIE）、华为云MaaS（openPangu）、xAI（Grok）；SiliconFlow 保留。
+- 厂商 key（写入配置的值）一律未改，已配置模型的分组不受影响；
+  新增厂商的 `default_base_url` 取自各厂商官方文档（查证日期 2026-12-08），
+  未确认到稳定模型 id 的厂商 `default_model` 留空，由用户手填。
+- 模型名前缀推断新增显式映射（hy / step / doubao / ernie / openpangu / grok），
+  环境变量兜底新增 `TOKENHUB_API_KEY` / `STEPFUN_API_KEY` / `ARK_API_KEY` /
+  `QIANFAN_API_KEY` / `MAAS_API_KEY` / `XAI_API_KEY`。
+- 同步更新 README（中英）、USER_GUIDE、npm/README、`config-docs/providers.md`。
+
 ### 文档（2026-12-06）
 
 - 新增 `docs/guide/uninstall.md`：覆盖安装器 / pip / uv / npm / 源码五种安装方式的卸载、

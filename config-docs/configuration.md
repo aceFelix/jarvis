@@ -13,7 +13,7 @@
 4. ~/.jarvis/settings.toml（用户级通用配置；兼容 ~/.my-agent/）
 5. ~/.jarvis/models.toml（用户级模型域，同层覆盖上一项）
 6. 环境变量（JARVIS_* 前缀 + 厂商专属 *_API_KEY；兼容 MY_AGENT_*）
-7. CLI 参数（--model / --provider / --api-key 等）
+7. CLI 参数（--model / --provider-sdk / --api-key 等）
 ```
 
 查看最终生效配置：`jarvis --config-show` 或 REPL 内 `/config show`。
@@ -210,17 +210,20 @@ LLM 可以是任何一家）。选 DeepSeek / OpenAI 的用户不配它就只能
 
 > 本表字段的落盘位置是 **`models.toml`**（项目级 `configs/models.toml` / 用户级 `~/.jarvis/models.toml`）。
 > 写在 `settings.toml` 里同样生效（向后兼容），但 `/models`、`jarvis init`、切换模型的回写一律落到 `models.toml`。
-> 顶层键必须写在任何 `[section]` 之前（写进 `[llm.models]` 之后会被 TOML 静默解析进该子表）。
+> 顶层键必须写在任何 `[section]` 之前（写进 `[llm.custom_models.*]` 这类子表之后会被 TOML 静默解析进该子表）。
+> 内置模型清单**不来自配置文件**：2026-12-08 起改为运行时从阿里云百炼拉取最新前 10 个
+> Qwen 对话模型（Key 走 `DASHSCOPE_API_KEY` 或顶层 `dashscope_api_key`），旧的
+> `[llm.models]` 静态表留着不报错、只是不再生效。
 
 | 字段 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `provider` | str | `"mock"` | 厂商名（dashscope / deepseek / openai / zhipu / anthropic …）|
-| `api_format` | str | `"openai"` | API 协议格式——决定用哪个 Provider 类。可选：`openai` / `anthropic` / `dashscope_sdk` / `zai_sdk` |
+| `provider_sdk` | str | `"openai"` | API 协议格式——决定用哪个 Provider 类。可选：`openai` / `anthropic` / `dashscope_sdk` / `zai_sdk` |
 | `model` | str | `""` | 模型名。空 = 用厂商默认。启动时 `last_model` 会覆盖它 |
 | `last_model` | str | `""` | 上次使用的模型（自动持久化，下次启动恢复） |
 | `api_key` | str | `""` | API Key（推荐用环境变量，避免明文存 TOML） |
 | `dashscope_api_key` | str | `""` | **语音专用** DashScope Key（TTS/STT/实时双工）。语音与 LLM 是两套凭据：LLM 不是百炼时必须单独配。优先级：本项 > 环境变量 `DASHSCOPE_API_KEY` > （仅当 LLM 就是百炼时）复用 `api_key` |
-| `base_url` | str | `""` | API 端点。**留空不会按厂商自动补**：`api_format=openai` 落到 SDK 默认（读 `OPENAI_BASE_URL`，否则 `https://api.openai.com/v1`），`anthropic` 落到 `https://api.anthropic.com`；自定义模型请写全（用 `/models`、`/init` 时留空会按厂商表自动填） |
+| `base_url` | str | `""` | API 端点。**留空不会按厂商自动补**：`provider_sdk=openai` 落到 SDK 默认（读 `OPENAI_BASE_URL`，否则 `https://api.openai.com/v1`），`anthropic` 落到 `https://api.anthropic.com`；自定义模型请写全（用 `/models`、`/init` 时留空会按厂商表自动填） |
 | `max_tokens` | int | `4096` | 单轮最大输出 token |
 | `temperature` | float | `None` | 采样温度（None = 厂商默认） |
 | `enable_thinking` | bool | `true` | 深度思考（思维链）开关。REPL 内 `/think on/off` 实时切换 |
@@ -232,8 +235,8 @@ LLM 可以是任何一家）。选 DeepSeek / OpenAI 的用户不配它就只能
 `~/.jarvis/models.toml`：
 
 ```toml
-provider = "deepseek"
-api_format = "openai"
+vendor = "deepseek"
+provider_sdk = "openai"
 model = "deepseek-chat"
 base_url = "https://api.deepseek.com/v1"
 enable_thinking = true
@@ -650,7 +653,7 @@ email_imap_mailbox = "INBOX"
 | `--init` | 交互式首次配置向导 |
 | `--config-show` | 展示当前生效的完整配置 |
 | `--model <name>` | 指定模型 |
-| `--provider <name>` | 指定厂商 |
+| `--provider-sdk <name>` | 指定接入协议（openai / anthropic / dashscope_sdk / zai_sdk 等） |
 | `--api-key <key>` | 指定 API Key |
 | `--workdir <path>` | 工作目录 |
 | `--debug` | 调试模式 |

@@ -12,22 +12,22 @@
 
 ### 1. 安装 Anthropic SDK
 
-<CodeGroup>
-  ```bash Python theme={null}
-  pip install anthropic
-  ```
+```bash Python theme={null}
+pip install anthropic
+```
 
-  ```bash Node.js theme={null}
-  npm install @anthropic-ai/sdk
-  ```
-</CodeGroup>
+```bash Node.js theme={null}
+npm install @anthropic-ai/sdk
+```
 
 ### 2. 配置环境变量
 
 ```bash theme={null}
-export ANTHROPIC_BASE_URL=https://api.minimaxi.com/anthropic
+export ANTHROPIC_BASE_URL=https://api.minimax.cn/anthropic
 export ANTHROPIC_API_KEY=${YOUR_API_KEY}
 ```
+
+配置方法见[配置环境变量](https://platform.minimaxi.com/docs/guides/quickstart-preparation.md#env-vars)。
 
 ### 3. 调用 API
 
@@ -37,8 +37,9 @@ import anthropic
 client = anthropic.Anthropic()
 
 message = client.messages.create(
-    model="MiniMax-M3",
-    max_tokens=1000,
+    model="MiniMax-M4",
+    output_config={"effort": "max"},
+    max_tokens=4096,
     system="You are a helpful assistant.",
     messages=[
         {
@@ -69,27 +70,13 @@ for block in message.content:
 
 ## 支持的模型
 
-使用 Anthropic SDK 时，支持 `MiniMax-M3` `MiniMax-M2.7` `MiniMax-M2.7-highspeed` `MiniMax-M2.5` `MiniMax-M2.5-highspeed` `MiniMax-M2.1` `MiniMax-M2.1-highspeed` `MiniMax-M2`  模型：
+使用 Anthropic SDK 时，支持以下模型。
 
-| 模型名称               | 上下文窗口 | 模型介绍                                                     |
-| :--------------------- | :--------: | :----------------------------------------------------------- |
-| MiniMax-M3             | 1,000,000  | **最新 M 系列语言模型，适用于 Agent 推理、工具调用、代码和长上下文任务** |
-| MiniMax-M2.7           |  204,800   | **开启模型的自我迭代**（输出速度约 60 TPS）                  |
-| MiniMax-M2.7-highspeed |  204,800   | **M2.7 极速版：效果不变，更快，更敏捷**（输出速度约 100 TPS） |
-| MiniMax-M2.5           |  204,800   | **顶尖性能与极致性价比，轻松驾驭复杂任务**（输出速度约 60 TPS） |
-| MiniMax-M2.5-highspeed |  204,800   | **M2.5 极速版：效果不变，更快，更敏捷**（输出速度约 100 TPS） |
-| MiniMax-M2.1           |  204,800   | **强大多语言编程能力，全面升级编程体验**（输出速度约 60 TPS） |
-| MiniMax-M2.1-highspeed |  204,800   | **M2.1 极速版：效果不变，更快，更敏捷**（输出速度约 100 TPS） |
-| MiniMax-M2             |  204,800   | **专为高效编码与 Agent 工作流而生**                          |
-
-<Note>
-  TPS（Tokens Per Second）的计算方式详见[常见问题 > 接口相关](/docs/faq/about-apis#%E9%97%AE%E6%96%87%E6%9C%AC%E6%A8%A1%E5%9E%8B%E7%9A%84-tpstokens-per-second%E6%98%AF%E5%A6%82%E4%BD%95%E8%AE%A1%E7%AE%97%E7%9A%84)。
-</Note>
-
-<Note>
-  Anthropic API 兼容接口支持 `MiniMax-M3` `MiniMax-M2.7` `MiniMax-M2.7-highspeed` `MiniMax-M2.5` `MiniMax-M2.5-highspeed` `MiniMax-M2.1` `MiniMax-M2.1-highspeed` `MiniMax-M2`
-  模型。如需使用其他模型，请使用标准的 MiniMax API 接口。
-</Note>
+| 模型名称 | 上下文窗口 | 模型介绍 |
+| :- | :-: | :- |
+| MiniMax-M4 | 1,000,000 | **2.74T 总参数原生多模态开源旗舰模型，支持 1M 上下文，长程编码能力全面进阶** |
+| MiniMax-M3.1-Flash | 1,000,000 | **原生多模态、1M 上下文的 Frontier Coding 模型，思考深度可调** |
+| MiniMax-M3 | 1,000,000 | **原生多模态、1M 上下文的 Frontier Coding 模型** |
 
 ## 兼容性说明
 
@@ -97,59 +84,101 @@ for block in message.content:
 
 在使用 Anthropic SDK 接入时，我们支持以下输入参数：
 
-| 参数                 | 支持状态 | 说明                                                         |
-| :------------------- | :------- | :----------------------------------------------------------- |
-| `model`              | 完全支持 | 支持 `MiniMax-M3` `MiniMax-M2.7` `MiniMax-M2.7-highspeed` `MiniMax-M2.5` `MiniMax-M2.5-highspeed` `MiniMax-M2.1` `MiniMax-M2.1-highspeed` `MiniMax-M2` 模型 |
-| `messages`           | 部分支持 | `MiniMax-M3` 支持文本、图片、视频、工具调用、工具结果和 thinking 内容块。M2.7、M2.5、M2.1 和 M2 系列仅支持文本与工具调用相关内容块，不支持图片和视频输入 |
-| `max_tokens`         | 完全支持 | 最大生成 token 数                                            |
-| `stream`             | 完全支持 | 流式响应                                                     |
-| `system`             | 完全支持 | 系统提示词                                                   |
-| `temperature`        | 完全支持 | 取值范围 \[0, 2]，控制输出随机性，建议取值 1                 |
-| `tool_choice`        | 完全支持 | 工具选择策略                                                 |
-| `tools`              | 完全支持 | 工具定义                                                     |
-| `top_p`              | 完全支持 | 核采样参数，取值范围 \[0, 1]，`MiniMax-M3` 默认值 0.95，M2.x 系列默认值 0.9 |
-| `thinking`           | 完全支持 | MiniMax-M3 默认关闭 thinking，可通过 `adaptive` 开启。M2.x 模型的 thinking 无法关闭。 |
-| `metadata`           | 完全支持 | 元信息                                                       |
-| `service_tier`       | 完全支持 | 请求准入服务层级。支持的取值为 `standard` 和 `priority`；省略时默认使用 `standard`。`priority` 的[价格](/docs/guides/pricing-paygo)为 `standard` 的 1.5 倍，并会确保请求获得优先准入，使其排在其他请求之前处理，从而带来更快响应并减少失败。 |
-| `top_k`              | 忽略     | 该参数会被忽略                                               |
-| `stop_sequences`     | 忽略     | 该参数会被忽略                                               |
-| `mcp_servers`        | 忽略     | 该参数会被忽略                                               |
-| `context_management` | 忽略     | 该参数会被忽略                                               |
-| `container`          | 忽略     | 该参数会被忽略                                               |
+| 参数 | 支持状态 | 说明 |
+| :- | :- | :- |
+| `model` | 支持 | 模型 ID |
+| `messages` | 支持 | 支持文本、图片、视频、工具调用、工具结果和 thinking 内容块 |
+| `max_tokens` | 支持 | 最大生成 token 数。思考 token 也计入此上限，设置过小会导致 `stop_reason` 为 `max_tokens` 且无文本输出 |
+| `stream` | 支持 | 流式响应 |
+| `system` | 支持 | 系统提示词 |
+| `tool_choice` | 部分支持 | 工具选择策略，仅支持 `auto` |
+| `tools` | 支持 | 工具定义 |
+| `thinking` | 支持 | • `MiniMax-M4`、`MiniMax-M3.1-Flash`：强制开启 thinking，传入 `disabled` 会返回 `400` • `MiniMax-M3`：默认关闭 thinking，可通过 `adaptive` 开启 |
+| `output_config.effort` | 部分支持 | 调节思考深度，可取 `low`、`medium`、`high`、`xhigh`、`max` • `MiniMax-M4`、`MiniMax-M3.1-Flash`：省略时均默认为 `max` • `MiniMax-M3`：不支持调节思考深度，该字段会被忽略 |
+| `metadata` | 支持 | 元信息 |
+| `temperature` | 忽略 | 固定为 1，传入的值不会生效 |
+| `top_p` | 忽略 | 固定为 0.95，传入的值不会生效。若传入，取值需在 (0, 1] 范围内 |
+| `top_k` | 忽略 | 该参数会被忽略 |
+| `stop_sequences` | 忽略 | 该参数会被忽略 |
+| `mcp_servers` | 忽略 | 该参数会被忽略 |
+| `context_management` | 忽略 | 该参数会被忽略 |
+| `container` | 忽略 | 该参数会被忽略 |
 
 ### Thinking 控制
 
-对于 `MiniMax-M3`，`thinking` 参数用于控制模型是否可以输出 `thinking` 内容块。
+`thinking` 参数用于控制模型是否可以输出 `thinking` 内容块。不同模型的行为不同：
 
-* 如果省略 `thinking`，默认关闭 thinking，响应不会包含 `thinking` 内容块。
-* 设置 `thinking: {"type": "adaptive"}` 可显式开启 thinking。对于 MiniMax-M3，`adaptive` 等同于开启 thinking。
-* 设置 `thinking: {"type": "disabled"}` 可显式保持 MiniMax-M3 的 thinking 输出关闭。
-* 对于 M2.x 模型，thinking 无法关闭；即使传入 `thinking: {"type": "disabled"}`，thinking 仍会保持开启。
+| 模型 | 省略 `thinking` | `{"type": "adaptive"}` | `{"type": "disabled"}` |
+| :- | :- | :- | :- |
+| `MiniMax-M4`、`MiniMax-M3.1-Flash` | 开启 thinking | 开启 thinking | **返回 `400`**，thinking 无法关闭 |
+| `MiniMax-M3` | 关闭 thinking | 开启 thinking | 保持 thinking 关闭 |
+
+> [!NOTE]
+>
+> 传入 `thinking: {"type": "disabled"}` 时返回的错误信息：
+>
+> ```text theme={null}
+> model "MiniMax-M4" requires adaptive thinking; thinking.type="disabled" (including reasoning.effort=none) is not allowed (2013)
+> ```
 
 当响应包含 `thinking` 内容块时，后续轮次中应原样保留这些内容块，尤其是在工具调用对话中。
 
+### 思考深度控制（MiniMax-M4 / MiniMax-M3.1-Flash）
+
+`MiniMax-M4` 和 `MiniMax-M3.1-Flash` 支持通过 `output_config.effort` 调节思考深度，档位从低到高为 `low`、`medium`、`high`、`xhigh`、`max`，省略时均默认为 `max`。档位越高，模型思考越充分，输出的 thinking token 和响应耗时也越多。
+
+`MiniMax-M3` 不支持调节思考深度，传入 `output_config.effort` 会被忽略。
+
+`none` 不支持，会返回 `400`。
+
+```bash curl theme={null}
+curl https://api.minimax.cn/anthropic/v1/messages \
+  -H "Authorization: Bearer <MINIMAX_API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "MiniMax-M4",
+    "max_tokens": 2048,
+    "output_config": { "effort": "max" },
+    "messages": [{ "role": "user", "content": "Hi, how are you?" }]
+  }'
+```
+
 ### Messages 字段支持
 
-| 字段类型             | 支持状态 | 说明                                                         |
-| :------------------- | :------- | :----------------------------------------------------------- |
-| `type="text"`        | 完全支持 | 文本消息                                                     |
-| `type="image"`       | 仅 M3    | 通过 URL 或 base64 输入图片，支持 JPEG、PNG、GIF、WEBP       |
-| `type="video"`       | 仅 M3    | 通过 URL、base64 或 `mm_file://{file_id}` 输入视频，支持 MP4、AVI、MOV、MKV |
-| `type="tool_use"`    | 完全支持 | 工具调用                                                     |
-| `type="tool_result"` | 完全支持 | 工具调用结果                                                 |
-| `type="thinking"`    | 完全支持 | 推理内容。多轮 thinking 对话中需要原样回带                   |
+| 字段类型 | 支持状态 | 说明 |
+| :- | :- | :- |
+| `type="text"` | 支持 | 文本消息 |
+| `type="image"` | 支持 | 通过 URL 或 base64 输入图片，支持 JPEG、PNG、GIF、WEBP |
+| `type="video"` | 支持 | 通过 URL、base64 或 `mm_file://{file_id}` 输入视频，支持 MP4、AVI、MOV、MKV |
+| `type="tool_use"` | 支持 | 工具调用 |
+| `type="tool_result"` | 支持 | 工具调用结果 |
+| `type="thinking"` | 支持 | 推理内容。多轮 thinking 对话中需要原样回带 |
 
-对 `MiniMax-M3`，URL 或 base64 视频最大 50 MB，图片最大 10 MB，请求体最大 64 MB。更大的视频请通过 Files API 上传后传入 `mm_file://{file_id}`，Files API 视频最大 512 MB。
+图片和视频块可在 `source` 中传入 `detail`（`low`、`default`、`high`，默认 `default`）和 `max_long_side_pixel` 控制缩放；视频块还可在 `source` 中传入 `fps`，默认值为 2，支持 0.2 到 5。
+
+### 输入限制
+
+| 维度 | 限制 |
+| :- | :- |
+| 格式 | 图片支持 JPEG、PNG、GIF、WEBP；视频支持 MP4、AVI、MOV、MKV |
+| 文件大小 | URL 或 base64 输入时，图片最大 10 MB，视频最大 50 MB。更大的视频请通过 Files API 上传后传入 `mm_file://{file_id}`，最大 512 MB |
+| 请求体 | 最大 128 MB |
+| 数量 | 单次请求的 `messages`（含历史轮次）累计最多 200 张图片、20 个视频 |
+| 宽高 | 图片和视频的宽、高须大于 0，宽高比不超过 200:1 |
+| 视频轨 | 视频必须包含视频轨，纯音频文件不支持 |
+| 视频时长 | 大于 0，且不超过 30 分钟 |
+| 抽帧帧数 | 抽帧数按 `round(时长 × fps / 2) × 2` 计算，须不少于 2 且不超过视频实际总帧数。`时长 × fps` 小于 1 时一定无法满足；`fps` 高于视频本身的帧率时通常也无法满足 |
+| 视频像素总量 | `缩放后单帧宽 × 缩放后单帧高 × 抽帧数 / 2` 不超过 301,056,000。单帧按 `detail` 或 `max_long_side_pixel` 缩放，长边上限：`low` 504、`default` 672、`high` 1288。例如 16:9 视频在 `fps` 为 2 时，`default` 约支持 19 分钟，`high` 约支持 5 分钟 |
 
 图片 token 用量会随图片尺寸和内容变化。以下是单张图片的粗略估算；准确用量以 `POST /anthropic/v1/messages/count_tokens` 或响应中的 `usage` 为准：
 
-| `detail`  | 单张图片粗略 token 用量       |
-| :-------- | :---------------------------- |
-| `low`     | 通常为几百 token，最高约 600  |
+| `detail` | 单张图片粗略 token 用量 |
+| :- | :- |
+| `low` | 通常为几百 token，最高约 600 |
 | `default` | 通常约 1k-3k token，最高约 5k |
-| `high`    | 通常为数千 token，最高约 15k+ |
+| `high` | 通常为数千 token，最高约 15k+ |
 
-Anthropic API 兼容接口也支持 `POST /anthropic/v1/messages/count_tokens`，可用于 `MiniMax-M3` 调用前预估输入 token 用量，不会生成模型输出。
+Anthropic API 兼容接口也支持 `POST /anthropic/v1/messages/count_tokens`，可在调用前预估输入 token 用量，不会生成模型输出。
 
 ## 示例代码
 
@@ -166,8 +195,9 @@ print("Thinking Process:")
 print("=" * 60)
 
 stream = client.messages.create(
-    model="MiniMax-M3",
-    max_tokens=1000,
+    model="MiniMax-M4",
+    output_config={"effort": "max"},
+    max_tokens=4096,
     system="You are a helpful assistant.",
     messages=[
         {"role": "user", "content": [{"type": "text", "text": "Hi, how are you?"}]}
@@ -208,15 +238,9 @@ print("\n")
 
 如果在使用模型过程中遇到任何问题：
 
-* 通过邮箱 [Model@minimaxi.com](mailto:Model@minimaxi.com) 等官方渠道联系我们的技术支持团队
+* 通过邮箱 [Model@minimax.io](mailto:Model@minimax.io) 等官方渠道联系我们的技术支持团队
 * 在我们的 [Github](https://github.com/MiniMax-AI/MiniMax-M2/issues) 仓库提交Issue
 
-<Warning>
-  1. Anthropic API 兼容接口目前支持 `MiniMax-M3` `MiniMax-M2.7` `MiniMax-M2.7-highspeed` `MiniMax-M2.5` `MiniMax-M2.5-highspeed` `MiniMax-M2.1` `MiniMax-M2.1-highspeed` `MiniMax-M2`  模型
-
-  2. `temperature` 参数取值范围为 \[0, 2]，推荐使用1.0，超出范围会返回错误
-
-  3. 部分 Anthropic 参数（如 `top_k`、`stop_sequences`、`mcp_servers`、`context_management`、`container`）会被忽略
-
-  4. `MiniMax-M3` 支持通过 Anthropic 兼容内容块输入图片和视频；M2.7、M2.5、M2.1 和 M2 系列仅支持文本与工具调用相关内容块
-</Warning>
+> [!WARNING]
+>
+> 部分 Anthropic 参数（如 `temperature`、`top_p`、`top_k`、`stop_sequences`、`mcp_servers`、`context_management`、`container`）会被忽略。

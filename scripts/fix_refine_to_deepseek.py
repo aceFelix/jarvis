@@ -22,7 +22,7 @@ TARGET = Path.home() / ".jarvis" / "settings.toml"
 NEW_BLOCK = '''[memory.refine]
 # 独立提炼模型：复用自定义模型 deepseek-v4-flash（anthropic 协议）
 # api_key 留空 → refiner 按解析链回退：自定义模型配置 → DEEPSEEK_API_KEY 环境变量
-api_format = "anthropic"
+provider_sdk = "anthropic"
 model = "deepseek-v4-flash"
 base_url = "https://api.deepseek.com/anthropic"
 api_key = ""

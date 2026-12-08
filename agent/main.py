@@ -315,7 +315,7 @@ async def repl(settings: Settings) -> int:
             return False, f"未能重建 provider（{type(e).__name__}: {e}），旧模型继续可用"
         model = settings.model or getattr(new_provider, "default_model", "") or ""
         loop.switch_model(new_provider, model)
-        return True, f"已切到 {model}（{settings.provider}），下一轮请求生效"
+        return True, f"已切到 {model}（{settings.vendor}），下一轮请求生效"
 
     set_llm_rebinder(_rebind_llm)
     register_apply_hook(APPLY_LLM, rebuild_llm_stack)
@@ -369,7 +369,17 @@ async def repl(settings: Settings) -> int:
     from agent.core.diag import set_debug as _set_diag_debug
     _set_diag_debug(settings.debug)
 
-    ui.banner(provider.name, model, settings.workdir)
+    ui.banner(provider.vendor, model, settings.workdir)
+
+    # 启动期自检：模型没有自定义配置、又不是顶层端点那一家 → 明确告警。
+    # 不告警的话会静默用默认端点连一个别家模型，第一句就 404（真机 2026-12-08）。
+    # @author aceFelix
+    # @since 2026-12-08
+    from agent.llm.builtin_models import unconfigured_model_warning
+
+    _model_warning = unconfigured_model_warning(settings, model)
+    if _model_warning:
+        ui.warn(_model_warning)
 
     # ---- 操作可见性（2026-11）：trace + 窗口跟随 ----
     # 通过既有 tool_before/tool_after/file_changed 钩子旁路采集，不改任何工具。
@@ -398,7 +408,7 @@ async def repl(settings: Settings) -> int:
     try:
         from agent.core.hooks import get_hooks, HookEvent
         await get_hooks().trigger(HookEvent.SESSION_START, {
-            "provider": provider.name,
+            "vendor": provider.vendor,
             "model": model,
             "workdir": settings.workdir,
         })
@@ -609,7 +619,7 @@ async def repl(settings: Settings) -> int:
                     messages,
                     workdir=settings.workdir,
                     model=model,
-                    provider=settings.provider,
+                    provider=settings.vendor,
                     dialog_count=_dialog_count,
                 )
             except Exception:
@@ -627,7 +637,7 @@ async def repl(settings: Settings) -> int:
                 traceback.print_exc()
 
     # 退出前最终保存（final=True：无视节流把最后一段增量收干；等最多 15 秒让后台提炼跑完）
-    _auto_save(ui, messages, workdir=settings.workdir, model=model, provider=settings.provider,
+    _auto_save(ui, messages, workdir=settings.workdir, model=model, provider=settings.vendor,
                session_name=_session_name, dialog_count=_dialog_count, title_generated=_title_generated,
                settings=settings, final=True, refine_wait=15.0)
 

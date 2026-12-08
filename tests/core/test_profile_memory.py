@@ -53,7 +53,7 @@ def _isolate_refine_ledger(tmp_path):
 def _no_real_llm_client(monkeypatch):
     """禁止本文件用例构造真 LLM 客户端（上面那条泄漏线程能活 1.6s 的原因）。
 
-    默认 `Settings()` 的 `api_format` 是 `openai`（不是 mock），所以
+    默认 `Settings()` 的 `provider_sdk` 是 `openai`（不是 mock），所以
     `_build_refine_provider` 会真去 `agent.bootstrap._build_provider` 建 `AsyncOpenAI`：
     实测一次 1624 ms（全部耗在后台线程里，就是泄漏线程的寿命），而在配了
     `OPENAI_API_KEY` 的机器上还会从测试里发出真实请求、读写用户真实画像库。
@@ -83,7 +83,7 @@ def _no_refine_worker_leak():
     """收口后台提炼线程，不让它滑到后续用例里（2026-11-03 偶发独红的根因闸）。
 
     `maybe_refine_async` 起的是 daemon 线程且无 join 入口。2026-11-03 用临时看门狗
-    插件实测：用例结束后该线程还会活约 1.6 s——默认 `Settings()` 的 `api_format` 是
+    插件实测：用例结束后该线程还会活约 1.6 s——默认 `Settings()` 的 `provider_sdk` 是
     `openai`（不是 mock），于是线程里真的在跑 `_build_refine_provider` → 构造
     `AsyncOpenAI` → 直到报 `Missing credentials` 才退；它漂进了本文件 13 个后续用例。
 
@@ -391,7 +391,7 @@ class TestRefineSessionE2E:
 
     def test_mock_without_refine_model_skips(self, tmp_path):
         store = ProfileStore(tmp_path / "profile.json")
-        settings = Settings(api_format="mock")  # 无独立提炼模型
+        settings = Settings(provider_sdk="mock")  # 无独立提炼模型
         report = refiner.refine_session(
             [_msg("user", "内容")], "s", settings, store=store
         )

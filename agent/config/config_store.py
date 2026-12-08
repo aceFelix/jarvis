@@ -2,7 +2,7 @@
 
 ## 为什么需要这一层
 
-模型域（provider / model / max_tokens / temperature / …）住在**同层的 models.toml**，
+模型域（vendor / provider_sdk / model / max_tokens / temperature / …）住在**同层的 models.toml**，
 由 `models_config` 管；其余配置在 settings.toml，走 `save_section`。`ConfigSpec.store`
 声明了归属，落盘必须照它分派——否则模型字段会被写进 settings.toml 的某处，
 读的人却在 models.toml，表现为"改了没反应"。

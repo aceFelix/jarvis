@@ -41,6 +41,7 @@ import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -231,7 +232,7 @@ def _ask_voice_key(ui: Any, settings: "Settings | None", *, vendor_key: str,
     Args:
         ui: 终端 UI。
         settings: 当前配置（用于判断“已经配过了”）。
-        vendor_key: 本次首启刚选的 LLM 厂商 key（**不能读 settings.provider**：
+        vendor_key: 本次首启刚选的 LLM 厂商 key（**不能读 settings.vendor**：
             此刻新选择还没写盘，settings 里还是旧值）。
         llm_api_key: 本次首启刚填的 LLM key（用于判断能否复用）。
 
@@ -318,6 +319,7 @@ async def run_quick_setup(ui: Any, settings: "Settings | None" = None, *,
         _test_connection,
     )
     from agent.llm import model_catalog
+    from agent.llm.builtin_models import BUILTIN_VENDOR, fetch_builtin_models
     from agent.ui.terminal_picker import pick_from_list
 
     ui._console.print("\n[bold cyan]═══ J.A.R.V.I.S 首次配置 ═══[/bold cyan]")
@@ -363,13 +365,27 @@ async def run_quick_setup(ui: Any, settings: "Settings | None" = None, *,
     if api_key:
         ui.info("正在向厂商查询这个账号可用的模型…")
         online, reason = model_catalog.fetch_with_reason(
-            api_format=vendor.get("api_format", "openai"),
+            provider_sdk=vendor.get("provider_sdk", "openai"),
             base_url=vendor.get("default_base_url", ""),
             api_key=api_key,
+            # 厂商返回顺序不保证新→旧（StepFun 实测 created 升序、最老在前），
+            # 按 created 降序拉取，首启列表才不会把老模型顶到最前面。
+            # @author aceFelix
+            # @since 2026-12-08
+            newest_first=True,
         )
     else:
         reason = "未提供 API Key，未发起在线查询"
     builtin = str(vendor.get("default_model", "") or "")
+    if not online and api_key and str(vendor.get("key", "")) == BUILTIN_VENDOR:
+        # 内置推荐款：2026-12-08 起内置清单改为运行时拉阿里云最新前 10（见
+        # agent/llm/builtin_models.py），不再读 [llm.models] 静态表。只在**在线
+        # 目录没拉到**的兜底路径才发这一次请求（happy path 不多打一次网络）；
+        # 传替身而不是 settings：此刻刚填的 key 还没写盘。
+        # @author aceFelix
+        # @since 2026-12-08
+        picked = fetch_builtin_models(SimpleNamespace(dashscope_api_key=api_key))
+        builtin = next(iter(picked), builtin)
     if online:
         ordered = model_catalog.rank_for_picker(online, builtin)
         # 厂商目录里混着图像/语音/ embedding 等专用模型（实测 DashScope 返回 181 个），
@@ -411,7 +427,7 @@ async def run_quick_setup(ui: Any, settings: "Settings | None" = None, *,
         ui, settings, vendor_key=str(vendor.get("key", "")), llm_api_key=llm_key
     )
 
-    # 其余全默认：api_format / base_url 取厂商默认，model_type 保守给 text
+    # 其余全默认：provider_sdk / base_url 取厂商默认，model_type 保守给 text
     # （要用图片输入就 /models 改——猜成多模态会让不支持视觉的模型在发图时报错）
     path_saved = _save_config(vendor, llm_key, "text")
     ui._console.print(f"\n[green]✓ 配置已保存到 {path_saved}[/green]")

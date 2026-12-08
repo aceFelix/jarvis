@@ -265,6 +265,7 @@ class TestThinkingConfig:
 
     def test_config_table_keys(self) -> None:
         # xiaomimimo / moonshot 为 2026-09 桌面思考强度接入新增（OpenAI 兼容、控制干净）。
+        # minimax 为 2026-12-08 补齐：OpenAI 兼容路径此前完全没有思考参数（off/档位都无效）。
         assert set(THINKING_CONFIGS) == {
             "dashscope",
             "deepseek",
@@ -273,6 +274,7 @@ class TestThinkingConfig:
             "zai_sdk",
             "xiaomimimo",
             "moonshot",
+            "minimax",
         }
 
     def test_supported_property(self) -> None:

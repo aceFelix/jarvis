@@ -95,9 +95,9 @@ class TestAliasMap:
 
 class TestModelTable:
     def test_add(self):
-        got = parse_text_value(MODEL_TABLE, "add glm-x provider_type=zai model_type=text")
+        got = parse_text_value(MODEL_TABLE, "add glm-x provider_sdk=zai model_type=text")
         assert got == {"op": "add", "name": "glm-x",
-                       "fields": {"provider_type": "zai", "model_type": "text"}}
+                       "fields": {"provider_sdk": "zai", "model_type": "text"}}
 
     def test_remove(self):
         got = parse_text_value(MODEL_TABLE, "remove glm-x")
@@ -126,7 +126,7 @@ class TestModelTable:
 
     def test_field_without_equals_rejected(self):
         with pytest.raises(ValueError):
-            parse_text_value(MODEL_TABLE, "add x provider_type")
+            parse_text_value(MODEL_TABLE, "add x provider_sdk")
 
 
 class TestNoPartialWriteContract:

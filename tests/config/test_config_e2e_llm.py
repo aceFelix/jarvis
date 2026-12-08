@@ -71,7 +71,7 @@ def test_model_change_reaches_models_toml_and_hotswap(sandbox):
     settings_file, models_file, calls = sandbox
     settings = Settings()
     settings.model = "qwen3.7-plus"
-    settings.provider = "dashscope"
+    settings.vendor = "dashscope"
 
     out = apply_config_patch(settings, {"model": "glm-4.6"})
 

@@ -42,7 +42,7 @@ def _settings(**over) -> SimpleNamespace:
         "tasks_blocked_ask_days": 3,
         "tasks_wait_deadline_hours": 72,
         "workdir": r"E:\J.A.R.V.I.S_Work",
-        "api_format": "",
+        "provider_sdk": "",
         "api_key": "",
         "verbose": False,
     }

@@ -87,7 +87,11 @@ def _tool_images_message(images: list[ImageContent]) -> dict[str, Any]:
 
 
 def _messages_to_openai(
-    messages: list[Message], system: str, *, skip_images: bool = False
+    messages: list[Message],
+    system: str,
+    *,
+    skip_images: bool = False,
+    include_reasoning: bool = False,
 ) -> list[dict[str, Any]]:
     """把 agent.core 消息翻译成 OpenAI chat 格式。
 
@@ -98,6 +102,10 @@ def _messages_to_openai(
     skip_images=True 时（无视觉能力的模型），图片块转为文本占位符：纯文本
     模型不接受 image_url content part，而 unknown 下送图还可能被判非法请求。
     宁缺勿滥，且要把「省略了」告诉模型，不能默默抽掉。
+
+    include_reasoning=True 时把历史 assistant 的 ThinkingContent 作为
+    ``reasoning_content`` 一并回传（Kimi K3 的 Preserved Thinking / MiniMax 多轮
+    工具调用要求原样带回思考内容）；多数厂商不接受该字段，故默认关闭、按厂商开启。
 
     出口兜底：转换前先跑 ensure_tool_pairing，保证每个 tool_call 后面都有配对的
     role="tool" 消息（悬空调用会被 OpenAI 兼容接口整体拒收）。
@@ -128,6 +136,14 @@ def _messages_to_openai(
                         }
                     )
             entry: dict[str, Any] = {"role": "assistant"}
+            if include_reasoning:
+                # 厂商要求原样回传思考内容时（Kimi K3 Preserved Thinking），
+                # 把 ThinkingContent 拼成 reasoning_content 与 content 同级写入。
+                thinking_text = "".join(
+                    b.text for b in msg.content if isinstance(b, ThinkingContent)
+                )
+                if thinking_text:
+                    entry["reasoning_content"] = thinking_text
             if content_text:
                 entry["content"] = content_text
             elif tool_calls:
@@ -373,8 +389,8 @@ class OpenAIProvider(LLMProvider):
         # _thinking_effort: 运行时思考强度档位（low/medium/high；None/on = 用厂商默认）。
         # 由 set_thinking_effort 统一维护，stream() 传给 apply_thinking 翻译成厂商参数。
         self._thinking_effort: str | None = None
-        # 根据 base_url 推断实际后端名
-        self._display_name = self._derive_name(self._base_url)
+        # 根据 base_url 推断厂商（Vendor）
+        self._vendor = self._derive_name(self._base_url)
         kwargs: dict[str, Any] = {"timeout": 180.0}
         if api_key:
             kwargs["api_key"] = api_key
@@ -396,8 +412,35 @@ class OpenAIProvider(LLMProvider):
 
     @property
     def name(self) -> str:  # type: ignore[override]
-        """根据 base_url 动态返回后端名，而非固化为 'openai'。"""
-        return self._display_name
+        """Provider SDK 名（这一家恒为 openai）。厂商见 :attr:`vendor`。"""
+        return "openai"
+
+    @property
+    def vendor(self) -> str:  # type: ignore[override]
+        """厂商（Vendor）：按 base_url 从注册表反查。"""
+        return self._vendor
+
+    def can_disable_thinking(self, model: str = "") -> bool:
+        """该厂商/型号是否允许真正关闭思考。
+
+        - MiniMax：M4 / M3.1-Flash / M2.x 强制思考，传 ``disabled`` 会返回 400；
+        - Kimi K3 / K3.1 Pro：始终推理且不支持 ``thinking``，只能降 ``reasoning_effort``。
+
+        其余厂商一律可关。判据与 Anthropic 兼容路径共用 ``thinking.py`` 中的 helper。
+
+        @author aceFelix
+        @since 2026-12-08
+        """
+        target = model or self.default_model
+        if self._vendor == "minimax":
+            from agent.llm.thinking import minimax_thinking_forced_on
+
+            return not minimax_thinking_forced_on(target)
+        if self._vendor == "moonshot":
+            from agent.llm.thinking import moonshot_k3_effort_only
+
+            return not moonshot_k3_effort_only(target)
+        return True
 
     def set_thinking_enabled(self, enabled: bool) -> None:
         """统一开关深度思考模式。
@@ -454,9 +497,9 @@ class OpenAIProvider(LLMProvider):
     def _derive_name(base_url: str) -> str:
         """根据 base_url 自动检测厂商名 —— 配置表驱动。
 
-        新增厂商只需在 PROVIDER_REGISTRY 加 url_patterns，无需修改此方法。
+        新增厂商只需在 PROVIDER_SDK_REGISTRY 加 url_patterns，无需修改此方法。
         """
-        from agent.llm.provider_registry import lookup_by_url
+        from agent.llm.provider_sdk_registry import lookup_by_url
         return lookup_by_url(base_url)
 
     async def stream(
@@ -473,8 +516,15 @@ class OpenAIProvider(LLMProvider):
         # 无视觉能力（纯文本或未确认）时不发图片块：判据走 model_has_vision，
         # 不在此处写 == "text"（那样 unknown 会被当成有视觉）。
         # @author aceFelix
+        # Kimi（含 K3 Preserved Thinking）与 MiniMax 的多轮/工具调用要求把历史
+        # assistant 的 reasoning_content 原样回传；其余厂商不接受该字段，保持过滤。
+        # @author aceFelix
+        # @since 2026-12-08
         api_msgs = _messages_to_openai(
-            messages, system, skip_images=not model_has_vision(self._model_type)
+            messages,
+            system,
+            skip_images=not model_has_vision(self._model_type),
+            include_reasoning=self._vendor in ("moonshot", "minimax"),
         )
         tool_schemas = [
             {
@@ -518,18 +568,24 @@ class OpenAIProvider(LLMProvider):
         # 深度思考 —— 配置表驱动，新增厂商只需在 THINKING_CONFIGS 加一行
         # 此前通过 if-else 硬编码各厂商的思考参数差异，
         # 现在由 apply_thinking() 根据厂商名查表统一注入。
-        from agent.llm.thinking import THINKING_CONFIGS, apply_thinking
+        from agent.llm.thinking import apply_thinking, thinking_config_for
         thinking_on = self._enable_thinking and not getattr(self, '_force_no_thinking', False)
-        cfg = THINKING_CONFIGS.get(self.name)
+        # 按厂商 + 型号取规则：Kimi K3 系列不认 thinking，只能调 reasoning_effort。
+        cfg = thinking_config_for(self.vendor, model or self.default_model)
         if cfg:
-            apply_thinking(
-                request_kwargs, cfg, thinking_on, self._thinking_budget,
-                getattr(self, '_thinking_effort', None),
-            )
+            effort = getattr(self, '_thinking_effort', None)
+            if not thinking_on and not self.can_disable_thinking(model or self.default_model):
+                # MiniMax M4 / M3.1-Flash 等强制思考型号：发 disabled 会 400，
+                # 改为送 adaptive + 最低档 low（与 Anthropic 兼容路径同一口径）。
+                # @author aceFelix
+                # @since 2026-12-08
+                apply_thinking(request_kwargs, cfg, True, self._thinking_budget, "low")
+            else:
+                apply_thinking(request_kwargs, cfg, thinking_on, self._thinking_budget, effort)
 
         # 上下文缓存 —— 配置表驱动（显式模式注入 cache_control，隐式不动）
         from agent.llm.cache_policy import CACHE_POLICIES, apply_cache_markers
-        cache_cfg = CACHE_POLICIES.get(self.name)
+        cache_cfg = CACHE_POLICIES.get(self.vendor)
         if cache_cfg:
             apply_cache_markers(api_msgs, cache_cfg, tool_defs=tool_schemas)
 
@@ -561,7 +617,7 @@ class OpenAIProvider(LLMProvider):
                 if chunk.usage:
                     # 读取缓存命中/创建统计（各厂商字段差异由 cache_policy 归一化）
                     from agent.llm.cache_policy import parse_cache_usage
-                    cache_cfg = CACHE_POLICIES.get(self.name)
+                    cache_cfg = CACHE_POLICIES.get(self.vendor)
                     cached, created = (0, 0)
                     if cache_cfg:
                         cached, created = parse_cache_usage(chunk.usage, cache_cfg)

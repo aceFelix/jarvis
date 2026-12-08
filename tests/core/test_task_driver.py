@@ -80,7 +80,7 @@ def _settings(**over) -> SimpleNamespace:
         "tasks_wait_deadline_hours": 72,
         "workdir": r"D:\default",
         # provider 可用性判定用得到：默认"没配 LLM"，靠注入 spawn/spawn 计数跑测试
-        "api_format": "",
+        "provider_sdk": "",
         "api_key": "",
     }
     base.update(over)
@@ -149,11 +149,11 @@ class TestAvailability:
         assert driver.start() is False
 
     def test_configured_llm_counts_as_available(self, tmp_path):
-        """settings 里 api_format/api_key 齐备即可推进（provider 到用时才现建）。"""
+        """settings 里 provider_sdk/api_key 齐备即可推进（provider 到用时才现建）。"""
         rec = Recorder()
         store = SpineStore(tmp_path / "goals")
         driver = TaskDriver(
-            settings=_settings(api_format="openai", api_key="sk-test"),
+            settings=_settings(provider_sdk="openai", api_key="sk-test"),
             store=store, notifier=rec.notify,
         )
         assert driver.enabled is True

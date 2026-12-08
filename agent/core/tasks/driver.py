@@ -157,7 +157,7 @@ class TaskDriver(ApprovalOpsMixin):
         """是否具备自动推进条件：开关开 + 真能拿到执行体。
 
         “能拿到”指三种之一：注入了 ``spawn``（测试/宿主自定义编排）、宿主传了
-        ``provider``、或 settings 里的 api_format/api_key 足以现建一个 provider。
+        ``provider``、或 settings 里的 provider_sdk/api_key 足以现建一个 provider。
         最后一种不在启动时就建：驱动器可能在 serve 里长期后台，未启用脊柱时
         不应为它拉一个 LLM 客户端。
         @author aceFelix
@@ -175,10 +175,10 @@ class TaskDriver(ApprovalOpsMixin):
         if self._settings is None:
             return False
         try:
-            from agent.llm.provider_registry import PROVIDER_REGISTRY
+            from agent.llm.provider_sdk_registry import PROVIDER_SDK_REGISTRY
 
-            fmt = str(getattr(self._settings, "api_format", "") or "").strip().lower()
-            return bool(fmt) and fmt in PROVIDER_REGISTRY and bool(
+            fmt = str(getattr(self._settings, "provider_sdk", "") or "").strip().lower()
+            return bool(fmt) and fmt in PROVIDER_SDK_REGISTRY and bool(
                 getattr(self._settings, "api_key", "")
             )
         except Exception:  # noqa: BLE001 - 注册表都读不到就只能不跑

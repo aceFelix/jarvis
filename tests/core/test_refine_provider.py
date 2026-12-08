@@ -75,11 +75,11 @@ def _settings_with_refine(**extra) -> Settings:
     kwargs: dict = dict(
         profile_refine_model="deepseek-v4-flash",
         profile_refine_api_key="",
-        api_format="openai",          # 主 LLM 是别家（模拟 DashScope 场景）
+        provider_sdk="openai",          # 主 LLM 是别家（模拟 DashScope 场景）
         api_key="main-llm-key",
         custom_models={
             "deepseek-v4-flash": {
-                "provider_type": "anthropic",
+                "provider_sdk": "anthropic",
                 "base_url": "https://api.deepseek.com/anthropic",
                 "vendor": "deepseek",
                 "api_key": "hardcoded-ds-key",
@@ -104,7 +104,7 @@ class TestRefineKeyChain:
         s = captured[0]
         assert s.api_key == "ds-env-key"
         # 协议 / base_url 从同名自定义模型继承
-        assert s.api_format == "anthropic"
+        assert s.provider_sdk == "anthropic"
         assert s.base_url == "https://api.deepseek.com/anthropic"
         assert s.model == "deepseek-v4-flash"
 
@@ -138,10 +138,10 @@ class TestRefineKeyChain:
         """未配置独立提炼模型 → 直接用主 LLM（key 不变）。"""
         captured = _capture_provider(monkeypatch)
 
-        s = Settings(api_format="openai", api_key="main-llm-key")
+        s = Settings(provider_sdk="openai", api_key="main-llm-key")
         refiner._build_refine_provider(s)
         assert captured[0].api_key == "main-llm-key"
 
     def test_mock_without_refine_model_returns_none(self, monkeypatch) -> None:
         """mock 主模型且无独立配置 → 跳过提炼。"""
-        assert refiner._build_refine_provider(Settings(api_format="mock")) is None
+        assert refiner._build_refine_provider(Settings(provider_sdk="mock")) is None

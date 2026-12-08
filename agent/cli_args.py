@@ -30,11 +30,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="显示版本号并退出",
     )
     p.add_argument(
-        "--provider",
+        "--provider-sdk",
         choices=["mock", "anthropic", "openai"],
-        help="LLM provider（默认 mock，无 key 也能跑）",
+        help="Provider SDK（接入协议，默认 mock，无 key 也能跑）",
     )
-    p.add_argument("--model", help="模型名（默认用 provider 默认）")
+    p.add_argument("--model", help="模型名（默认用厂商默认）")
     p.add_argument("--api-key", help="API key（也可用环境变量）")
     p.add_argument("--base-url", help="API base URL（OpenAI 兼容服务用）")
     p.add_argument("--workdir", help="工作目录（默认当前目录）")
