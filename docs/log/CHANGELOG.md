@@ -2,14 +2,15 @@
 
 本项目遵循[语义化版本](https://semver.org/lang/zh-CN/)。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/)。
 
-> 本日志已按版本系列分册：主文件只保留 **[Unreleased]** 与**当前 2.6.x 系列**；
+> 本日志已按版本系列分册：主文件只保留 **[Unreleased]** 与**当前 2.7.x 系列**；
 > 某系列封版后整体移入 `changelog/`，主文件只留索引。
 
 ## 历史版本索引
 
 | 系列 | 收录版本 | 位置 |
 |---|---|---|
-| 2.6.x | 2.6.0 — 2.6.19 | 本文文件 |
+| 2.7.x | 2.7.0 | 本文文件 |
+| 2.6.x | 2.6.0 — 2.6.28 | 本文文件 |
 | 2.5.x | 2.5.0 – 2.5.4 | [changelog/v2.5.md](changelog/v2.5.md) |
 | 2.4.x | 2.4.0 | [changelog/v2.4.md](changelog/v2.4.md) |
 | 2.3.x | 2.3.0 – 2.3.5 | [changelog/v2.3.md](changelog/v2.3.md) |
@@ -18,6 +19,8 @@
 更早的版本记录见 GitHub Releases。
 
 ## [Unreleased]
+
+## [2.7.0] — 2026-12-09
 
 ### 重构（模型域命名统一：Vendor / Provider SDK，2026-12-08）
 
