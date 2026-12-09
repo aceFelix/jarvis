@@ -512,6 +512,8 @@ begin
   Args := Args + ' -StatusPath "' + BootstrapStatus + '"';
   Args := Args + ' -PidPath "' + BootstrapPidFile + '"';
   Args := Args + ' -RuntimeDir "' + RuntimeDir() + '"';
+  // uv 缓存默认与程序同目录，卸载时随 {app} 一并清理；bootstrap 不可写时回退旧目录。
+  Args := Args + ' -CacheDir "' + ExpandConstant('{app}\uv-cache') + '"';
   if IsUpgrade then
     Args := Args + ' -Upgrade';
   if WizardIsTaskSelected('browser') then

@@ -6,8 +6,9 @@
 #       -Extras "resident,voice" -Browser -LogPath "...\bootstrap.log"
 #
 # Design notes:
-# - Everything lives under -AppDir (python/, venv/, uv-cache/, ms-playwright/)
-#   so uninstall is a directory delete and the user's system Python is untouched.
+# - Program files and the uv cache live under -AppDir by default; the managed
+#   runtime may fall back to LOCALAPPDATA when the target drive cannot host it.
+# - The legacy LOCALAPPDATA cache remains a fallback and is removed on uninstall.
 # - Exit 0 only after `jarvis --version` matches the requested version; any
 #   failure exits 1 and leaves the log for the installer to surface.
 #
@@ -25,15 +26,19 @@ param(
     [string]$StatusPath = "",
     [string]$PidPath = "",
     [string]$RuntimeDir = "",
+    [string]$CacheDir = "",
     [switch]$Upgrade
 )
 
 $ErrorActionPreference = "Stop"
 $finalUv = Join-Path $AppDir "uv.exe"
 if ($UvPath) { $uv = $UvPath } else { $uv = $finalUv }
-# uv cache always lives on the system drive: it must be a trusted path and it is
-# reused when the runtime falls back below.
-$cacheDir = Join-Path $env:LOCALAPPDATA "Jarvis\uv-cache"
+# Prefer a cache next to the program so uninstall is a directory delete. The
+# legacy LOCALAPPDATA path stays as a fallback for drives where uv cannot use
+# the install directory (subst/volume mounts and locked profiles).
+$defaultCacheDir = Join-Path $AppDir "uv-cache"
+$legacyCacheDir = Join-Path $env:LOCALAPPDATA "Jarvis\uv-cache"
+$cacheDir = $(if ($CacheDir) { $CacheDir } else { $defaultCacheDir })
 # pythonDir / venvDir / pwDir are resolved later, after probing the target drive.
 
 if (-not $LogPath) { $LogPath = Join-Path $AppDir "bootstrap.log" }
@@ -59,6 +64,29 @@ function Fail([string]$Message) {
 }
 
 function Step([string]$Text) { Log ""; Log "==> $Text" }
+
+function Test-CacheDir([string]$Dir) {
+    try {
+        New-Item -ItemType Directory -Force -Path $Dir | Out-Null
+        $probe = Join-Path $Dir ".jarvis-write-probe"
+        Set-Content -Path $probe -Value "ok" -Encoding ASCII
+        Remove-Item -Path $probe -Force
+        return $true
+    } catch {
+        return $false
+    }
+}
+
+if (-not (Test-CacheDir $cacheDir)) {
+    Log "Cache directory unavailable: $cacheDir"
+    $cacheDir = $legacyCacheDir
+    if (-not (Test-CacheDir $cacheDir)) {
+        Fail "No writable uv cache directory: $cacheDir"
+    }
+    Log "Using fallback uv cache: $cacheDir"
+} else {
+    Log "Using uv cache: $cacheDir"
+}
 
 # Progress protocol for the installer's custom page: "<pct>|<text>", pct=-1 means
 # failure. Every write is ASCII so Inno can LoadStringFromFile it directly.
@@ -426,6 +454,7 @@ try {
         browser_kernel = $(if ($Browser) { $Kernel } else { "" })
         browser_channel = $(if ($Browser) { $browserChannel } else { "" })
         runtime_dir  = $runtimeRoot
+        cache_dir    = $cacheDir
         installed_at = (Get-Date).ToString("s")
     }
     $info | ConvertTo-Json -Depth 4 | Set-Content -Path (Join-Path $AppDir "install.json") -Encoding UTF8

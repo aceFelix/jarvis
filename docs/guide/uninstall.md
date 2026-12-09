@@ -174,7 +174,7 @@ API Key 优先存在系统 keyring（Windows Credential Manager），服务名 `
 |---|---|
 | 安装器失败日志 | `%LOCALAPPDATA%\Jarvis\setup-logs` |
 | 升级临时日志 | `%TEMP%\jarvis-upgrade-*.log` |
-| uv 缓存（安装器渠道） | `%LOCALAPPDATA%\Jarvis\uv-cache` |
+| uv 缓存（安装器渠道） | 优先 `{安装目录}\uv-cache`；安装目录不可写时回退 `%LOCALAPPDATA%\Jarvis\uv-cache`，两处卸载都会清理 |
 | 浏览器内核（pip/npm 渠道） | `%LOCALAPPDATA%\ms-playwright` |
 
 ---

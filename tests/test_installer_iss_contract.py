@@ -119,6 +119,17 @@ def test_installer_refreshes_icon_cache():
     assert "ie4uinit.exe" in text
 
 
+def test_uv_cache_defaults_to_install_dir_and_uninstalls_it():
+    """uv 缓存默认放安装目录，卸载随 {app} 清理；不可写时保留旧目录回退。"""
+    text = _template()
+    boot = (TEMPLATE.parent / "bootstrap.ps1").read_text(encoding="utf-8")
+    assert 'Name: "{app}\\uv-cache"' in text
+    assert "' -CacheDir \"" in text
+    assert 'Join-Path $AppDir "uv-cache"' in boot
+    assert 'Join-Path $env:LOCALAPPDATA "Jarvis\\uv-cache"' in boot
+    assert "Test-CacheDir" in boot
+
+
 def test_uninstall_purges_runtime_and_kills_holders():
     """卸载必须结束占用运行时的进程，并在后台强制清掉 {app}\\runtime（长路径/锁定文件）。"""
     text = _template()
