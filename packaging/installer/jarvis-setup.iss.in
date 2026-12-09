@@ -468,7 +468,6 @@ var
   Lines: TArrayOfString;
   I, N, Start: Integer;
   Size: Longword;
-  UvTail: String;
 begin
   if BootstrapMemo = nil then Exit;
   Size := FileLength(BootstrapLog);
@@ -484,12 +483,14 @@ begin
     for I := Start to N - 1 do
       BootstrapMemo.Lines.Add(Lines[I]);
   end;
-  // uv.log 尾行：让 pip / playwright 的下载进度也能看到
-  UvTail := ReadFileTail(AddBackslash(ExpandConstant('{app}')) + 'uv.log', 2048);
-  if UvTail <> '' then
+  // uv.log 逐行显示：pip / playwright 的下载进度和 bootstrap 心跳都能滚动看到
+  if LoadStringsFromFile(AddBackslash(ExpandConstant('{app}')) + 'uv.log', Lines) then
   begin
+    N := GetArrayLength(Lines);
+    if N > 40 then Start := N - 40 else Start := 0;
     BootstrapMemo.Lines.Add('--- uv ---');
-    BootstrapMemo.Lines.Add(UvTail);
+    for I := Start to N - 1 do
+      BootstrapMemo.Lines.Add(Lines[I]);
   end;
 end;
 

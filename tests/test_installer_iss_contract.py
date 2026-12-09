@@ -158,6 +158,18 @@ def test_dependency_page_has_log_and_locks_back():
     assert "WizardForm.BackButton.Enabled := False" in text
 
 
+def test_uv_install_heartbeat_and_verbose_log_are_visible():
+    """uv 的 45% 阶段必须持续输出心跳/verbose 行，不能像卡死一样静默。"""
+    boot = (TEMPLATE.parent / "bootstrap.ps1").read_text(encoding="utf-8")
+    assert "Start-UvProgressMonitor" in boot
+    assert "Stop-UvProgressMonitor" in boot
+    assert "[progress] cache" in boot
+    assert "--verbose" in boot
+    text = _template()
+    assert "LoadStringsFromFile(AddBackslash(ExpandConstant('{app}')) + 'uv.log', Lines)" in text
+    assert "if N > 40 then Start := N - 40" in text
+
+
 def test_retry_after_abort_is_allowed():
     """中止/失败目录（bootstrap.log/install.status/uv.exe）允许重试。"""
     text = _template()

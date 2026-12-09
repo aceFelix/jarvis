@@ -233,6 +233,40 @@ function Invoke-NativeTimed([string]$Exe, [string[]]$Arguments, [string]$Label, 
     throw "$Label failed after $Attempts attempts"
 }
 
+function Start-UvProgressMonitor {
+    # uv --no-progress suppresses its own progress bars, and a redirected uv log
+    # can stay silent for minutes while a 100 MB wheel downloads. This job appends
+    # a heartbeat to uv.log so the installer memo visibly keeps moving.
+    $script = @'
+param([string]$LogPath, [string]$CacheDir, [string]$VenvDir)
+while ($true) {
+    try {
+        $cache = (Get-ChildItem -LiteralPath $CacheDir -Recurse -File -ErrorAction SilentlyContinue |
+            Measure-Object -Property Length -Sum).Sum
+        $venv = (Get-ChildItem -LiteralPath $VenvDir -Recurse -File -ErrorAction SilentlyContinue |
+            Measure-Object -Property Length -Sum).Sum
+        if ($null -eq $cache) { $cache = 0 }
+        if ($null -eq $venv) { $venv = 0 }
+        $line = '[progress] cache {0:N1} MB | venv {1:N1} MB' -f ($cache / 1MB), ($venv / 1MB)
+        Add-Content -LiteralPath $LogPath -Value $line -Encoding ASCII -ErrorAction SilentlyContinue
+    } catch {}
+    Start-Sleep -Seconds 3
+}
+'@
+    try {
+        return Start-Job -ScriptBlock ([scriptblock]::Create($script)) `
+            -ArgumentList $uvLog, $cacheDir, $venvDir
+    } catch {
+        return $null
+    }
+}
+
+function Stop-UvProgressMonitor($Job) {
+    if ($null -eq $Job) { return }
+    try { Stop-Job -Job $Job -ErrorAction SilentlyContinue } catch {}
+    try { Remove-Job -Job $Job -Force -ErrorAction SilentlyContinue } catch {}
+}
+
 function Invoke-Native([string]$Exe, [string[]]$Arguments, [string]$Label, [int]$Attempts = 3) {
     # Run through cmd.exe with >>uv.log 2>&1 so uv/playwright's stderr is kept:
     # PowerShell 5.1 turns native stderr into terminating errors under
@@ -356,14 +390,21 @@ try {
     }
     Step "Installing $spec"
     Set-Status 45 "Installing jarvis-agent packages"
+    $progressJob = Start-UvProgressMonitor
     try {
-        Invoke-Native $uv @("pip", "install", "--python", $py, "--no-progress", $spec) "uv pip install"
-    } catch {
-        # 默认 PyPI 失败后才换清华源（不再让用户预先选镜像；部分网络下预选镜像反而更差）。
-        Log "PyPI install failed; retrying with Tsinghua mirror"
-        Set-Status 46 "Retrying with Tsinghua mirror"
-        $env:UV_DEFAULT_INDEX = "https://pypi.tuna.tsinghua.edu.cn/simple"
-        Invoke-Native $uv @("pip", "install", "--python", $py, "--no-progress", $spec) "uv pip install (mirror)" 1
+        try {
+            # --verbose writes resolution/download lines to uv.log; the heartbeat
+            # job above keeps the memo moving during large wheel downloads.
+            Invoke-Native $uv @("pip", "install", "--python", $py, "--verbose", "--no-progress", $spec) "uv pip install"
+        } catch {
+            # 默认 PyPI 失败后才换清华源（不再让用户预先选镜像；部分网络下预选镜像反而更差）。
+            Log "PyPI install failed; retrying with Tsinghua mirror"
+            Set-Status 46 "Retrying with Tsinghua mirror"
+            $env:UV_DEFAULT_INDEX = "https://pypi.tuna.tsinghua.edu.cn/simple"
+            Invoke-Native $uv @("pip", "install", "--python", $py, "--verbose", "--no-progress", $spec) "uv pip install (mirror)" 1
+        }
+    } finally {
+        Stop-UvProgressMonitor $progressJob
     }
     Set-Status 80 "Packages installed"
 
