@@ -28,7 +28,7 @@ from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QRadialGradient
 from PySide6.QtWidgets import QWidget
 
 from agent.audio import level_hub
-from agent.resident.particles import ParticleField
+from agent.resident.particles import ParticleField, ThinkingHold
 
 #: 需要显示窗口的状态（对话中的各阶段）
 _VISIBLE_STATES = frozenset(
@@ -83,6 +83,8 @@ class ReactorWindow(QWidget):
         self._level = 0.0
         self._mode = "idle"
         self._state = "idle"
+        self._display_state = "idle"
+        self._thinking_hold = ThinkingHold()
         self._idle_since: float | None = None
         self._last_tick = time.monotonic()
         self.hide()
@@ -93,6 +95,7 @@ class ReactorWindow(QWidget):
         """按语音状态显隐窗口并切换主题色。"""
         self._mode = mode
         self._state = state
+        self._thinking_hold.observe(state, time.monotonic())
         theme = "friday" if mode == "friday" else "jarvis"
         if mode == "idle":
             theme = str(getattr(self._settings, "resident_particle_theme", "jarvis") or "jarvis")
@@ -147,7 +150,8 @@ class ReactorWindow(QWidget):
         # 视觉增益后再平滑：先说 0.05 的音量也能推动粒子显出波纹
         target = min(1.0, target * _LEVEL_GAIN)
         self._level += (target - self._level) * min(1.0, dt * _SMOOTH_RATE)
-        self._field.step(dt, self._level, self._state)
+        self._display_state = self._thinking_hold.resolve(self._state, now)
+        self._field.step(dt, self._level, self._display_state)
         self.update()
 
     def closeEvent(self, event) -> None:
@@ -199,7 +203,7 @@ class ReactorWindow(QWidget):
             painter.setBrush(grad)
             painter.drawEllipse(QPointF(cx, cy), radius, radius)
 
-        if self._state == "thinking":
+        if self._display_state == "thinking":
             self._paint_thinking_wave(painter, w, r, g, b)
         else:
             # 声波环：从核心向外扩散的圆环（电平足够大时才生成），衰减式描边

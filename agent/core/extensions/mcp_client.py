@@ -299,6 +299,24 @@ class MCPClient:
         self._breaker: dict[str, tuple[int, float]] = {}
         self._BREAKER_MAX_FAILS = 3
         self._BREAKER_COOLDOWN = 300  # 5 分钟冷却
+        # 最近一次连接失败原因：/mcp 用它告诉用户到底是超时、启动还是鉴权问题。
+        self._last_errors: dict[str, str] = {}
+        # 冷启动 npx 会下载包：限制并发避免 8 个 server 互相抢网络/磁盘。
+        self._CONNECT_CONCURRENCY = 2
+        self._STDIO_TIMEOUT = 60
+
+    @property
+    def last_errors(self) -> dict[str, str]:
+        """最近一次连接失败原因（成功连接会清除对应项）。"""
+        return dict(self._last_errors)
+
+    @staticmethod
+    def _error_text(exc: BaseException) -> str:
+        """把异常压成可展示短文本，屏蔽常见凭据片段。"""
+        text = f"{type(exc).__name__}: {exc}"
+        text = re.sub(r"(?i)(token|key|secret|password)[^=]*=\S+", r"\1=<redacted>", text)
+        text = re.sub(r"(?i)(Bearer\s+)\S+", r"\1<redacted>", text)
+        return text[:400]
 
     @property
     def available(self) -> bool:
@@ -308,6 +326,7 @@ class MCPClient:
     async def connect(self, name: str, config: dict[str, Any]) -> McpConnection | None:
         """连接单个 MCP server。失败返回 None（不抛异常，调用方按需处理）。"""
         if not self._available:
+            self._last_errors[name] = "MCP SDK 未安装"
             return None
         if self._owner_loop is None:
             try:
@@ -317,6 +336,7 @@ class MCPClient:
 
         command = config.get("command")
         if not command:
+            self._last_errors[name] = "配置缺少 command"
             return None
 
         try:
@@ -343,14 +363,13 @@ class MCPClient:
         try:
             # stdio_client 是 async context manager，需手动管理生命周期
             # 每步加超时：防止单个 server 卡死整个 connect_all（gather 会等最慢的）
-            #   stdio_client 启动子进程 + 首次 npx 下载包 → 给 15s
+            #   stdio_client 启动子进程 + 首次 npx 下载包 → 冷启动给 60s
             #   ClientSession 建立 → 5s
             #   initialize 握手 → 10s
             #   list_tools 列工具 → 10s
-            # 单个 server 最多 40s 超时放弃，不拖累其他 server
             conn._stdio_ctx = stdio_client(params)
             read, write = await asyncio.wait_for(
-                conn._stdio_ctx.__aenter__(), timeout=15
+                conn._stdio_ctx.__aenter__(), timeout=self._STDIO_TIMEOUT
             )
 
             conn._session_ctx = ClientSession(read, write)
@@ -371,23 +390,28 @@ class MCPClient:
                 ))
 
             self._connections[name] = conn
+            self._last_errors.pop(name, None)
             return conn
-        except (asyncio.TimeoutError, Exception):
+        except Exception as exc:  # noqa: BLE001 - 连接失败必须留原因给 /mcp
             # 连接失败/超时: 清理半开的连接（含 kill 子进程）
-            # TimeoutError 继承自 BaseException 而非 Exception，需显式捕获
+            self._last_errors[name] = self._error_text(exc)
             await self._cleanup_connection(conn)
             return None
 
     async def connect_all(self, config: dict[str, dict[str, Any]]) -> dict[str, bool]:
-        """并发连接配置中的所有 server。返回 {server_name: 是否成功}。
+        """限流并发连接配置中的所有 server。返回 {server_name: 是否成功}。
 
-        P-01 改进：原串行 for 循环改为 asyncio.gather 并发连接，
-        7 个 MCP server 从串行 7×T 降到 max(T)，启动提速明显。
+        冷启动时多个 ``npx -y`` 会同时下载依赖；一次性 gather 会让它们互相抢
+        网络与磁盘，实测 8 个 server 并发时出现 TimeoutError/BrokenResourceError。
+        这里用 semaphore 限到 2 个，失败原因留在 ``last_errors`` 供 /mcp 展示。
 
         @author aceFelix
         """
+        semaphore = asyncio.Semaphore(self._CONNECT_CONCURRENCY)
+
         async def _connect_one(name: str, cfg: dict[str, Any]) -> tuple[str, bool]:
-            conn = await self.connect(name, cfg)
+            async with semaphore:
+                conn = await self.connect(name, cfg)
             return name, conn is not None
 
         tasks = [_connect_one(name, cfg) for name, cfg in config.items()]

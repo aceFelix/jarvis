@@ -54,6 +54,23 @@ _LAYERS: tuple[tuple[int, float, float, float], ...] = (
 )
 
 
+class ThinkingHold:
+    """思考态最短展示时间：推理很快时也至少让电磁波可见一小段时间。"""
+
+    def __init__(self, min_seconds: float = 1.2) -> None:
+        self.min_seconds = max(0.0, float(min_seconds))
+        self._until = 0.0
+
+    def observe(self, state: str, now: float) -> None:
+        """收到状态时调用；进入 thinking 才延长展示窗口。"""
+        if state == "thinking":
+            self._until = max(self._until, now + self.min_seconds)
+
+    def resolve(self, state: str, now: float) -> str:
+        """返回本帧用于绘制的状态。"""
+        return "thinking" if now < self._until else state
+
+
 class ParticleField:
     """一批粒子的状态集（同一主题、同一窗口尺寸）。"""
 

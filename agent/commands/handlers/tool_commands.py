@@ -54,6 +54,7 @@ def _show_mcp(ui: Any, mcp_client: Any) -> None:
 
     ui.info(f"\n配置的 server（{len(config)} 个）:")
     connections = {c.name: c for c in mcp_client.list_connections()}
+    errors = getattr(mcp_client, "last_errors", {}) or {}
     for name in config:
         conn = connections.get(name)
         if conn and conn.connected:
@@ -62,6 +63,8 @@ def _show_mcp(ui: Any, mcp_client: Any) -> None:
                 ui.info(f"      - {t.name}: {t.description[:60]}")
         else:
             ui.info(f"  [{name}] ✗ 未连接")
+            if errors.get(name):
+                ui.info(f"      原因：{errors[name]}")
 
     total_tools = sum(len(c.tools) for c in connections.values())
     ui.info(f"\n共 {len(connections)} 个已连接，{total_tools} 个工具")

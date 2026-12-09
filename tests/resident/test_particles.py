@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 
-from agent.resident.particles import THEME_COLORS, ParticleField
+from agent.resident.particles import THEME_COLORS, ParticleField, ThinkingHold
 
 
 def test_particle_count_and_initial_radius():
@@ -61,6 +61,16 @@ def test_thinking_wave_phase_advances():
     field.step(0.1, 0.0, "thinking")
     after = field.wave_path(0)[10][1]
     assert before != after
+
+
+def test_thinking_hold_keeps_wave_visible_after_fast_reply():
+    """推理很快时，thinking 结束后仍至少保留一小段电磁波。"""
+    hold = ThinkingHold(min_seconds=1.2)
+    hold.observe("thinking", 10.0)
+    assert hold.resolve("speaking", 10.5) == "thinking"
+    assert hold.resolve("speaking", 11.3) == "speaking"
+    hold.observe("listening", 20.0)
+    assert hold.resolve("listening", 20.1) == "listening"
 
 
 def test_theme_switch_and_fallback():

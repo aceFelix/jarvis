@@ -44,6 +44,8 @@ class _JarvisEvents(VoiceEventsBase):
         self._host = host
 
     def on_state(self, state: str) -> None:
+        # 状态是粒子动画的唯一输入：留一行日志，实机可核对 thinking 是否真的到达。
+        self._host._log.info("voice_state %s", state)
         self._host._set_state(state)
 
     def on_user_transcript(self, text: str) -> None:
