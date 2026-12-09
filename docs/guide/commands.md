@@ -162,7 +162,7 @@
 | `/health threats` | 威胁检测记录与处置状态 |
 | `/health scan [quick\|full\|custom <路径>]` | 后台启动 Defender 扫描（全盘需 `allow_full_scan = true`） |
 | `/health status [job_id]` | 查扫描进度（异步，不阻塞对话） |
-| `/health caps` | 能力自查（静态档：包 / 二进制 / **浏览器内核** / 凭据 / 平台，共 13 项） |
+| `/health caps` | 能力自查（静态档：包 / 二进制 / **浏览器内核** / 凭据 / 平台，共 13 项）；默认先给表格总览，再附详情与可复制修复命令 |
 | `/health caps --deep` | 加跑冒烟档：**真起一次** headless 浏览器、真截一帧屏拿实测证据（十几秒到一两分钟，跑前会预告） |
 | `/health caps <能力名>` | 单项详情：每条前置条件的实测依据与补法（如 `browser.selfcheck`） |
 | `/health caps --json` · `--markdown` | 机器可读 / Markdown 输出（桌面端与审计脚本用） |

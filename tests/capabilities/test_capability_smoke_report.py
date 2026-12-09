@@ -416,6 +416,30 @@ class TestReportRendering:
         assert "冒烟实跑：gui.screen_capture" in text
         assert "因缺件跳过：browser.selfcheck" in text
 
+    def test_table_view_keeps_summary_and_details(self, monkeypatch):
+        """表格版先给总览，再保留详情与可复制命令，不能为了好看截掉行动信息。"""
+        rep_mod = self._collect(monkeypatch, {
+            _BROWSER_CAP: _report(
+                _BROWSER_CAP, CapState.MISSING,
+                [_req(ReqState.MISSING, kind="asset", label="playwright 浏览器内核",
+                      evidence="目录里一个都没有",
+                      fix_hint='"C:\\venv\\Scripts\\python.exe" -m playwright install chromium --only-shell')],
+                title="浏览器自动化",
+            ),
+            "camera.capture": _report(
+                "camera.capture", CapState.OK,
+                [_req(ReqState.OK, label="cv2", evidence="有")],
+                title="摄像头",
+            ),
+        })
+        text = rep_mod.render_caps_table(rep_mod.collect_reports())
+
+        assert "J.A.R.V.I.S 能力自检" in text
+        assert "关键证据" in text and "修复" in text
+        assert "浏览器自动化" in text and "摄像头" in text
+        assert "详细说明：" in text
+        assert "playwright install chromium --only-shell" in text
+
     def test_all_ok_without_probe_suggests_deep(self, monkeypatch):
         rep_mod = self._collect(monkeypatch, {
             "camera.capture": _report(
@@ -541,7 +565,7 @@ class TestHealthCapsCommand:
             return {}
 
         monkeypatch.setattr("agent.capabilities.report.collect_reports", _collect)
-        monkeypatch.setattr("agent.capabilities.report.render_caps", lambda *_a, **_k: "静态报告")
+        monkeypatch.setattr("agent.capabilities.report.render_caps_table", lambda *_a, **_k: "静态报告")
 
         ctx = _cmd_ctx()
         assert await sc.handle_health(ctx, "/health caps") is True
@@ -559,7 +583,7 @@ class TestHealthCapsCommand:
             return {}
 
         monkeypatch.setattr("agent.capabilities.report.collect_reports", _collect)
-        monkeypatch.setattr("agent.capabilities.report.render_caps", lambda *_a, **_k: "深档报告")
+        monkeypatch.setattr("agent.capabilities.report.render_caps_table", lambda *_a, **_k: "深档报告")
 
         ctx = _cmd_ctx()
         await sc.handle_health(ctx, "/health caps --deep")

@@ -163,6 +163,67 @@ def render_caps(reports: dict[str, CapabilityReport], *, deep: bool = False) -> 
     return "\n".join(lines).rstrip() + "\n"
 
 
+def _short(text: str, limit: int = 72) -> str:
+    """表格证据列的短文本：保留可行动信息，避免长路径把整张表撑爆。"""
+    value = " ".join(str(text).split())
+    return value if len(value) <= limit else value[: limit - 1] + "…"
+
+
+def _table_evidence(rep: CapabilityReport) -> str:
+    """把一个能力的非 OK 证据压成表格单元格文本。"""
+    lines = list(rep.missing_lines())
+    for req in rep.requirements:
+        if req.state == ReqState.PROBE_FAILED and not req.optional:
+            lines.append(f"看不清：{req.label}｜{req.evidence}")
+        elif req.state in _NOTOK and req.optional:
+            lines.append(f"（可选）{req.label}：{req.evidence}")
+    for req in smoke_requirements(rep):
+        if req.state != ReqState.OK:
+            lines.append(f"{req.label}：{req.evidence}")
+    return "；".join(_short(line) for line in lines[:2]) or "—"
+
+
+def render_caps_table(reports: dict[str, CapabilityReport], *, deep: bool = False) -> str:
+    """人读表格版：先给 13 项总览表，再保留原有详情与修复命令。
+
+    表格只放短证据；长路径、完整前置条件和补法仍在下方详情里，避免「表格有了
+    却把真正能行动的信息截掉」。
+    """
+    from rich.console import Console
+    from rich.table import Table
+    from rich.text import Text
+
+    tier = "静态 + 冒烟" if deep else "静态"
+    table = Table(
+        title=(
+            f"J.A.R.V.I.S 能力自检（{tier}档 · 共 {len(reports)} 项 · "
+            f"{datetime.now().strftime('%Y-%m-%d %H:%M')}）"
+        ),
+        show_lines=False,
+    )
+    table.add_column("状态", no_wrap=True)
+    table.add_column("能力", no_wrap=True)
+    table.add_column("标识", no_wrap=True)
+    table.add_column("关键证据", overflow="fold")
+    table.add_column("修复", no_wrap=True)
+
+    for name, rep in sorted(reports.items()):
+        fixes = iter_fix_commands({name: rep})
+        table.add_row(
+            Text(f"{_STATE_MARK.get(rep.state, '?')} {_STATE_LABEL.get(rep.state, rep.state)}"),
+            Text(rep.title),
+            Text(name),
+            Text(_table_evidence(rep)),
+            Text("有" if fixes else "—"),
+        )
+
+    console = Console(width=150, force_terminal=False, color_system=None)
+    with console.capture() as capture:
+        console.print(table)
+    table_text = capture.get().rstrip()
+    return f"{table_text}\n\n详细说明：\n{render_caps(reports, deep=deep)}"
+
+
 def render_caps_markdown(reports: dict[str, CapabilityReport], *, deep: bool = False) -> str:
     """Markdown 版（`/health --save` 那套报告口径沿用；表头字段与文本版一致）。"""
     tier = "静态 + 冒烟" if deep else "静态"

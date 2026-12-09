@@ -590,7 +590,7 @@ async def handle_health(ctx: "CommandContext", raw: str) -> bool:
         # @author aceFelix
         from agent.capabilities.report import (
             collect_reports,
-            render_caps,
+            render_caps_table,
             render_caps_markdown,
             render_one,
             to_dict,
@@ -646,7 +646,7 @@ async def handle_health(ctx: "CommandContext", raw: str) -> bool:
         _say(
             ctx,
             render_caps_markdown(reports, deep=deep) if want_md
-            else render_caps(reports, deep=deep),
+            else render_caps_table(reports, deep=deep),
         )
         return True
 
