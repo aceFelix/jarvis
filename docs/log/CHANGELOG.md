@@ -9,7 +9,7 @@
 
 | 系列 | 收录版本 | 位置 |
 |---|---|---|
-| 2.7.x | 2.7.0 — 2.7.7 | 本文文件 |
+| 2.7.x | 2.7.0 — 2.7.8 | 本文文件 |
 | 2.6.x | 2.6.0 — 2.6.28 | 本文文件 |
 | 2.5.x | 2.5.0 – 2.5.4 | [changelog/v2.5.md](changelog/v2.5.md) |
 | 2.4.x | 2.4.0 | [changelog/v2.4.md](changelog/v2.4.md) |
@@ -19,6 +19,16 @@
 更早的版本记录见 GitHub Releases。
 
 ## [Unreleased]
+
+## [2.7.8] — 2026-12-09
+
+### 新增（常驻托盘开机自启）
+
+- 新增 `agent/resident/autostart.py`：写当前用户 `HKCU\...\Run`，登录 Windows 后直接拉起
+  `pythonw -m agent.resident`，不依赖桌面快捷方式；
+- 新增 `jarvis --install-autostart` / `--uninstall-autostart` / `--autostart-status`；
+- 托盘菜单新增「开机自启」勾选项，开启/关闭立即生效并弹气泡确认；
+- 新增安装/状态/卸载与字段兼容单测。
 
 ## [2.7.7] — 2026-12-09
 

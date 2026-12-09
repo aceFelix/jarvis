@@ -100,6 +100,21 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="删除桌面 JARVIS 快捷方式",
     )
     p.add_argument(
+        "--install-autostart",
+        action="store_true",
+        help="开启开机自启：登录后直接拉起常驻托盘（不依赖快捷方式）",
+    )
+    p.add_argument(
+        "--uninstall-autostart",
+        action="store_true",
+        help="关闭开机自启",
+    )
+    p.add_argument(
+        "--autostart-status",
+        action="store_true",
+        help="查看开机自启状态",
+    )
+    p.add_argument(
         "--doctor",
         action="store_true",
         help="检查依赖安装状态（Python 包 / 系统级依赖 / 配置文件）",

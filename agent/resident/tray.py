@@ -22,6 +22,7 @@ from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QLabel, QMenu, QSystemTrayIcon, QWidgetAction
 
+from agent.resident import autostart
 from agent.resident import voice_host as vh
 from agent.resident.bubble import TrayBubble
 
@@ -126,10 +127,16 @@ class ResidentTray(QObject):
         self.friday_action = QAction("Friday talk", menu)
         self.friday_action.setCheckable(True)
         self.friday_action.setToolTip("全双工语音：随时插话，和星期五实时对话")
+        self.autostart_action = QAction("开机自启", menu)
+        self.autostart_action.setCheckable(True)
+        enabled, _ = autostart.status()
+        self.autostart_action.setChecked(enabled)
+        self.autostart_action.setToolTip("登录 Windows 后自动拉起常驻托盘，不依赖快捷方式")
         log_action = QAction("打开日志", menu)
         quit_action = QAction("退出", menu)
         menu.addAction(self.jarvis_action)
         menu.addAction(self.friday_action)
+        menu.addAction(self.autostart_action)
         menu.addSeparator()
         menu.addAction(log_action)
         menu.addAction(quit_action)
@@ -140,6 +147,7 @@ class ResidentTray(QObject):
 
         self.jarvis_action.triggered.connect(self._toggle_jarvis)
         self.friday_action.triggered.connect(self._toggle_friday)
+        self.autostart_action.triggered.connect(self._toggle_autostart)
         log_action.triggered.connect(self._open_log)
         quit_action.triggered.connect(self._on_quit)
 
@@ -170,6 +178,23 @@ class ResidentTray(QObject):
                 self._sync(vh.MODE_IDLE, "启动失败")
         else:
             self._voice.stop()
+
+    def _toggle_autostart(self, checked: bool) -> None:
+        """勾选/取消开机自启；失败时把勾选态弹回真实状态。"""
+        ok, msg = autostart.install() if checked else autostart.uninstall()
+        if not ok:
+            self._log.warning("开机自启操作失败：%s", msg)
+            self.autostart_action.blockSignals(True)
+            self.autostart_action.setChecked(not checked)
+            self.autostart_action.blockSignals(False)
+            self._bubble.show_message("JARVIS", msg)
+            return
+        self._log.info("开机自启：%s", msg)
+        self._bubble.show_message(
+            "JARVIS",
+            "已开启开机自启：下次登录 Windows 会自动拉起托盘。"
+            if checked else "已关闭开机自启。",
+        )
 
     # ---- 状态同步（经 TrayBridge 的 state 信号进来，队列化到主线程）----
 

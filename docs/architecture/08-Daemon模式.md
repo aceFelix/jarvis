@@ -124,6 +124,7 @@ pythonw -m agent.resident     # 生产形态：无控制台，日志只落 ~/.ja
 | `particles.py` | 粒子纯模型（三层环 + 核心 + 声波环 + 思考态横向电磁波），**不依赖 Qt**，可 CI 单测 |
 | `shells.py` / `launcher.py` | 终端探测（纯函数）与启动器：tkinter 选择框 → 确保托盘在跑 → 在默认目录开终端执行 `jarvis` |
 | `shortcut.py` | 桌面 `.lnk` 安装/卸载/状态（`python -m agent.resident.shortcut install\|uninstall\|status`），指向 `pythonw -m agent.resident.launcher` |
+| `autostart.py` | Windows 开机自启（HKCU Run）：登录后直接拉起 `pythonw -m agent.resident`，不依赖快捷方式；可安装/卸载/查状态 |
 
 **状态 → 表现**
 
@@ -194,7 +195,22 @@ pythonw -m agent.resident     # 生产形态：无控制台，日志只落 ~/.ja
 
 旧配置里写了 `[daemon] hotkey = "..."` 不会报错：加载器对未知键是静默忽略的。
 
-## 五、开机自启（已退役）
+## 五、开机自启（常驻托盘，2026-12 回归）
+
+常驻托盘提供 Windows 当前用户级自启：写
+`HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `JarvisResident` 值，
+指向 `"<pythonw.exe>" -m agent.resident`。不生成桌面快捷方式、不需要管理员权限，
+登录后直接拉起托盘。
+
+```bash
+jarvis --install-autostart     # 开启
+jarvis --autostart-status      # 查看状态与命令
+jarvis --uninstall-autostart   # 关闭
+```
+
+托盘右键菜单也有「开机自启」勾选项；开启/关闭立即写注册表并弹气泡确认。
+
+### 旧 daemon 自启（已删除）
 
 开机自启原由 `agent/daemon/autostart.py` 维护（`python -m agent.daemon.autostart
 install / uninstall / status`），本质是让系统开机静默拉起 `jarvis --gui` 三栏窗口；
@@ -206,7 +222,8 @@ install / uninstall / status`），本质是让系统开机静默拉起 `jarvis 
 | macOS | LaunchAgent plist（`launchctl load`） | ❌ 不再提供 |
 | Linux | 从未支持（提示手动 systemd） | ❌ 不再提供 |
 
-需要开机启动请在 **jarvis-desktop** 的设置内开启。存量用户的手动清理指引
+需要开机启动请使用上方的 `jarvis --install-autostart`（常驻托盘），不再通过旧 daemon
+或 jarvis-desktop 设置。存量用户的手动清理指引
 （`--gui` / `--talk` 已于 2026-11-01 删除，不再由命令行代为打印）：
 
 ```powershell

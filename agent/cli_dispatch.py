@@ -53,6 +53,18 @@ def main(argv: list[str] | None = None) -> int:
         from agent.resident.shortcut import main as shortcut_main
 
         return shortcut_main(["uninstall"])
+    if args.install_autostart:
+        from agent.resident.autostart import main as autostart_main
+
+        return autostart_main(["install"])
+    if args.uninstall_autostart:
+        from agent.resident.autostart import main as autostart_main
+
+        return autostart_main(["uninstall"])
+    if args.autostart_status:
+        from agent.resident.autostart import main as autostart_main
+
+        return autostart_main(["status"])
 
     # 健康检查：放在最前面，避免 settings 加载失败时无法诊断
     # 检查 Python 包 / 系统级依赖 / 配置文件是否就绪，不进入 REPL
