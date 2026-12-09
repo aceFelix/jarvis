@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 
-from agent.core.extensions.mcp_client import MCPClient
+from agent.core.extensions.mcp_client import MCPClient, _tool_input_schema
 
 
 def test_connect_all_limits_parallel_server_starts() -> None:
@@ -41,6 +41,20 @@ def test_last_errors_is_a_copy_and_starts_empty() -> None:
     assert client.last_errors == {"demo": "TimeoutError"}
     client.last_errors.clear()
     assert client._last_errors == {"demo": "TimeoutError"}
+
+
+def test_tool_schema_accepts_both_sdk_spellings() -> None:
+    """mcp SDK 升级后 Tool 字段从 inputSchema 改为 input_schema，两种都要认。"""
+    class _NewTool:
+        input_schema = {"type": "object", "properties": {"q": {"type": "string"}}}
+
+    class _OldTool:
+        inputSchema = {"type": "object", "properties": {"q": {"type": "string"}}}
+
+    expected = {"type": "object", "properties": {"q": {"type": "string"}}}
+    assert _tool_input_schema(_NewTool()) == expected
+    assert _tool_input_schema(_OldTool()) == expected
+    assert _tool_input_schema(object()) == {"type": "object", "properties": {}}
 
 
 def test_error_text_redacts_credentials() -> None:

@@ -243,6 +243,18 @@ def save_mcp_disabled(names: set[str]) -> None:
     )
 
 
+def _tool_input_schema(tool: Any) -> dict[str, Any]:
+    """兼容 mcp SDK 的两种 Tool 字段拼写：input_schema / inputSchema。"""
+    for attr in ("input_schema", "inputSchema"):
+        try:
+            value = getattr(tool, attr)
+        except AttributeError:
+            continue
+        if isinstance(value, dict):
+            return value
+    return {"type": "object", "properties": {}}
+
+
 @dataclass
 class McpToolDef:
     """一个 MCP server 暴露的工具定义。"""
@@ -386,7 +398,7 @@ class MCPClient:
                     server_name=name,
                     name=tool.name,
                     description=tool.description or "",
-                    input_schema=tool.inputSchema or {"type": "object", "properties": {}},
+                    input_schema=_tool_input_schema(tool),
                 ))
 
             self._connections[name] = conn

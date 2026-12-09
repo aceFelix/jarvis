@@ -9,7 +9,7 @@
 
 | 系列 | 收录版本 | 位置 |
 |---|---|---|
-| 2.7.x | 2.7.0 — 2.7.5 | 本文文件 |
+| 2.7.x | 2.7.0 — 2.7.6 | 本文文件 |
 | 2.6.x | 2.6.0 — 2.6.28 | 本文文件 |
 | 2.5.x | 2.5.0 – 2.5.4 | [changelog/v2.5.md](changelog/v2.5.md) |
 | 2.4.x | 2.4.0 | [changelog/v2.4.md](changelog/v2.4.md) |
@@ -19,6 +19,15 @@
 更早的版本记录见 GitHub Releases。
 
 ## [Unreleased]
+
+## [2.7.6] — 2026-12-09
+
+### 修复（MCP SDK Tool 字段改名）
+
+- 新版 mcp SDK 的 `Tool` 使用 `input_schema`（别名为 `inputSchema`），旧代码直接读
+  `tool.inputSchema` 导致所有 server 在列工具时报 `AttributeError`；
+- 新增兼容读取：优先 `input_schema`，回退 `inputSchema`，缺失时用空 object schema；
+- 增加两种字段拼写与缺失字段的单测；`/mcp` 现在能正常列出 server 与工具。
 
 ## [2.7.5] — 2026-12-09
 
