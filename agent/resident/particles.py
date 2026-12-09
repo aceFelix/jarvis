@@ -25,6 +25,13 @@ THEME_COLORS: dict[str, tuple[int, int, int]] = {
 }
 
 
+#: 思考态横向电磁波：三条错相位的正弦波，沿窗口横向传播
+_WAVE_BANDS = 3
+_WAVE_SAMPLES = 72
+_WAVE_FREQUENCY = 2.6
+_WAVE_AMPLITUDE = 0.11
+
+
 @dataclass
 class Particle:
     """单个粒子：角度决定位置，速度决定公转，phase 给半径加个体差异。"""
@@ -76,6 +83,8 @@ class ParticleField:
                 )
         #: 中心核呼吸相位（随电平放大）
         self.core_phase = 0.0
+        #: 思考态横向电磁波相位（沿 x 方向传播）
+        self.wave_phase = 0.0
         #: 从核心向外扩散的声波环（相对半径列表）；电平足够大时才生成
         self.ripples: list[float] = []
         self._ripple_cd = 0.0
@@ -93,6 +102,33 @@ class ParticleField:
 
     # ---- 演进 ----
 
+    def _wave_y(self, x: float, band: int) -> float:
+        """思考态电磁波在归一化坐标中的 y 值。"""
+        envelope = 0.55 + 0.45 * math.sin(x * math.pi)
+        phase = self.wave_phase + band * 1.3
+        return 0.5 + _WAVE_AMPLITUDE * envelope * math.sin(
+            x * TAU * _WAVE_FREQUENCY - phase
+        )
+
+    def wave_path(self, band: int) -> list[tuple[float, float]]:
+        """一条电磁波的归一化折线点（供窗口绘制连续波形）。"""
+        return [
+            (i / (_WAVE_SAMPLES - 1), self._wave_y(i / (_WAVE_SAMPLES - 1), band))
+            for i in range(_WAVE_SAMPLES)
+        ]
+
+    def wave_points(self) -> list[tuple[float, float, float]]:
+        """把现有粒子映射到三条横向电磁波上，返回 (x, y, size)。"""
+        total = len(self.particles)
+        return [
+            (
+                (i + 0.5) / total,
+                self._wave_y((i + 0.5) / total, i % _WAVE_BANDS),
+                p.size,
+            )
+            for i, p in enumerate(self.particles)
+        ]
+
     def step(self, dt: float, level: float, state: str) -> None:
         """推进一帧。
 
@@ -102,13 +138,19 @@ class ParticleField:
             state: 语音状态（listening/thinking/speaking/...）。
         """
         level = min(1.0, max(0.0, level))
-        # 思考态：整体转速加快、无电平外扩（还没出声）
-        thinking = state == "thinking"
+        # 思考态：不再画同心圆环，改由窗口把粒子铺到横向电磁波上。
+        if state == "thinking":
+            self.wave_phase = (self.wave_phase + dt * 4.8) % TAU
+            self.core_phase = (self.core_phase + dt * 3.2) % TAU
+            self.ripples.clear()
+            for p in self.particles:
+                p.radius = p.base_radius
+            return
         # 说话时整体转得更快：音量越大环转得越快，单独加外扩不够“活”
-        speed_scale = (2.4 if thinking else 1.0) * (1.0 + level * 0.9)
+        speed_scale = 1.0 + level * 0.9
         # 电平外扩：幅度放大到峰值 0.285 相对半径（360px 下约 100px）
-        expand = 0.0 if thinking else 0.025 + level * 0.26
-        self.core_phase = (self.core_phase + dt * (3.2 if thinking else 1.6)) % TAU
+        expand = 0.025 + level * 0.26
+        self.core_phase = (self.core_phase + dt * 1.6) % TAU
 
         for p in self.particles:
             p.angle = (p.angle + p.speed * speed_scale * dt) % TAU
@@ -118,7 +160,7 @@ class ParticleField:
 
         # 声波环：电平超过阈值时每隔一小段时间从核心发一圈，向外扩散并衰减
         self._ripple_cd = max(0.0, self._ripple_cd - dt)
-        if not thinking and level > 0.08 and self._ripple_cd <= 0.0:
+        if level > 0.08 and self._ripple_cd <= 0.0:
             self.ripples.append(0.10)
             self._ripple_cd = 0.08
         for i in range(len(self.ripples) - 1, -1, -1):

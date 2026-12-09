@@ -24,7 +24,7 @@ import time
 from typing import Any
 
 from PySide6.QtCore import QPointF, Qt, QTimer
-from PySide6.QtGui import QColor, QPainter, QPen, QRadialGradient
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QRadialGradient
 from PySide6.QtWidgets import QWidget
 
 from agent.audio import level_hub
@@ -157,6 +157,28 @@ class ReactorWindow(QWidget):
 
     # ---- 绘制 ----
 
+    def _paint_thinking_wave(self, painter: QPainter, w: int, r: int, g: int, b: int) -> None:
+        """思考态：三条横向电磁波 + 沿波分布的粒子，替代同心圆环。"""
+        height = self.height()
+        for band in range(3):
+            path = QPainterPath()
+            for index, (x, y) in enumerate(self._field.wave_path(band)):
+                point = QPointF(x * w, y * height)
+                if index == 0:
+                    path.moveTo(point)
+                else:
+                    path.lineTo(point)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(QPen(QColor(r, g, b, 70), max(2.0, w * 0.012)))
+            painter.drawPath(path)
+            painter.setPen(QPen(QColor(r, g, b, 215), max(1.0, w * 0.004)))
+            painter.drawPath(path)
+
+        painter.setPen(Qt.PenStyle.NoPen)
+        for x, y, size in self._field.wave_points():
+            painter.setBrush(QColor(r, g, b, 190))
+            painter.drawEllipse(QPointF(x * w, y * height), size / 2.0, size / 2.0)
+
     def paintEvent(self, event) -> None:
         """画光晕 + 三层粒子 + 中心核（无模糊/阴影，小面积逐帧绘制）。"""
         painter = QPainter(self)
@@ -177,22 +199,25 @@ class ReactorWindow(QWidget):
             painter.setBrush(grad)
             painter.drawEllipse(QPointF(cx, cy), radius, radius)
 
-        # 声波环：从核心向外扩散的圆环（电平足够大时才生成），衰减式描边
-        for ripple in self._field.ripples:
-            fade = max(0.0, 1.0 - ripple / 0.52)
-            painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.setPen(QPen(QColor(r, g, b, int(160 * fade)), max(1.0, w * 0.004)))
-            painter.drawEllipse(QPointF(cx, cy), ripple * w, ripple * w)
-        painter.setPen(Qt.PenStyle.NoPen)
+        if self._state == "thinking":
+            self._paint_thinking_wave(painter, w, r, g, b)
+        else:
+            # 声波环：从核心向外扩散的圆环（电平足够大时才生成），衰减式描边
+            for ripple in self._field.ripples:
+                fade = max(0.0, 1.0 - ripple / 0.52)
+                painter.setBrush(Qt.BrushStyle.NoBrush)
+                painter.setPen(QPen(QColor(r, g, b, int(160 * fade)), max(1.0, w * 0.004)))
+                painter.drawEllipse(QPointF(cx, cy), ripple * w, ripple * w)
+            painter.setPen(Qt.PenStyle.NoPen)
 
-        # 粒子环：半径与亮度/尺寸随电平（_level 已平滑且做了增益）
-        for p in self._field.particles:
-            px = cx + math.cos(p.angle) * p.radius * w
-            py = cy + math.sin(p.angle) * p.radius * w
-            size = p.size * (0.6 + level * 2.2)
-            alpha = int(85 + 170 * level)
-            painter.setBrush(QColor(r, g, b, min(255, alpha)))
-            painter.drawEllipse(QPointF(px, py), size / 2.0, size / 2.0)
+            # 粒子环：半径与亮度/尺寸随电平（_level 已平滑且做了增益）
+            for p in self._field.particles:
+                px = cx + math.cos(p.angle) * p.radius * w
+                py = cy + math.sin(p.angle) * p.radius * w
+                size = p.size * (0.6 + level * 2.2)
+                alpha = int(85 + 170 * level)
+                painter.setBrush(QColor(r, g, b, min(255, alpha)))
+                painter.drawEllipse(QPointF(px, py), size / 2.0, size / 2.0)
 
         # 中心核：白心 → 主题色 → 透明的径向渐变
         core = self._field.core_radius(level)

@@ -40,6 +40,29 @@ def test_thinking_does_not_expand_with_level():
         assert math.isclose(p.radius, p.base_radius, rel_tol=1e-6)
 
 
+def test_thinking_wave_is_horizontal_and_bounded():
+    """思考态应把粒子映射到横向电磁波，x 覆盖窗口、y 保持在中心带内。"""
+    field = ParticleField(360, "jarvis")
+    field.step(0.1, 0.0, "thinking")
+    path = field.wave_path(0)
+    points = field.wave_points()
+
+    assert len(path) == 72
+    assert path[0][0] == 0.0 and path[-1][0] == 1.0
+    assert all(0.30 < y < 0.70 for _, y in path)
+    assert len(points) == len(field.particles)
+    assert all(0.0 <= x <= 1.0 and 0.30 < y < 0.70 for x, y, _ in points)
+
+
+def test_thinking_wave_phase_advances():
+    field = ParticleField(360, "jarvis")
+    field.step(0.1, 0.0, "thinking")
+    before = field.wave_path(0)[10][1]
+    field.step(0.1, 0.0, "thinking")
+    after = field.wave_path(0)[10][1]
+    assert before != after
+
+
 def test_theme_switch_and_fallback():
     field = ParticleField(360, "jarvis")
     assert field.color == THEME_COLORS["jarvis"]

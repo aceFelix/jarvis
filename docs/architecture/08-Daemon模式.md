@@ -121,7 +121,7 @@ pythonw -m agent.resident     # 生产形态：无控制台，日志只落 ~/.ja
 | `proactive_host.py` | 主动播报接入常驻进程：本地队列消费 `proactive_notify` → 托盘气泡 |
 | `mcp_host.py` | MCP 常驻宿主：专用循环 + 跨循环代理，保证托盘工具面不比终端少 |
 | `window.py` | 反应炉粒子窗口：透明置顶、点击穿透、状态显隐、隐藏停表、逐帧绘制 |
-| `particles.py` | 粒子纯模型（三层环 + 核心 + 声波环），**不依赖 Qt**，可 CI 单测 |
+| `particles.py` | 粒子纯模型（三层环 + 核心 + 声波环 + 思考态横向电磁波），**不依赖 Qt**，可 CI 单测 |
 | `shells.py` / `launcher.py` | 终端探测（纯函数）与启动器：tkinter 选择框 → 确保托盘在跑 → 在默认目录开终端执行 `jarvis` |
 | `shortcut.py` | 桌面 `.lnk` 安装/卸载/状态（`python -m agent.resident.shortcut install\|uninstall\|status`），指向 `pythonw -m agent.resident.launcher` |
 
@@ -129,7 +129,8 @@ pythonw -m agent.resident     # 生产形态：无控制台，日志只落 ~/.ja
 
 | 语音状态 | 托盘 | 粒子窗口 |
 |---|---|---|
-| `listening` / `thinking` / `speaking` / `dialog` / `connecting` /「启动中」 | 聆听中 / 思考中 / 播报中 / 对话中 / 连接中 | 居中显示并播放动画（主题色随模式：贾维斯蓝 / 星期五绿） |
+| `listening` / `speaking` / `dialog` / `connecting` /「启动中」 | 聆听中 / 播报中 / 对话中 / 连接中 | 居中显示并播放同心粒子环动画（主题色随模式：贾维斯蓝 / 星期五绿） |
+| `thinking` | 思考中 | 居中显示三条横向电磁波，粒子沿波峰/波谷分布并横向传播，明确表示「贾维斯正在思考」 |
 | `standby` | 待机（喊「贾维斯」/「星期五」唤醒） | 记下时间点，超 `idle_hide_seconds` 隐藏并停表 |
 | `idle` / `exited` /「已停止」/「已结束」 | 待命 / 已结束 | 立即隐藏 |
 
@@ -150,7 +151,7 @@ pythonw -m agent.resident     # 生产形态：无控制台，日志只落 ~/.ja
 
 - 固定小窗（120~480，默认 360），不做全屏；
 - 帧率 10~30（默认 30），**隐藏即 `QTimer.stop()`**——不空转、隐藏时 CPU≈0；
-- 只用 QPainter 画椭圆 + 径向渐变 + 描边，**不用模糊/阴影**；
+- 只用 QPainter 画椭圆 + 径向渐变 + 描边，思考态另画 3 条 72 点折线与沿波粒子，**不用模糊/阴影**；
 - 气泡窗口 320px 宽，只有 150/300ms 透明度动画，不跑逐帧；
 - 粒子模型与 Qt 解耦 → 无 PySide6 的 CI 也能单测；
 - `WindowTransparentForInput` + `WA_ShowWithoutActivating` + `Tool`：鼠标完全穿透、不抢焦点、不占任务栏、不进 Alt+Tab。
