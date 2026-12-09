@@ -6,7 +6,7 @@
 
 ## Windows 安装器（无需 Python）
 
-普通用户推荐：从 [GitHub Releases](https://github.com/aceFelix/jarvis/releases/latest) 下载 `Jarvis-Setup-<版本>.exe`，双击安装。
+无需预装 Python：从 [GitHub Releases](https://github.com/aceFelix/jarvis/releases/latest) 下载 `Jarvis-Setup-<版本>.exe`，双击安装。
 
 - **per-user 安装，不需管理员权限**，安装目录可自选（Program Files / Windows 等受保护目录会被拒绝）；
 - **自带独立 Python 3.13**：不探测、不复用、也不修改系统 Python；

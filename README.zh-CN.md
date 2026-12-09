@@ -158,7 +158,7 @@ jarvis --init    # 交互式配置：选厂商 → 确认模型 → 输 Key → 
 jarvis           # 开聊：自然语言直接说，"/" 弹命令面板，Tab 补全
 ```
 
-### Windows 安装器（无需 Python，普通用户推荐）
+### Windows 安装器（无需预装 Python 环境）
 
 直接从 [GitHub Releases](https://github.com/aceFelix/jarvis/releases/latest) 下载 `Jarvis-Setup-<版本>.exe` 双击安装：
 
