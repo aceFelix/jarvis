@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-08T13:08:44Z",
-  "updated_at": "2026-12-09T07:08:21Z",
+  "updated_at": "2026-12-09T08:12:11Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -131,9 +131,9 @@
     },
     "agent/__init__.py": {
       "role": "index",
-      "sha256": "5bea4277bc3de911d9986084a9289b6da54b07bc9e6ab8bcc840ca07728b4344",
+      "sha256": "daedc56ef8c687ad919fd7a10ddfed46244af7e9ee909e325548be27ac91ae8a",
       "size": 493,
-      "normalized_sha256": "5bea4277bc3de911d9986084a9289b6da54b07bc9e6ab8bcc840ca07728b4344"
+      "normalized_sha256": "daedc56ef8c687ad919fd7a10ddfed46244af7e9ee909e325548be27ac91ae8a"
     },
     "agent/audio/__init__.py": {
       "role": "index",
@@ -239,9 +239,9 @@
     },
     "agent/capabilities/report.py": {
       "role": "index",
-      "sha256": "1bcd377093841c5005a7f769cee0f8172f764225a3f367e502736baefbc0a20c",
-      "size": 13108,
-      "normalized_sha256": "1bcd377093841c5005a7f769cee0f8172f764225a3f367e502736baefbc0a20c"
+      "sha256": "31d2330a2cea0e6897c2f7ac3bf5b9c990da1fec05a0e1254b2fc99de5eb8d63",
+      "size": 13259,
+      "normalized_sha256": "31d2330a2cea0e6897c2f7ac3bf5b9c990da1fec05a0e1254b2fc99de5eb8d63"
     },
     "agent/capabilities/smoke.py": {
       "role": "index",
@@ -2714,9 +2714,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "f6e38030d875c43512765e9715157ba58639c403a9fa4bd264656d5c84f49005",
-      "size": 269717,
-      "normalized_sha256": "f6e38030d875c43512765e9715157ba58639c403a9fa4bd264656d5c84f49005"
+      "sha256": "0be3e5662d556d8c90e307207b7dc08c25ba549c3b18f5555715c0a4ae979923",
+      "size": 269718,
+      "normalized_sha256": "0be3e5662d556d8c90e307207b7dc08c25ba549c3b18f5555715c0a4ae979923"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -3180,9 +3180,9 @@
     },
     "docs/log/CHANGELOG.md": {
       "role": "index",
-      "sha256": "55fd23711cc757ec0b0812b387f3d801dc31cdf1a3321c6c64aab0985fdcc46b",
-      "size": 105024,
-      "normalized_sha256": "55fd23711cc757ec0b0812b387f3d801dc31cdf1a3321c6c64aab0985fdcc46b"
+      "sha256": "b54b80cff9eea72c2f5133bfa9d6c538369f408fa9348b63a47088320a6a8824",
+      "size": 105386,
+      "normalized_sha256": "b54b80cff9eea72c2f5133bfa9d6c538369f408fa9348b63a47088320a6a8824"
     },
     "docs/log/changelog/v2.2.md": {
       "role": "index",
@@ -3786,9 +3786,9 @@
     },
     "npm/package.json": {
       "role": "index",
-      "sha256": "fa81b357dc37b03a74f4d5ffe840f02435a6615fa22a7d6684532200983b635a",
+      "sha256": "8b00bf51f229acb58cf85d0c7da714410819a779b2536a17b48e8de675aed5f2",
       "size": 960,
-      "normalized_sha256": "fa81b357dc37b03a74f4d5ffe840f02435a6615fa22a7d6684532200983b635a"
+      "normalized_sha256": "8b00bf51f229acb58cf85d0c7da714410819a779b2536a17b48e8de675aed5f2"
     },
     "npm/run.js": {
       "role": "index",
@@ -3864,9 +3864,9 @@
     },
     "pyproject.toml": {
       "role": "index",
-      "sha256": "5ebdf20f6508fa53d3f9a9cbf48e004336e9846d822b552aebeba96905cc3962",
+      "sha256": "8d192164e9591ff8f37b2717fa08288783fba7e48beebfc33ffd883724c3d971",
       "size": 5643,
-      "normalized_sha256": "5ebdf20f6508fa53d3f9a9cbf48e004336e9846d822b552aebeba96905cc3962"
+      "normalized_sha256": "8d192164e9591ff8f37b2717fa08288783fba7e48beebfc33ffd883724c3d971"
     },
     "scripts/check_md_links.py": {
       "role": "index",
@@ -3959,9 +3959,9 @@
     },
     "tests/capabilities/test_capability_smoke_report.py": {
       "role": "observe",
-      "sha256": "e9ca6af9b110eda212f1e76a207d47f1aad3f4f6219a2efb72ba104db63596c1",
-      "size": 26314,
-      "normalized_sha256": "e9ca6af9b110eda212f1e76a207d47f1aad3f4f6219a2efb72ba104db63596c1"
+      "sha256": "dc6cefc6f6aaf26c576433022dde4929793d2bcad8db440373b5baebb85ee5d2",
+      "size": 26389,
+      "normalized_sha256": "dc6cefc6f6aaf26c576433022dde4929793d2bcad8db440373b5baebb85ee5d2"
     },
     "tests/capabilities/test_packaging_gate.py": {
       "role": "observe",
@@ -5877,9 +5877,9 @@
     },
     "uv.lock": {
       "role": "index",
-      "sha256": "381184cc68bf473a73ef177e6f131b09276a99ac7ff6ee07c5aa228f9588ccfc",
+      "sha256": "def40fb4f865a30d512f133fecfe349a00fae15c7da982146ad23e14ad3dfa8b",
       "size": 864407,
-      "normalized_sha256": "381184cc68bf473a73ef177e6f131b09276a99ac7ff6ee07c5aa228f9588ccfc"
+      "normalized_sha256": "def40fb4f865a30d512f133fecfe349a00fae15c7da982146ad23e14ad3dfa8b"
     },
     "zai-docs/GLM-4.6v-Flash多模态免费模型.md": {
       "role": "index",

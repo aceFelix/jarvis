@@ -435,7 +435,8 @@ class TestReportRendering:
         text = rep_mod.render_caps_table(rep_mod.collect_reports())
 
         assert "J.A.R.V.I.S 能力自检" in text
-        assert "关键证据" in text and "修复" in text
+        assert "缺什么 / 证据" in text and "修复" in text
+        assert "E:\\venv" not in text.split("详细说明：", 1)[0]
         assert "浏览器自动化" in text and "摄像头" in text
         assert "详细说明：" in text
         assert "playwright install chromium --only-shell" in text

@@ -163,7 +163,7 @@ def render_caps(reports: dict[str, CapabilityReport], *, deep: bool = False) -> 
     return "\n".join(lines).rstrip() + "\n"
 
 
-def _short(text: str, limit: int = 72) -> str:
+def _short(text: str, limit: int = 34) -> str:
     """表格证据列的短文本：保留可行动信息，避免长路径把整张表撑爆。"""
     value = " ".join(str(text).split())
     return value if len(value) <= limit else value[: limit - 1] + "…"
@@ -180,7 +180,7 @@ def _table_evidence(rep: CapabilityReport) -> str:
     for req in smoke_requirements(rep):
         if req.state != ReqState.OK:
             lines.append(f"{req.label}：{req.evidence}")
-    return "；".join(_short(line) for line in lines[:2]) or "—"
+    return _short(lines[0]) if lines else "—"
 
 
 def render_caps_table(reports: dict[str, CapabilityReport], *, deep: bool = False) -> str:
@@ -194,34 +194,31 @@ def render_caps_table(reports: dict[str, CapabilityReport], *, deep: bool = Fals
     from rich.text import Text
 
     tier = "静态 + 冒烟" if deep else "静态"
-    table = Table(
-        title=(
-            f"J.A.R.V.I.S 能力自检（{tier}档 · 共 {len(reports)} 项 · "
-            f"{datetime.now().strftime('%Y-%m-%d %H:%M')}）"
-        ),
-        show_lines=False,
-    )
-    table.add_column("状态", no_wrap=True)
-    table.add_column("能力", no_wrap=True)
-    table.add_column("标识", no_wrap=True)
-    table.add_column("关键证据", overflow="fold")
-    table.add_column("修复", no_wrap=True)
+    table = Table(show_lines=False, pad_edge=False)
+    table.add_column("能力", max_width=30, no_wrap=True, overflow="ellipsis")
+    table.add_column("状态", max_width=16, no_wrap=True, overflow="ellipsis")
+    table.add_column("缺什么 / 证据", max_width=38, no_wrap=True, overflow="ellipsis")
+    table.add_column("修复", max_width=6, no_wrap=True, overflow="ellipsis")
 
     for name, rep in sorted(reports.items()):
         fixes = iter_fix_commands({name: rep})
         table.add_row(
-            Text(f"{_STATE_MARK.get(rep.state, '?')} {_STATE_LABEL.get(rep.state, rep.state)}"),
             Text(rep.title),
-            Text(name),
+            Text(f"{_STATE_MARK.get(rep.state, '?')} {_STATE_LABEL.get(rep.state, rep.state)}"),
             Text(_table_evidence(rep)),
             Text("有" if fixes else "—"),
         )
 
-    console = Console(width=150, force_terminal=False, color_system=None)
+    # 终端宽度小于 100 时宁可让详情在下方换行，也不把表格边框折成碎片。
+    console = Console(width=100, force_terminal=False, color_system=None)
     with console.capture() as capture:
         console.print(table)
     table_text = capture.get().rstrip()
-    return f"{table_text}\n\n详细说明：\n{render_caps(reports, deep=deep)}"
+    title = (
+        f"J.A.R.V.I.S 能力自检（{tier}档 · 共 {len(reports)} 项 · "
+        f"{datetime.now().strftime('%Y-%m-%d %H:%M')}）"
+    )
+    return f"{title}\n{table_text}\n\n详细说明：\n{render_caps(reports, deep=deep)}"
 
 
 def render_caps_markdown(reports: dict[str, CapabilityReport], *, deep: bool = False) -> str:
