@@ -58,11 +58,12 @@ def _show_mcp(ui: Any, mcp_client: Any) -> None:
     for name in config:
         conn = connections.get(name)
         if conn and conn.connected:
-            ui.info(f"  [{name}] ✓ 已连接（{len(conn.tools)} 个工具）")
+            # 不用 [name]：rich 会把方括号当 markup，导致 server 名被吞掉。
+            ui.info(f"  {name} ✓ 已连接（{len(conn.tools)} 个工具）")
             for t in conn.tools:
                 ui.info(f"      - {t.name}: {t.description[:60]}")
         else:
-            ui.info(f"  [{name}] ✗ 未连接")
+            ui.info(f"  {name} ✗ 未连接")
             if errors.get(name):
                 ui.info(f"      原因：{errors[name]}")
 
