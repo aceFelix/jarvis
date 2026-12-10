@@ -130,6 +130,9 @@
 | `/me` | 查看姓名、性别与称呼；`/me init` 重跑三问 |
 | `/me set name\|gender\|address <值>` | 修改姓名 / 性别 / 贾维斯对您的称呼 |
 | `/me clear <字段>` · `/me reset [yes]` · `/me undo` | 清空单项 / 重置全部 / 恢复上一份 |
+| `/workdir` | 查看当前会话、本次启动与桌面默认工作区 |
+| `/workdir <路径>` | 创建目录并设为桌面快捷方式默认工作区（下次启动生效） |
+| `/workdir default` · `/workdir reset` | 使用推荐的 `~/.jarvis/workspace` / 清除默认 |
 | `/doctor` | 查看自愈统计与系统诊断 |
 | `/update` | 检查并升级 jarvis 到最新版本（pip / uv 自动识别，重启生效） |
 | `/config [show]` | 查看当前生效的完整配置（LLM/语音/权限/MCP/自定义模型等） |

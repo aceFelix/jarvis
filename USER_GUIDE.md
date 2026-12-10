@@ -261,6 +261,7 @@ window_follow_move = "minimal"  # minimal 只在最小化/屏外时挪；side �
 | `/init voice` | 只配/更换语音的阿里云 Key（先展示当前是哪把、从哪来，回车保留现状） |
 | `/me` | 查看姓名、性别与称呼；`/me init` 重跑三问 |
 | `/me set name\|gender\|address <值>` | 修改姓名 / 性别 / 贾维斯对您的称呼 |
+| `/workdir` | 查看/设置桌面快捷方式的默认工作区；`/workdir <路径>` 创建并保存，`default` 用推荐目录 |
 | `/server [目录]` | 一键启动开发服务器 |
 | `/connect-phone` `/phone` | 跨设备协同（手机扫码连接当前会话） |
 | `/connect-wechat` `/wechat` | 微信扫码连接 JARVIS（通过 ClawBot 对话） |

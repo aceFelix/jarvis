@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-08T13:08:44Z",
-  "updated_at": "2026-12-10T10:07:22Z",
+  "updated_at": "2026-12-10T10:26:45Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -113,9 +113,9 @@
     },
     "README.zh-CN.md": {
       "role": "index",
-      "sha256": "9a0681e8112280cee67a2233423997c9d594b032ee26fbe891431e27a55bc489",
-      "size": 30659,
-      "normalized_sha256": "9a0681e8112280cee67a2233423997c9d594b032ee26fbe891431e27a55bc489"
+      "sha256": "b798a7adab07ea4156faf46fe97bfdee8cca0cc4604c7ba881bff6a63096a6f3",
+      "size": 30768,
+      "normalized_sha256": "b798a7adab07ea4156faf46fe97bfdee8cca0cc4604c7ba881bff6a63096a6f3"
     },
     "SECURITY.md": {
       "role": "index",
@@ -125,9 +125,9 @@
     },
     "USER_GUIDE.md": {
       "role": "index",
-      "sha256": "abe06a7b8271070a088cf178fdefeb02aa7bb07e89be6da78526ed54398cf4b1",
-      "size": 46808,
-      "normalized_sha256": "abe06a7b8271070a088cf178fdefeb02aa7bb07e89be6da78526ed54398cf4b1"
+      "sha256": "1fee7f00735dca38e0e3e1f777fb1a6e6b85f238cd0596c4f176b2c59f456f7b",
+      "size": 46941,
+      "normalized_sha256": "1fee7f00735dca38e0e3e1f777fb1a6e6b85f238cd0596c4f176b2c59f456f7b"
     },
     "agent/__init__.py": {
       "role": "index",
@@ -395,9 +395,9 @@
     },
     "agent/commands/handlers/core_commands.py": {
       "role": "index",
-      "sha256": "ac085ee2061af2af22d16ea40febddaece5bb05a46c81783a0d32918b4aedb2b",
-      "size": 37818,
-      "normalized_sha256": "ac085ee2061af2af22d16ea40febddaece5bb05a46c81783a0d32918b4aedb2b"
+      "sha256": "e62c5ea3162c307b4a6f2381e625cce7a2498afe20c17796ef7c29f7300fac5d",
+      "size": 37895,
+      "normalized_sha256": "e62c5ea3162c307b4a6f2381e625cce7a2498afe20c17796ef7c29f7300fac5d"
     },
     "agent/commands/handlers/identity_commands.py": {
       "role": "index",
@@ -513,11 +513,17 @@
       "size": 4443,
       "normalized_sha256": "ee5d27fec20d00d0e80371584d163b265bccb66ed495a49d6956aaa48370f9f9"
     },
+    "agent/commands/handlers/workdir_commands.py": {
+      "role": "index",
+      "sha256": "f741c850fad451bdf43b31bb7caf3c2aa4e681f5afa1a9db88e13a313c915628",
+      "size": 4388,
+      "normalized_sha256": "14c795bb347d7a31f71a779c0df5d0e0c09cd6d0a2db07f7c06a5f3f7fac191a"
+    },
     "agent/commands/router.py": {
       "role": "index",
-      "sha256": "562be03c0929b9b12d65872fbd5723cc85f067d78b139749d6b3a04a5a822461",
-      "size": 10819,
-      "normalized_sha256": "9d0f1b5456938fb126c3abc59219db8e3ec0cdc42c6d6859996f53a969989e02"
+      "sha256": "937983065b1f3a8eb1a0c0d1270584de267b16517c4802f763164b01b1f3e603",
+      "size": 10680,
+      "normalized_sha256": "937983065b1f3a8eb1a0c0d1270584de267b16517c4802f763164b01b1f3e603"
     },
     "agent/config/__init__.py": {
       "role": "index",
@@ -1790,9 +1796,9 @@
     },
     "agent/serve/engine/slash_bridge.py": {
       "role": "index",
-      "sha256": "8edd3a8e1d9e0f222dd5c721d79f402dc4be4456000025ef433f61832ecf1380",
-      "size": 15609,
-      "normalized_sha256": "8edd3a8e1d9e0f222dd5c721d79f402dc4be4456000025ef433f61832ecf1380"
+      "sha256": "d6c53c183fe22908bf95c3ef904c8aadf9fb8b316211a0e7cc80e2ae50693e9c",
+      "size": 15663,
+      "normalized_sha256": "d6c53c183fe22908bf95c3ef904c8aadf9fb8b316211a0e7cc80e2ae50693e9c"
     },
     "agent/serve/engine/voice_adapter.py": {
       "role": "index",
@@ -2474,9 +2480,9 @@
     },
     "agent/ui/slash_completer.py": {
       "role": "index",
-      "sha256": "71a2a015e665584e8cc0e286ced9474baf7181d459d57b817d0285598b6960b1",
-      "size": 20486,
-      "normalized_sha256": "71a2a015e665584e8cc0e286ced9474baf7181d459d57b817d0285598b6960b1"
+      "sha256": "729a58e7a246a8216f6f83aad6bac8d0a3b4a98988544fc3b173bb1be7c3ebf5",
+      "size": 20734,
+      "normalized_sha256": "729a58e7a246a8216f6f83aad6bac8d0a3b4a98988544fc3b173bb1be7c3ebf5"
     },
     "agent/ui/terminal_picker.py": {
       "role": "index",
@@ -2738,9 +2744,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "e3e1e996b45228848bd4027c863d6b3de9e3cb3feca60df5ca9dd79a16a3ab1d",
-      "size": 267931,
-      "normalized_sha256": "e3e1e996b45228848bd4027c863d6b3de9e3cb3feca60df5ca9dd79a16a3ab1d"
+      "sha256": "a7d0b6c3368e3144995ae65b94d70aa910ea91a5f62f0ff9f2de17dcdba3edcc",
+      "size": 268368,
+      "normalized_sha256": "a7d0b6c3368e3144995ae65b94d70aa910ea91a5f62f0ff9f2de17dcdba3edcc"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -3066,9 +3072,9 @@
     },
     "docs/architecture/08-Daemon模式.md": {
       "role": "index",
-      "sha256": "71ad3b8bd8c0a12c8b70288fc4034c4922eea73ebbca7932a2a5d840857d1a0b",
-      "size": 24622,
-      "normalized_sha256": "71ad3b8bd8c0a12c8b70288fc4034c4922eea73ebbca7932a2a5d840857d1a0b"
+      "sha256": "5ea7084649ae48b1b19bea23fa9bcd6b729d45516e509fb62c2b3fb2beec3297",
+      "size": 24910,
+      "normalized_sha256": "5ea7084649ae48b1b19bea23fa9bcd6b729d45516e509fb62c2b3fb2beec3297"
     },
     "docs/architecture/09-记忆与压缩.md": {
       "role": "index",
@@ -3156,9 +3162,9 @@
     },
     "docs/guide/commands.md": {
       "role": "index",
-      "sha256": "5d586b1e3e88b3a4e63869cfb211d7ba341e1f1a08de8e240e89ba3554be308c",
-      "size": 18915,
-      "normalized_sha256": "5d586b1e3e88b3a4e63869cfb211d7ba341e1f1a08de8e240e89ba3554be308c"
+      "sha256": "d22163dfbe51ae88b10be4229f1f4cd5fa15b026deca6f021829f8d61d4c625a",
+      "size": 19193,
+      "normalized_sha256": "d22163dfbe51ae88b10be4229f1f4cd5fa15b026deca6f021829f8d61d4c625a"
     },
     "docs/guide/concepts.md": {
       "role": "index",
@@ -4136,6 +4142,12 @@
       "sha256": "8a234975b6195e582af39c46c1cde180a61b61e5f33ed67ae6a1bf24d192b656",
       "size": 12630,
       "normalized_sha256": "8a234975b6195e582af39c46c1cde180a61b61e5f33ed67ae6a1bf24d192b656"
+    },
+    "tests/commands/test_workdir_command.py": {
+      "role": "observe",
+      "sha256": "199907d63f5de13146f4925c47aa62fddf21c7c24fe7e80b398085256db5d9f2",
+      "size": 4007,
+      "normalized_sha256": "d1428f0d146238b63d8dd4dc362ed649c3484247d8c133bd98340a09e68a0beb"
     },
     "tests/config/__init__.py": {
       "role": "observe",

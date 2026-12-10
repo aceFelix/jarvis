@@ -97,6 +97,10 @@ pythonw -m agent.resident     # 生产形态：无控制台，日志只落 ~/.ja
 | `default_workdir` | `""` | 启动器工作目录，空表示复用现有 workdir 解析 |
 | `log_max_kb` | `512` | `resident.log` 轮转阈值（超出保留一份 `.1`） |
 
+桌面默认工作区可在 REPL 里用 `/workdir <路径>` 设置：命令会创建目录、校验安全性并写入
+`[resident] default_workdir`，下次从快捷方式启动生效；当前会话的 workdir 不变。
+`jarvis --workdir <路径>` 仍是一次性最高优先级覆盖。
+
 **进程与线程拓扑**
 
 | 角色 | 承载 | 关键约束 |

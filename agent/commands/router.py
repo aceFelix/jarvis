@@ -93,6 +93,7 @@ from agent.commands.handlers.voice_commands import (
 )
 from agent.commands.handlers.init_command import handle_init
 from agent.commands.handlers.identity_commands import handle_me
+from agent.commands.handlers.workdir_commands import handle_workdir
 from agent.commands.handlers.wechat_commands import (
     handle_connect_wechat,
     handle_disconnect_wechat,
@@ -196,6 +197,7 @@ COMMAND_HANDLERS: dict[str, CommandHandler] = {
     "/cli_anything": handle_cli_anything,
     "/init": handle_init,
     "/me": handle_me,
+    "/workdir": handle_workdir,
     "/config": handle_config_show,
     "/update": handle_update,
     # W1 运行时层命令（阶段 8）：无人值守 + 授权租约 @author aceFelix
@@ -257,6 +259,7 @@ PREFIX_HANDLERS: list[tuple[str, CommandHandler]] = [
     # `/init full` 同样中招过（handler 里早有分流，但路由一直没配前缀）。
     ("/init ", handle_init),
     ("/me ", handle_me),  # /me set|clear|reset|undo|init 带参形态
+    ("/workdir ", handle_workdir),  # /workdir <路径>|default|reset
     ("/lease ", handle_lease),  # /lease list|revoke|签发带参 @author aceFelix
     ("/undo ", handle_undo),   # /undo list|cancel|<id>|--task <id> @author aceFelix
     ("/prefs ", handle_prefs),  # /prefs forget <id>|clear @author aceFelix
