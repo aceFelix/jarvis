@@ -178,6 +178,15 @@ def test_retry_after_abort_is_allowed():
     assert "uv.exe') then" in text
 
 
+def test_tray_hotkey_shortcut_starts_resident():
+    """托盘退出后，开始菜单热键快捷方式必须能重新拉起 resident 进程。"""
+    text = _template()
+    line = next(line for line in text.splitlines() if "JARVIS Tray" in line)
+    assert 'Parameters: "-m agent.resident"' in line
+    assert 'HotKey: "ctrl+alt+j"' in line
+    assert 'WorkingDir: "{%USERPROFILE}"' in line
+
+
 def test_resident_setting_helper_is_shipped_and_called():
     """勾选托盘时，安装器必须写入 resident.enabled=true。"""
     text = _template()

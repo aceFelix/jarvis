@@ -46,7 +46,7 @@ npm install -g @acefelix/jarvis
 2. 选择安装目录（默认 `%LOCALAPPDATA%\Jarvis`；Program Files 等受保护目录会被拒绝）；
 3. 勾选能力组件（常驻托盘 / 语音 / 浏览器 / 桌面操作 / 系统集成 / MCP / 摄像头 / 视觉 / 微信），全部不勾＝核心终端版；
 4. 依赖安装页会显示进度，可随时取消；安装器**自带独立 Python 3.13**，不碰你系统里的 Python；
-5. 装完新开终端执行 `jarvis --version` 验证；开始菜单会有 `JARVIS Terminal` 与 `JARVIS Launcher`；
+5. 装完新开终端执行 `jarvis --version` 验证；开始菜单会有 `JARVIS Terminal`、`JARVIS Launcher` 与 `JARVIS Tray`；
    勾选「常驻托盘」时安装器会自动把 `~/.jarvis/settings.toml` 的 `[resident] enabled` 置为 `true`，
    「JARVIS Launcher」启动后托盘即常驻。
 
@@ -414,6 +414,7 @@ jarvis --resident                      # 常驻托盘；无窗口版：pythonw -
 ```
 
 - 双击桌面图标 → 弹出深色终端选择框（cmd / PowerShell / pwsh / Git Bash / Windows Terminal，按本机已装列出）→ 在 `[resident] default_workdir`（空则全局 workdir）打开终端并自动运行 `jarvis`；
+- **托盘重启热键 `Ctrl+Alt+J`**：开始菜单的 `JARVIS Tray` 快捷方式由 Windows Shell 注册；托盘退出后按热键会重新拉起常驻进程。已在运行时按热键不会重复开托盘（单实例守卫）。
 - 关闭终端窗口不影响托盘（双进程）；重复双击不会起第二个托盘（单实例守卫）。
 
 ### 托盘菜单

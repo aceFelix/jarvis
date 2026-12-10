@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-08T13:08:44Z",
-  "updated_at": "2026-12-10T13:15:52Z",
+  "updated_at": "2026-12-10T13:58:08Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -125,9 +125,9 @@
     },
     "USER_GUIDE.md": {
       "role": "index",
-      "sha256": "0fd4286732046c7ce9a8193ff9f96d5916f30a9312f1571935cbe78b98e0246f",
-      "size": 47013,
-      "normalized_sha256": "0fd4286732046c7ce9a8193ff9f96d5916f30a9312f1571935cbe78b98e0246f"
+      "sha256": "f531f585d85ff1db5e50d9e3e6b521a4855620ba75ace04f392e4347ae09b057",
+      "size": 47262,
+      "normalized_sha256": "f531f585d85ff1db5e50d9e3e6b521a4855620ba75ace04f392e4347ae09b057"
     },
     "agent/__init__.py": {
       "role": "index",
@@ -2744,9 +2744,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "ac62be6598af7da0cc5d227e0bc65175f32558c28266d0a698d1e4ef012fe352",
-      "size": 268464,
-      "normalized_sha256": "ac62be6598af7da0cc5d227e0bc65175f32558c28266d0a698d1e4ef012fe352"
+      "sha256": "8ad0e3041ed3106d28c751682a5b0e87f37a30400922e4dce86cc6b4dcd20c50",
+      "size": 268441,
+      "normalized_sha256": "8ad0e3041ed3106d28c751682a5b0e87f37a30400922e4dce86cc6b4dcd20c50"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -3072,9 +3072,9 @@
     },
     "docs/architecture/08-Daemon模式.md": {
       "role": "index",
-      "sha256": "5ea7084649ae48b1b19bea23fa9bcd6b729d45516e509fb62c2b3fb2beec3297",
-      "size": 24910,
-      "normalized_sha256": "5ea7084649ae48b1b19bea23fa9bcd6b729d45516e509fb62c2b3fb2beec3297"
+      "sha256": "0286d11b82eaed7824375bb675a89379dac02748bb3a3bd2478d8c282caf9190",
+      "size": 25540,
+      "normalized_sha256": "0286d11b82eaed7824375bb675a89379dac02748bb3a3bd2478d8c282caf9190"
     },
     "docs/architecture/09-记忆与压缩.md": {
       "role": "index",
@@ -3864,9 +3864,9 @@
     },
     "packaging/installer/jarvis-setup.iss.in": {
       "role": "index",
-      "sha256": "0b4c6db0cf1888149a0935aefd85a96e51b34aff6d3385941785a5b6c08e8703",
-      "size": 32387,
-      "normalized_sha256": "0b4c6db0cf1888149a0935aefd85a96e51b34aff6d3385941785a5b6c08e8703"
+      "sha256": "2d6b129bd553f62df6fa0b8afc387858250fd09b372bb394ff58926267b2a63c",
+      "size": 32655,
+      "normalized_sha256": "2d6b129bd553f62df6fa0b8afc387858250fd09b372bb394ff58926267b2a63c"
     },
     "packaging/installer/languages/ChineseSimplified.isl": {
       "role": "index",
@@ -5452,9 +5452,9 @@
     },
     "tests/test_installer_iss_contract.py": {
       "role": "observe",
-      "sha256": "68d4a9f9888c114ca306e3e766383c962e8f2c4762198af2995af078cea44465",
-      "size": 8219,
-      "normalized_sha256": "68d4a9f9888c114ca306e3e766383c962e8f2c4762198af2995af078cea44465"
+      "sha256": "a6bafee36ebcf34213779b3fc3b63a0da052bdeedb974e4b23c5b6dd6ba152bd",
+      "size": 8614,
+      "normalized_sha256": "a6bafee36ebcf34213779b3fc3b63a0da052bdeedb974e4b23c5b6dd6ba152bd"
     },
     "tests/test_md_link_checker.py": {
       "role": "observe",

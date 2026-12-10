@@ -73,6 +73,7 @@ Root: HKCU; Subkey: "Software\Jarvis"; ValueType: string; ValueName: "RuntimeDir
 [Icons]
 Name: "{group}\JARVIS Terminal"; Filename: "{code:GetRuntimeDir}\venv\Scripts\jarvis.exe"; WorkingDir: "{%USERPROFILE}"; IconFilename: "{app}\jarvis.ico"
 Name: "{group}\JARVIS Launcher"; Filename: "{code:GetRuntimeDir}\venv\Scripts\pythonw.exe"; Parameters: "-m agent.resident.launcher"; IconFilename: "{app}\jarvis.ico"
+Name: "{group}\JARVIS Tray"; Filename: "{code:GetRuntimeDir}\venv\Scripts\pythonw.exe"; Parameters: "-m agent.resident"; WorkingDir: "{%USERPROFILE}"; IconFilename: "{app}\jarvis.ico"; Comment: "启动 JARVIS 常驻托盘（热键 Ctrl+Alt+J）"; HotKey: "ctrl+alt+j"
 Name: "{userdesktop}\JARVIS"; Filename: "{code:GetRuntimeDir}\venv\Scripts\pythonw.exe"; Parameters: "-m agent.resident.launcher"; Tasks: desktopicon; IconFilename: "{app}\jarvis.ico"
 
 [UninstallDelete]
