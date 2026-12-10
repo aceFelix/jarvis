@@ -115,6 +115,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="查看开机自启状态",
     )
     p.add_argument(
+        "--update",
+        action="store_true",
+        help="检查并升级 jarvis 到最新版本（不进入对话，等价 REPL 内 /update）",
+    )
+    p.add_argument(
         "--doctor",
         action="store_true",
         help="检查依赖安装状态（Python 包 / 系统级依赖 / 配置文件）",

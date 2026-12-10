@@ -94,6 +94,12 @@ def main(argv: list[str] | None = None) -> int:
         from agent.doctor import run_doctor
         return run_doctor()
 
+    # 脱离 REPL 的升级入口：与 /update 共用同一套下载/校验/安装逻辑。
+    if args.update:
+        from agent.commands.handlers.update_commands import run_update_cli
+
+        return run_update_cli()
+
     _launch_cwd = os.getcwd()
     settings = load_settings(
         workdir=args.workdir,

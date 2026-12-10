@@ -134,7 +134,7 @@
 | `/workdir <路径>` | 创建目录并设为桌面快捷方式默认工作区（下次启动生效） |
 | `/workdir default` · `/workdir reset` | 使用推荐的 `~/.jarvis/workspace` / 清除默认 |
 | `/doctor` | 查看自愈统计与系统诊断 |
-| `/update` | 检查并升级 jarvis 到最新版本（pip / uv 自动识别，重启生效） |
+| `/update` | 检查并升级 jarvis 到最新版本（pip / uv 自动识别，重启生效）；外部终端可直接 `jarvis --update` |
 | `/config [show]` | 查看当前生效的完整配置（LLM/语音/权限/MCP/自定义模型等） |
 | `/server [目录]` | 一键启动前端开发服务器 |
 | `/server stop [--pid N\|--port N]` | 关闭由 Jarvis 启动的开发服务器（不传参数则关闭最近启动的一个） |
