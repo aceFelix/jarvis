@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -66,12 +67,79 @@ def enable_resident(path: Path) -> bool:
     return True
 
 
+def _pythonw() -> str:
+    """返回无控制台的 pythonw.exe（不存在时退回当前解释器）。"""
+    current = Path(sys.executable)
+    pythonw = current.with_name("pythonw.exe")
+    return str(pythonw if pythonw.is_file() else current)
+
+
+def _ps_quote(value: str) -> str:
+    """PowerShell 单引号字符串转义（路径中少见单引号，但不能不处理）。"""
+    return str(value).replace("'", "''")
+
+
+def tray_shortcut_script() -> str:
+    """生成创建开始菜单 JARVIS Tray 快捷方式的 PowerShell 脚本。"""
+    pythonw = _ps_quote(_pythonw())
+    home = _ps_quote(str(Path.home()))
+    icon = Path(sys.executable).with_name("jarvis.exe")
+    icon_line = (
+        f"$s.IconLocation = '{_ps_quote(str(icon))},0'" if icon.is_file() else ""
+    )
+    return "\n".join([
+        "$programs = [Environment]::GetFolderPath('Programs')",
+        "$group = Join-Path $programs 'JARVIS'",
+        "New-Item -ItemType Directory -Force -Path $group | Out-Null",
+        "$ws = New-Object -ComObject WScript.Shell",
+        "$s = $ws.CreateShortcut((Join-Path $group 'JARVIS Tray.lnk'))",
+        f"$s.TargetPath = '{pythonw}'",
+        "$s.Arguments = '-m agent.resident'",
+        f"$s.WorkingDirectory = '{home}'",
+        "$s.Description = 'JARVIS Tray (Ctrl+Alt+J)'",
+        icon_line,
+        "$s.Hotkey = 'CTRL+ALT+J'",
+        "$s.Save()",
+    ])
+
+
+def create_tray_shortcut() -> tuple[bool, str]:
+    """创建/刷新开始菜单 JARVIS Tray 快捷方式（Windows）。
+
+    不依赖 Inno 的 [Icons]：静默升级可能跳过开始菜单文件夹，导致旧版本
+    没有这个快捷方式，热键也就无从注册。
+    """
+    if sys.platform != "win32":
+        return False, "非 Windows，跳过托盘快捷方式"
+    try:
+        result = subprocess.run(
+            ["powershell", "-NoProfile", "-Command", tray_shortcut_script()],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return False, f"创建托盘快捷方式失败：{exc}"
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout or "").strip()[:200]
+        return False, f"创建托盘快捷方式失败：{detail}"
+    return True, "已创建/刷新 JARVIS Tray 快捷方式（Ctrl+Alt+J）"
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(argv if argv is not None else sys.argv)
-    path = settings_path(argv)
+    skip_shortcut = "--no-shortcut" in argv
+    args = [item for item in argv if item != "--no-shortcut"]
+    path = settings_path(args)
     path.parent.mkdir(parents=True, exist_ok=True)
     changed = enable_resident(path)
     print(("enabled resident in " if changed else "resident already enabled in ") + str(path))
+    if not skip_shortcut:
+        ok, message = create_tray_shortcut()
+        print(message)
+        if not ok and sys.platform == "win32":
+            print("WARN: 托盘热键快捷方式未创建，可从安装器重新安装或手动创建")
     return 0
 
 

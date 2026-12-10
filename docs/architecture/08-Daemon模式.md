@@ -205,6 +205,7 @@ pythonw -m agent.resident     # 生产形态：无控制台，日志只落 ~/.ja
 `pythonw.exe -m agent.resident`，并设置 Windows 快捷方式热键 **Ctrl+Alt+J**。
 
 - 它由 Windows Shell 注册，不依赖任何 Python 常驻热键进程；
+- 安装完成后 `enable_resident.py` 会主动创建/刷新该快捷方式，静默升级也会维护；
 - 托盘退出后按 `Ctrl+Alt+J` 会重新拉起常驻进程；
 - 托盘已在运行时按热键，单实例守卫会让新进程直接退出，不会重复开托盘；
 - 这不是语音唤醒：常驻进程不在时语音链路也不存在。

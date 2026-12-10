@@ -54,6 +54,33 @@ def test_inserts_key_into_section(tmp_path):
 def test_honors_jarvis_home(tmp_path, monkeypatch, capsys):
     mod = _load()
     monkeypatch.setenv("JARVIS_HOME", str(tmp_path / "home"))
-    assert mod.main(["enable_resident.py"]) == 0
+    assert mod.main(["enable_resident.py", "--no-shortcut"]) == 0
     assert (tmp_path / "home" / "settings.toml").is_file()
     assert "enabled" in capsys.readouterr().out
+
+
+def test_tray_shortcut_script_has_resident_and_hotkey():
+    mod = _load()
+    script = mod.tray_shortcut_script()
+    assert "JARVIS Tray.lnk" in script
+    assert "-m agent.resident" in script
+    assert "CTRL+ALT+J" in script
+
+
+def test_create_tray_shortcut_skips_non_windows(monkeypatch):
+    mod = _load()
+    monkeypatch.setattr(mod.sys, "platform", "linux")
+    ok, message = mod.create_tray_shortcut()
+    assert ok is False
+    assert "非 Windows" in message
+
+
+def test_main_creates_shortcut_unless_disabled(tmp_path, monkeypatch):
+    mod = _load()
+    monkeypatch.setenv("JARVIS_HOME", str(tmp_path / "home"))
+    calls: list[str] = []
+    monkeypatch.setattr(
+        mod, "create_tray_shortcut", lambda: (calls.append("called") or (True, "ok"))
+    )
+    assert mod.main(["enable_resident.py"]) == 0
+    assert calls == ["called"]

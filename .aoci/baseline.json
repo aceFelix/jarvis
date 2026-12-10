@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-08T13:08:44Z",
-  "updated_at": "2026-12-10T14:04:28Z",
+  "updated_at": "2026-12-10T15:05:38Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -125,9 +125,9 @@
     },
     "USER_GUIDE.md": {
       "role": "index",
-      "sha256": "f531f585d85ff1db5e50d9e3e6b521a4855620ba75ace04f392e4347ae09b057",
-      "size": 47262,
-      "normalized_sha256": "f531f585d85ff1db5e50d9e3e6b521a4855620ba75ace04f392e4347ae09b057"
+      "sha256": "7dba34826b23d49930d724ff98c2858c51565b7c1f6318c6387973f52599f6c2",
+      "size": 47311,
+      "normalized_sha256": "7dba34826b23d49930d724ff98c2858c51565b7c1f6318c6387973f52599f6c2"
     },
     "agent/__init__.py": {
       "role": "index",
@@ -2744,9 +2744,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "2036dadf40be5456e9a70287a127b03347bf4e6ba17834772089f0f43baf13da",
-      "size": 268444,
-      "normalized_sha256": "2036dadf40be5456e9a70287a127b03347bf4e6ba17834772089f0f43baf13da"
+      "sha256": "d3ec662fa83a4b4830ba8ea505635157305921291a9d85b9d86baad1ea2d4d84",
+      "size": 268540,
+      "normalized_sha256": "d3ec662fa83a4b4830ba8ea505635157305921291a9d85b9d86baad1ea2d4d84"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -3072,9 +3072,9 @@
     },
     "docs/architecture/08-Daemon模式.md": {
       "role": "index",
-      "sha256": "0286d11b82eaed7824375bb675a89379dac02748bb3a3bd2478d8c282caf9190",
-      "size": 25540,
-      "normalized_sha256": "0286d11b82eaed7824375bb675a89379dac02748bb3a3bd2478d8c282caf9190"
+      "sha256": "f17af7958c5c9a44017122a7e24fdc6e2c4268347c1ac68bc66229574ab009d7",
+      "size": 25647,
+      "normalized_sha256": "f17af7958c5c9a44017122a7e24fdc6e2c4268347c1ac68bc66229574ab009d7"
     },
     "docs/architecture/09-记忆与压缩.md": {
       "role": "index",
@@ -3852,9 +3852,9 @@
     },
     "packaging/installer/enable_resident.py": {
       "role": "index",
-      "sha256": "888646011c6e358f62a679494429889da03884d1df615fced14553d28c589485",
-      "size": 2604,
-      "normalized_sha256": "888646011c6e358f62a679494429889da03884d1df615fced14553d28c589485"
+      "sha256": "45dce53436a82590d152a6ea081cba26bbfea85276d4030a6cd2eded24ce5e53",
+      "size": 5345,
+      "normalized_sha256": "45dce53436a82590d152a6ea081cba26bbfea85276d4030a6cd2eded24ce5e53"
     },
     "packaging/installer/fetch_uv.ps1": {
       "role": "index",
@@ -5434,9 +5434,9 @@
     },
     "tests/test_enable_resident.py": {
       "role": "observe",
-      "sha256": "eae4e8882e91b6f084478d1321c0927130260a623011cc839f56ccb1dff3c053",
-      "size": 1945,
-      "normalized_sha256": "eae4e8882e91b6f084478d1321c0927130260a623011cc839f56ccb1dff3c053"
+      "sha256": "4d312eea6e62398836829116050340333451ba05550ecf563849e2df2cd6daa4",
+      "size": 2809,
+      "normalized_sha256": "4d312eea6e62398836829116050340333451ba05550ecf563849e2df2cd6daa4"
     },
     "tests/test_engine_split_guards.py": {
       "role": "observe",
