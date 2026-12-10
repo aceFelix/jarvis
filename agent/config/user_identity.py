@@ -313,9 +313,12 @@ def restore_backup(path: Path | str | None = None) -> tuple[bool, str]:
 
 
 def address_text(identity: UserIdentity | None = None) -> str:
-    """当前应使用的称呼：显式称呼 > 姓名 > 中性“您”。"""
+    """当前应使用的称呼：显式称呼优先，未设置时用中性“您”。
+
+    姓名只用于身份展示，不自动当成称呼——用户没填称呼时不替用户决定。
+    """
     current = identity or load_identity()
-    return current.address or current.name or "您"
+    return current.address or "您"
 
 
 def gender_label(gender: str) -> str:
@@ -351,17 +354,6 @@ def should_ask_identity(
     return load_identity(target).onboarding_status not in VALID_STATUSES
 
 
-def _default_address(name: str, gender: str) -> str:
-    """首启第三问的建议值；只是输入默认值，不替用户决定。"""
-    if not name:
-        return "您"
-    if gender == GENDER_MALE:
-        return f"{name}先生"
-    if gender == GENDER_FEMALE:
-        return f"{name}女士"
-    return name
-
-
 def run_identity_onboarding(ui: Any, path: Path | str | None = None) -> bool:
     """交互式首启三问；返回是否成功写盘。
 
@@ -390,16 +382,13 @@ def run_identity_onboarding(ui: Any, path: Path | str | None = None) -> bool:
         if error:
             ui.warn(error)
             gender = ""
-        suggestion = _default_address(name, gender)
         address_raw = ui.ask_user(
-            f"3. 您希望贾维斯怎么称呼您（回车使用建议：{suggestion}）"
+            "3. 您希望贾维斯怎么称呼您（如 先生）"
         )
         address, error = validate_text("address", address_raw, MAX_ADDRESS_CHARS)
         if error:
             ui.warn(error)
             address = ""
-        if not address and (name or gender):
-            address = suggestion
     except (EOFError, KeyboardInterrupt):
         identity.onboarding_status = STATUS_DECLINED
         ok, message = save_identity(identity, path)

@@ -84,7 +84,7 @@ def test_set_updates_file_and_rebuilds_prompt_with_runtime_model(ctx):
     current = identity.load_identity()
     assert current.name == "Felix"
     assert current.onboarding_status == identity.STATUS_COMPLETED
-    assert ctx.loop.prompts == ["prompt:Felix"]
+    assert ctx.loop.prompts == ["prompt:您"]
     assert ctx.calls[-1]["model_name"] == "runtime-model"
 
 

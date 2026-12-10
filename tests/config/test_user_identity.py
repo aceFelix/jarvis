@@ -146,5 +146,5 @@ def test_restore_without_backup_reports_failure(tmp_path):
 
 def test_address_text_falls_back_without_gender_assumption():
     assert ui.address_text(ui.UserIdentity()) == "您"
-    assert ui.address_text(ui.UserIdentity(name="Felix")) == "Felix"
+    assert ui.address_text(ui.UserIdentity(name="Felix")) == "您"
     assert ui.address_text(ui.UserIdentity(name="Felix", address="老板")) == "老板"

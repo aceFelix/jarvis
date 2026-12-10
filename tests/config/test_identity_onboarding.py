@@ -63,16 +63,30 @@ def test_non_interactive_and_env_skip_do_not_ask(target, monkeypatch):
     assert ui.should_ask_identity(target, can_prompt=True) is False
 
 
-def test_onboarding_saves_confirmed_address(target, monkeypatch):
+def test_onboarding_saves_entered_address(target, monkeypatch):
     monkeypatch.setattr(ui, "_can_prompt_impl", lambda: True)
-    fake = _UI(["Felix", "男", ""])
+    fake = _UI(["Felix", "男", "先生"])
 
     assert ui.run_identity_onboarding(fake, target) is True
     identity = ui.load_identity(target)
     assert identity.name == "Felix"
     assert identity.gender == ui.GENDER_MALE
-    assert identity.address == "Felix先生"
+    assert identity.address == "先生"
     assert identity.onboarding_status == ui.STATUS_COMPLETED
+
+
+def test_onboarding_blank_address_is_not_auto_filled(target, monkeypatch):
+    """第三问只展示“如 先生”，不替用户生成称呼。"""
+    monkeypatch.setattr(ui, "_can_prompt_impl", lambda: True)
+    fake = _UI(["Felix", "男", ""])
+
+    assert ui.run_identity_onboarding(fake, target) is True
+    identity = ui.load_identity(target)
+    assert identity.address == ""
+    address_prompt = next(p for p in fake.prompts if "称呼" in p)
+    assert "如 先生" in address_prompt
+    assert "Felix" not in address_prompt
+    assert "建议" not in address_prompt
 
 
 def test_onboarding_gender_prompt_is_chinese_only(target, monkeypatch):
@@ -106,7 +120,7 @@ def test_onboarding_other_gender_does_not_add_honorific(target, monkeypatch):
     assert ui.run_identity_onboarding(fake, target) is True
     identity = ui.load_identity(target)
     assert identity.gender == ui.GENDER_OTHER
-    assert identity.address == "Felix"
+    assert identity.address == ""
 
 
 def test_onboarding_rejects_nonbinary_and_keeps_asking(target, monkeypatch):
