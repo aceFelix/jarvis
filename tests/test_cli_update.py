@@ -69,3 +69,25 @@ def test_pip_upgrade_reports_restart(monkeypatch, capsys):
 
     assert update_commands.run_update_cli() == 0
     assert "重新启动" in capsys.readouterr().out
+
+
+def test_installer_spawn_is_visible(monkeypatch, tmp_path):
+    """升级安装器不能再被 /SILENT 或 CREATE_NO_WINDOW 藏掉。"""
+    import agent.update as upd
+
+    seen: dict = {}
+
+    def _popen(args, **kwargs):
+        seen["args"] = args
+        seen["kwargs"] = kwargs
+        return object()
+
+    monkeypatch.setattr(upd.subprocess, "Popen", _popen)
+    upd._spawn_deferred_installer(
+        tmp_path / "Jarvis-Setup-2.8.7.exe", tmp_path, tmp_path / "upgrade.log"
+    )
+
+    assert "/SILENT" not in seen["args"]
+    assert "/SUPPRESSMSGBOXES" not in seen["args"]
+    assert "creationflags" not in seen["kwargs"]
+    assert any(str(arg).startswith("/WAITPID=") for arg in seen["args"])

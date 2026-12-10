@@ -261,7 +261,7 @@ def detect_installer() -> str:
     @return "installer" / "pip" / "uv" / "editable" / "unknown"
     """
     # Windows 安装器渠道优先：venv 里没有 pip，pip 升级一定失败，
-    # 必须走“下载新版 Setup → 退出后静默升级”的路径（P2）。
+    # 必须走“下载新版 Setup → 退出后打开安装器”的路径（P2）。
     if install_root() is not None:
         return "installer"
     if not _dist_available():
@@ -373,6 +373,10 @@ def _spawn_deferred_installer(setup: Path, app_dir: Path, log: Path) -> None:
     旧实现用后台 PowerShell 等进程退出再启动安装器；实测该后台子进程可能
     不存活，导致“下载成功但永远没升级”。现在直接启动安装器，等待逻辑放进
     安装器 InitializeSetup（/WAITPID），GUI 进程不依赖父进程存活。
+
+    升级必须让用户看见安装窗口：``/SILENT`` 会跳过自定义依赖页并可能因
+    ``CurPageChanged`` 而中止（2026-12-10 实机日志确认），所以这里不传
+    ``/SILENT``，也不传 ``CREATE_NO_WINDOW``。
     """
     debug = Path(tempfile.gettempdir()) / "jarvis-upgrade-spawn.log"
     pid = os.getpid()
@@ -382,15 +386,12 @@ def _spawn_deferred_installer(setup: Path, app_dir: Path, log: Path) -> None:
         subprocess.Popen(
             [
                 str(setup),
-                "/SILENT",
-                "/SUPPRESSMSGBOXES",
                 "/NORESTART",
                 f"/DIR={app_dir}",
                 f"/LOG={log}",
                 f"/WAITPID={pid}",
             ],
             close_fds=True,
-            creationflags=0x08000000,  # CREATE_NO_WINDOW
         )
         with debug.open("a", encoding="utf-8") as fh:
             fh.write("spawned ok\n")
@@ -465,8 +466,8 @@ def run_installer_upgrade(
         via = f"镜像 {source.split('/')[2]}"
     return True, (
         f"新版 {ver} 已通过{via}下载并完成 sha256 校验，升级安装器已启动。\n"
-        "退出 jarvis 后会出现安装进度窗口并自动升级；完成后重新执行 "
-        f"`jarvis --version` 应显示 {ver}。\n"
+        "退出 jarvis 后会打开安装器窗口；请按向导完成升级（依赖页会显示下载进度）。\n"
+        f"完成后重新执行 `jarvis --version` 应显示 {ver}。\n"
         f"若 1 分钟后仍是旧版本，请查看安装日志 {log} 与 "
         f"{Path(tempfile.gettempdir()) / 'jarvis-upgrade-spawn.log'}。"
     )
@@ -491,7 +492,7 @@ def upgrade_command() -> list[str] | None:
 def run_upgrade(on_progress=None) -> tuple[bool, str]:
     """执行一键升级（阻塞，供 /update 命令调用）。
 
-    安装器渠道：下载新版 Setup + 校验 + 安排退出后静默升级；
+    安装器渠道：下载新版 Setup + 校验 + 打开可见安装器；
     pip/uv 渠道：直接跑包管理器升级命令。
 
     @return (是否成功/已安排, 子进程输出)

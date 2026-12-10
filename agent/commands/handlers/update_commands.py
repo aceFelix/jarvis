@@ -77,7 +77,7 @@ def _do_upgrade(ctx: CommandContext, latest: str) -> bool:
         return False
 
     ui.info(output)
-    ui.info("jarvis 即将自动退出并开始安装；安装器会显示进度窗口（安装很快，可能一闪而过）。")
+    ui.info("jarvis 即将退出并打开安装器窗口；请按向导完成升级（依赖页会显示下载进度）。")
     time.sleep(1.5)  # 留时间给用户看清提示
     ctx.should_exit = True
     return True
@@ -168,7 +168,7 @@ def run_update_cli() -> int:
 
     ui.info(output)
     if update_mod.detect_installer() == "installer":
-        ui.info("jarvis 即将退出并开始安装；完成后可运行 `jarvis --version` 确认版本。")
+        ui.info("jarvis 即将退出并打开安装器窗口；请按向导完成升级。")
         time.sleep(1.5)
     else:
         ui.info("升级完成，请重新启动 jarvis 生效。")

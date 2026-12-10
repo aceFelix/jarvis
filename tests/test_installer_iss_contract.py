@@ -178,6 +178,12 @@ def test_retry_after_abort_is_allowed():
     assert "uv.exe') then" in text
 
 
+def test_silent_install_does_not_start_custom_page_bootstrap():
+    """静默安装不能在 CurPageChanged 启异步 bootstrap，否则会被推进下一页中止。"""
+    body = _procedure_body(_template(), "procedure CurPageChanged(CurPageID: Integer);")
+    assert "if WizardSilent() then" in body
+
+
 def test_tray_hotkey_shortcut_starts_resident():
     """托盘退出后，开始菜单热键快捷方式必须能重新拉起 resident 进程。"""
     text = _template()

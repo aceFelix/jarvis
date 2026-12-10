@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-08T13:08:44Z",
-  "updated_at": "2026-12-10T15:11:40Z",
+  "updated_at": "2026-12-10T15:54:40Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -497,9 +497,9 @@
     },
     "agent/commands/handlers/update_commands.py": {
       "role": "index",
-      "sha256": "4127252abb42ccf07a7dbbc0b4e8f1357fcca4c24492ac867cf043f307a8d7b1",
-      "size": 6047,
-      "normalized_sha256": "4127252abb42ccf07a7dbbc0b4e8f1357fcca4c24492ac867cf043f307a8d7b1"
+      "sha256": "6924679ad10af163b1d5a307659914612dd38069410a27d289612522174e8fda",
+      "size": 6024,
+      "normalized_sha256": "6924679ad10af163b1d5a307659914612dd38069410a27d289612522174e8fda"
     },
     "agent/commands/handlers/voice_commands.py": {
       "role": "index",
@@ -2504,9 +2504,9 @@
     },
     "agent/update.py": {
       "role": "index",
-      "sha256": "21d7afc23ac3ae43b05e1d678a72236aa8704276656be10d590ef4340dade7e6",
-      "size": 21487,
-      "normalized_sha256": "21d7afc23ac3ae43b05e1d678a72236aa8704276656be10d590ef4340dade7e6"
+      "sha256": "9e6c87e47dcee56216c9b055dd8bd2f3021205e729f1a2da2190f90653761c43",
+      "size": 21649,
+      "normalized_sha256": "9e6c87e47dcee56216c9b055dd8bd2f3021205e729f1a2da2190f90653761c43"
     },
     "agent/utils/filelock.py": {
       "role": "index",
@@ -2744,9 +2744,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "0ff3cd5301e04f11dd39acb9a462bcfb13f4034bc64a667f7dd2bab03f633905",
-      "size": 268548,
-      "normalized_sha256": "0ff3cd5301e04f11dd39acb9a462bcfb13f4034bc64a667f7dd2bab03f633905"
+      "sha256": "f982488b3aec2afcade91ff46428c5677e074a8169e6a7d2902417a97e93ac3b",
+      "size": 268442,
+      "normalized_sha256": "f982488b3aec2afcade91ff46428c5677e074a8169e6a7d2902417a97e93ac3b"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -3864,9 +3864,9 @@
     },
     "packaging/installer/jarvis-setup.iss.in": {
       "role": "index",
-      "sha256": "2d6b129bd553f62df6fa0b8afc387858250fd09b372bb394ff58926267b2a63c",
-      "size": 32655,
-      "normalized_sha256": "2d6b129bd553f62df6fa0b8afc387858250fd09b372bb394ff58926267b2a63c"
+      "sha256": "bb336c69e9625798b9bf6a06eacca0b1118f595271c436ceead1dd6dd34c0d8e",
+      "size": 32862,
+      "normalized_sha256": "bb336c69e9625798b9bf6a06eacca0b1118f595271c436ceead1dd6dd34c0d8e"
     },
     "packaging/installer/languages/ChineseSimplified.isl": {
       "role": "index",
@@ -5416,9 +5416,9 @@
     },
     "tests/test_cli_update.py": {
       "role": "observe",
-      "sha256": "3d2d4ed151463ff17f2fad667536b3c9816442a65932220ebb7a213b91536be2",
-      "size": 2334,
-      "normalized_sha256": "3d2d4ed151463ff17f2fad667536b3c9816442a65932220ebb7a213b91536be2"
+      "sha256": "a56f8a99dc39bde926e24f43ae79f12b659302ce7119223637716e0b82d6bc07",
+      "size": 3036,
+      "normalized_sha256": "a56f8a99dc39bde926e24f43ae79f12b659302ce7119223637716e0b82d6bc07"
     },
     "tests/test_command_router.py": {
       "role": "observe",
@@ -5452,9 +5452,9 @@
     },
     "tests/test_installer_iss_contract.py": {
       "role": "observe",
-      "sha256": "a6bafee36ebcf34213779b3fc3b63a0da052bdeedb974e4b23c5b6dd6ba152bd",
-      "size": 8614,
-      "normalized_sha256": "a6bafee36ebcf34213779b3fc3b63a0da052bdeedb974e4b23c5b6dd6ba152bd"
+      "sha256": "6402000ec14e27b25d0ae371e4f168cfa170a4d115544a573d0db80a06d7455f",
+      "size": 8919,
+      "normalized_sha256": "6402000ec14e27b25d0ae371e4f168cfa170a4d115544a573d0db80a06d7455f"
     },
     "tests/test_md_link_checker.py": {
       "role": "observe",

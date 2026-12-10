@@ -712,6 +712,10 @@ end;
 
 procedure CurPageChanged(CurPageID: Integer);
 begin
+  // 静默安装没有可视向导；依赖安装统一交给 PrepareToInstall，
+  // 否则这里会启动异步 bootstrap 后立刻被 Inno 推进下一页而中止。
+  if WizardSilent() then
+    Exit;
   // 注意：这里也不能读 {app}（wpSelectDir 页显示时仍未初始化，会报 73:53）。
   // IsUpgrade 统一在 WriteBootstrapArgs 里算。
   if (CustomPage <> nil) and (CurPageID = CustomPage.ID) then
