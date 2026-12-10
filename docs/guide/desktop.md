@@ -85,7 +85,7 @@ jarvis --quick                # REPL 快速启动
 `ProactiveHub` 重新接线**：每日简报 / 对话内「提醒我」定时任务 / 截止日期检查到期后，
 经 `proactive_notify` 事件推给 jarvis-desktop 桌面壳播报（聊天气泡 + Windows 系统通知），
 **2026-09 二期起并行用本机 CosyVoice 做待机 TTS 朗读**（复活老 daemon「待机语音」通道：
-对话/语音忙时跳过不打断，提醒加「先生，提醒您：」前缀，简报/截止日期只读前 200 字，
+对话/语音忙时跳过不打断，提醒加「用户设置的称呼，提醒您：」前缀（未设置时只用「提醒您：」），简报/截止日期只读前 200 字，
 `proactive_tts_enabled` 可关，桌面壳设置面板亦可运行时开关——经 `settings.get/set` 写回 settings.toml）。
 因 serve 随桌面壳启停，**播报仅在 `--serve` / 桌面壳运行期间生效**（错过依赖
 `schedule.json` 补偿 + 简报补播窗口，默认 2 小时、`briefing_catchup_window_min` 可配）。

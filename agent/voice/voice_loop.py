@@ -55,9 +55,9 @@ from agent.voice.tts_text import _STANDBY_TAG
 from agent.voice.voice_config import (
     _STANDBY_MAX_SECONDS,
     _STANDBY_SILENCE_SECONDS,
-    _VOICE_MODE_PROMPT,
     _voice_api_key,
     _voice_log,
+    voice_mode_prompt,
 )
 # 词表不再写死：从 [voice] 表解析（留空回退内置默认），并用拼音同音匹配把
 # 「加维思」/「贾伟斯」这类 ASR 近音字也算作叫到了（见 wake_words 模块）。
@@ -718,8 +718,9 @@ async def voice_loop(
     # 追加语音模式指令到 system prompt：让 LLM 理解自然语言退下意图，
     # 用 <standby/> 标记通知系统切换待机。
     try:
-        if hasattr(loop, "_system") and _VOICE_MODE_PROMPT not in loop._system:
-            loop._system = loop._system + _VOICE_MODE_PROMPT
+        prompt = voice_mode_prompt()
+        if hasattr(loop, "_system") and prompt not in loop._system:
+            loop._system = loop._system + prompt
     except Exception:
         pass
 

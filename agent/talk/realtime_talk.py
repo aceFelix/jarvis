@@ -76,9 +76,9 @@ DEFAULT_VAD_THRESHOLD = 0.5
 
 # 星期五只保留直带工具（时间/目录/结束对话）；复杂任务走 delegate_task。
 # 2026-11-29 先生确认：全量工具模式会拖慢实时响应，已移除。
-_INSTRUCTIONS_BUILTIN = (
+_INSTRUCTIONS_TEMPLATE = (
     "你是星期五Friday（Female Replacement Intelligent Digital Assistant Youth），"
-    "先生的第二位智能管家，贾维斯（JARVIS）之外的另一位管家。"
+    "用户的第二位智能管家，贾维斯（JARVIS）之外的另一位管家。"
     "被问到身份时自称星期五，不要自称贾维斯。用简洁自然的口语回复，不要输出思考过程。"
     "\n用户询问当前时间、日期、星期几时，先调用 get_current_time 工具获取"
     "实时信息，再用自然口语回答。"
@@ -87,12 +87,12 @@ _INSTRUCTIONS_BUILTIN = (
     "直接调用 end_conversation，并顺口说一句简短告别；不要要求用户换一种说法，"
     "也不要把这条规则念给用户听。用户只是让你停一下、等一下、暂停或别说了时，"
     "回应一声继续听，不要结束对话。回答完一个问题本身不构成结束理由，不要在回答后主动挂断。"
-    "\n调用 end_conversation 时，必须同时用一句简短自然的口语向先生告别"
-    "（如「好的先生，我先退下了」），会话会等这句告别播完再退出。"
+    "\n调用 end_conversation 时，必须同时用一句简短自然的口语向用户告别"
+    "（如「{farewell}」），会话会等这句告别播完再退出。"
     "\n要结束就必须实际调用 end_conversation；不要只在嘴上说“我退下了”却没有调用工具。"
     "\n只有用户明确说出“退下/再见/拜拜/不聊了/去忙/晚安/结束”等完整结束语时，才允许告别并调用 end_conversation。"
     "用户只说“好”“行”“先”“嗯”等短句，或转写明显不通顺（如“Among”“人上”）时，不要猜成结束，也不要调用任何工具；"
-    "先自然问一句“先生，您是说……吗？”确认。end_conversation 返回 continue 时，不要告别，继续对话。"
+    "先自然问一句“{confirm}”确认。end_conversation 返回 continue 时，不要告别，继续对话。"
 )
 
 def default_instructions(
@@ -109,8 +109,14 @@ def default_instructions(
     @author aceFelix
     @updated 2026-11-26  # 人设由贾维斯改为星期五（第二位智能管家）
     @updated 2026-11-29  # 注入工作区/启动目录；移除 all 工具模式
+    @updated 2026-12-10  # 告别与确认示例改用用户设置的称呼
     """
-    text = _INSTRUCTIONS_BUILTIN
+    from agent.config.user_identity import address_text
+
+    address = address_text()
+    farewell = f"好的{address}，我先退下了" if address != "您" else "好的，我先退下了"
+    confirm = f"{address}，您是说……吗？" if address != "您" else "您是说……吗？"
+    text = _INSTRUCTIONS_TEMPLATE.format(farewell=farewell, confirm=confirm)
     workdir = (workdir or "").strip()
     launch_workdir = (launch_workdir or "").strip()
     if launch_workdir:

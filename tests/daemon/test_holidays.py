@@ -17,6 +17,7 @@ from datetime import datetime
 
 import pytest
 
+import agent.config.user_identity as identity_mod
 import agent.core.daemon.holidays as hol
 from tests.daemon._fakes import FakeDatetime
 
@@ -26,6 +27,7 @@ def env(monkeypatch):
     """注入固定时钟（默认 2026-01-01 10:00）。"""
     FakeDatetime.set_now("2026-01-01 10:00:00")
     monkeypatch.setattr(hol, "datetime", FakeDatetime)
+    monkeypatch.setattr(identity_mod, "address_text", lambda: "您")
     return hol
 
 
@@ -158,7 +160,14 @@ class TestCheckTomorrowHoliday:
         # 春节前最后一个工作日 2026-02-16（周一），明天 02-17 除夕
         FakeDatetime.set_now("2026-02-16 20:00:00")
         text = hol.check_tomorrow_holiday()
-        assert text == "先生，明天开始放春节（除夕）假，记得安排好手头的事。"
+        assert text == "明天开始放春节（除夕）假，记得安排好手头的事。"
+
+    def test_holiday_uses_user_address(self, env, monkeypatch):
+        """设置称呼后，节假日提醒使用用户档案。"""
+        FakeDatetime.set_now("2026-02-16 20:00:00")
+        monkeypatch.setattr(identity_mod, "address_text", lambda: "Felix先生")
+        text = hol.check_tomorrow_holiday()
+        assert text == "Felix先生，明天开始放春节（除夕）假，记得安排好手头的事。"
 
     def test_already_in_holiday_returns_none(self, env):
         # 2026-02-20 正在春节假期中，明天也是假期 → 不重复提醒
@@ -170,7 +179,7 @@ class TestCheckTomorrowHoliday:
         FakeDatetime.set_now("2026-04-03 20:00:00")  # 明天 04-04 清明（周六）
         monkeypatch.setattr(hol, "is_workday", lambda *a: False)
         text = hol.check_tomorrow_holiday()
-        assert text == "先生，明天是清明节，祝您假期愉快。"
+        assert text == "明天是清明节，祝您假期愉快。"
 
 
 # ---------------------------------------------------------------------------

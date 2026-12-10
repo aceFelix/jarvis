@@ -528,7 +528,11 @@ class SystemMonitor:
         # 提醒过就重置计时（下一轮再从零攒 ``work_break_interval``），
         # 否则每 60 秒都会重算一次并重复告警。
         self._work_start_time = now
+        from agent.config.user_identity import address_text
+
+        address = address_text()
+        prefix = f"{address}，" if address != "您" else ""
         return (
-            f"先生，您已连续工作 {hours} 小时 {minutes} 分钟了。"
+            f"{prefix}您已连续工作 {hours} 小时 {minutes} 分钟了。"
             f"建议起身活动一下，喝杯水，让眼睛休息休息。"
         )

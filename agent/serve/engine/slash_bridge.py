@@ -62,6 +62,7 @@ ALLOWED_COMMANDS: frozenset[str] = frozenset({
     "/mcp",       # MCP 服务器状态
     "/skills",    # 已安装技能列表
     "/memory",    # 画像记忆查看/维护（子命令自带 yes 二次确认，无终端交互）
+    "/me",        # 用户身份查看/纯参数修改；/me init 在桌面只给非交互用法
     "/plugin",    # 插件管理（search/info/install 等均非交互）
     "/plugins",
 })

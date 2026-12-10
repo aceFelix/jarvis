@@ -355,19 +355,37 @@ class TestTtsBroadcast:
         time.sleep(0.2)
         assert fake_tts.instances == []
 
-    def test_reminder_speak_with_prefix(self, fake_tts):
-        """开关开 + 空闲：reminder 加称呼前缀整段播，事件通道不受影响。"""
+    def test_reminder_speak_with_prefix(self, fake_tts, monkeypatch):
+        """开关开 + 空闲：未设置称呼时用中性前缀，事件通道不受影响。"""
+        from agent.config import user_identity
+
+        monkeypatch.setattr(user_identity, "address_text", lambda: "您")
         eq: queue.Queue = queue.Queue()
         h = ProactiveHub(_StubSettings(proactive_tts_enabled=True), eq)
         try:
             h._emit(kind="reminder", title="贾维斯提醒", text="喝水")
             inst = _wait_instance(fake_tts)
             assert inst.spoken.wait(2)
-            assert inst.text == "先生，提醒您：喝水。"   # 口播归一化补了句末句号
+            assert inst.text == "提醒您：喝水。"   # 口播归一化补了句末句号
             assert len(_drain(eq)) == 1
             # TTS 构造参数取自 settings 的 tts_* 字段
             assert inst.kw["model"] == "cosyvoice-v3-flash"
             assert inst.kw["voice"] == "longanlang_v3"
+        finally:
+            h.stop()
+
+    def test_reminder_speak_uses_user_address(self, fake_tts, monkeypatch):
+        """设置称呼后，提醒前缀跟随用户档案。"""
+        from agent.config import user_identity
+
+        monkeypatch.setattr(user_identity, "address_text", lambda: "Felix先生")
+        eq: queue.Queue = queue.Queue()
+        h = ProactiveHub(_StubSettings(proactive_tts_enabled=True), eq)
+        try:
+            h._emit(kind="reminder", title="贾维斯提醒", text="喝水")
+            inst = _wait_instance(fake_tts)
+            assert inst.spoken.wait(2)
+            assert inst.text == "Felix先生，提醒您：喝水。"
         finally:
             h.stop()
 

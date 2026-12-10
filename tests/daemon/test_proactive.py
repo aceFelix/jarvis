@@ -318,10 +318,12 @@ class TestBriefing:
         engine._scheduler_tasks = scheduler_tasks
         return engine, scheduler, notifications
 
-    def _build(self, engine, monkeypatch, holidays=None, scheduler_tasks=None):
+    def _build(self, engine, monkeypatch, holidays=None, scheduler_tasks=None, address="您"):
         """打补丁后组装简报。"""
+        import agent.config.user_identity as identity_mod
         import agent.core.daemon.holidays as hol_mod
 
+        monkeypatch.setattr(identity_mod, "address_text", lambda: address)
         for name, value in (holidays or {}).items():
             monkeypatch.setattr(hol_mod, name, value)
         if scheduler_tasks is not None:
@@ -336,28 +338,35 @@ class TestBriefing:
             "get_holiday_name": lambda: None,
             "is_workday": lambda: True,
         })
-        assert text.startswith("早上好，先生。以下是今日简报：")
+        assert text.startswith("早上好。以下是今日简报：")
+
+    def test_greeting_uses_user_address(self, make_engine, monkeypatch):
+        """设置了称呼时，问候语使用用户档案而不是固定“先生”。"""
+        FakeDatetime.set_now("2026-01-01 08:00:00")
+        engine, _, _ = make_engine()
+        text = self._build(engine, monkeypatch, address="Felix先生")
+        assert text.startswith("早上好，Felix先生。以下是今日简报：")
 
     def test_greeting_late_night(self, make_engine, monkeypatch):
         """深夜时段问候语。"""
         FakeDatetime.set_now("2026-01-01 03:00:00")
         engine, _, _ = make_engine()
-        assert self._build(engine, monkeypatch).startswith("夜深了，先生。")
+        assert self._build(engine, monkeypatch).startswith("夜深了。")
 
     def test_greeting_noon(self, make_engine, monkeypatch):
         FakeDatetime.set_now("2026-01-01 13:00:00")
         engine, _, _ = make_engine()
-        assert self._build(engine, monkeypatch).startswith("中午好，先生。")
+        assert self._build(engine, monkeypatch).startswith("中午好。")
 
     def test_greeting_afternoon(self, make_engine, monkeypatch):
         FakeDatetime.set_now("2026-01-01 16:00:00")
         engine, _, _ = make_engine()
-        assert self._build(engine, monkeypatch).startswith("下午好，先生。")
+        assert self._build(engine, monkeypatch).startswith("下午好。")
 
     def test_greeting_evening(self, make_engine, monkeypatch):
         FakeDatetime.set_now("2026-01-01 20:00:00")
         engine, _, _ = make_engine()
-        assert self._build(engine, monkeypatch).startswith("晚上好，先生。")
+        assert self._build(engine, monkeypatch).startswith("晚上好。")
 
     def test_holiday_branch(self, make_engine, monkeypatch):
         """节假日区块：今天有假日名称。"""
@@ -394,7 +403,7 @@ class TestBriefing:
         text = self._build(engine, monkeypatch, holidays={
             "get_holiday_name": boom,
         })
-        assert text.endswith("祝您今天顺利，先生。")
+        assert text.endswith("祝您今天顺利。")
 
     def test_today_reminders_listed(self, make_engine, monkeypatch):
         """今日待触发提醒应列出，且 proactive 内部任务被排除。"""

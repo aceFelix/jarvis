@@ -179,6 +179,20 @@ def _run_tray(settings: Settings, log: Any) -> int:
     bridge.state.connect(reactor.set_state, Qt.ConnectionType.QueuedConnection)
 
     tray.show("常驻已启动：右键托盘选择 Jarvis voice / Friday talk")
+    # 托盘无 stdin，不能交互式提问；只在首次未设置时提示去终端跑 /me init。
+    try:
+        from agent.config.user_identity import VALID_STATUSES, load_identity
+
+        if load_identity().onboarding_status not in VALID_STATUSES:
+            QTimer.singleShot(
+                1200,
+                lambda: bridge.notify.emit(
+                    "JARVIS",
+                    "尚未设置用户资料；可在终端运行 /me init 设置姓名与称呼。",
+                ),
+            )
+    except Exception:  # noqa: BLE001 - 身份提示失败不能拦住托盘
+        pass
     proactive.start()
 
     # [resident] wake_on_start：常驻即进入 Jarvis voice 待命（默认关）。
