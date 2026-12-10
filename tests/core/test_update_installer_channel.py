@@ -130,7 +130,8 @@ def test_spawn_deferred_installer_uses_waitpid(monkeypatch):
     )
     args = calls[0][0]
     assert any(str(a).startswith("/WAITPID=") for a in args)
-    assert "/SILENT" in args
+    assert "/SILENT" not in args
+    assert "creationflags" not in calls[0][1]
 
 
 def test_run_installer_upgrade_falls_back_to_mirror(tmp_path, monkeypatch):
