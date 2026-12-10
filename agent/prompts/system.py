@@ -20,6 +20,7 @@ from datetime import datetime
 from pathlib import Path
 
 from agent.core.tool import ToolRegistry
+from agent.prompts.identity import identity_section
 from agent.prompts.text_blocks import (
     _BASE_PROMPT,
     _GOAL_SPINE_SECTION,
@@ -288,6 +289,9 @@ def build_system_prompt(
     return "\n".join(
         [
             base,
+            # 用户明确身份紧随基础人设：称呼口径必须先于安全/工具规范生效，
+            # 且值只以结构化数据段进入，不拼进静态正文。
+            identity_section(),
             # 安全与逆向段紧跟静态正文：它是行为定位而不是上下文，越靠前越不会被
             # 后面的工具清单冲淡；同时它是静态文本，不破坏前缀缓存。
             # @author aceFelix

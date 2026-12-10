@@ -32,7 +32,7 @@
 >
 > 「随时为您效劳，先生。」
 
-**J.A.R.V.I.S. 是一个主动陪伴你电脑的 AI 智能管家**——致敬《钢铁侠》里的贾维斯。它常驻你的操作系统，能看、能听、能说、能动手：对话只是入口，**把事情办了才是目的**。你说"下周五前交项目报告"，它登记截止日期并提前提醒你；你说"退下"，它安静待机，第二天早上用一句"先生，早上好"向你播报今日简报。
+**J.A.R.V.I.S. 是一个主动陪伴你电脑的 AI 智能管家**——致敬《钢铁侠》里的贾维斯。它常驻你的操作系统，能看、能听、能说、能动手：对话只是入口，**把事情办了才是目的**。你说"下周五前交项目报告"，它登记截止日期并提前提醒你；你说"退下"，它安静待机，第二天早上用你设置的称呼向你播报今日简报。
 
 > 北极星：让每个人拥有一位真正懂你、主动打理、随叫随到的电脑管家。
 > 不是聊天框，不是语音助手——你还没开口，它已经把事情办了。
@@ -111,7 +111,7 @@
 </tr>
 </table>
 
-<!-- proactive-briefing（主动简报播报「先生，提醒您：」）截图待补，补齐后在此追加一行 -->
+<!-- proactive-briefing（主动简报按用户设置的称呼播报）截图待补，补齐后在此追加一行 -->
 
 </div>
 
@@ -176,6 +176,7 @@ jarvis           # 开聊：自然语言直接说，"/" 弹命令面板，Tab �
 - 默认接阿里云 DashScope（`qwen3.7-plus` 多模态），可 `export DASHSCOPE_API_KEY=sk-xxx` 后直接启动
 - 不想装 Python、只想用图形界面？直接下载 [jarvis-desktop 安装包](https://github.com/aceFelix/jarvis-desktop/releases/latest)（Windows，免装 Python 双击即用）
 - 所有配置在 `~/.jarvis/`（settings.toml + models.toml），`/mode` 切换权限模式，`/think` 调深度思考
+- **首次启动会询问姓名、性别与希望贾维斯怎么称呼你**，只问一次；之后用 `/me` 查看或修改，称呼会同步到提示词、语音与主动播报
 - **懒得改配置就直接说**：“太吵了”“每天 7:15 给我出简报”“把我切窗口的记录关掉”——它自己改配置并当场生效，回执含原值多少、怎么 `/undo` 回退；沙箱开关与凭据一律拒绝（那是它该守的护栏）
 - 遇到功能不可用？`jarvis --doctor` 一键诊断依赖与配置；想知道它现在**到底能干什么、缺什么**，开聊后打 `/health caps`（加 `--deep` 让它真起一次浏览器给你看证据），缺的内核可以 `/repair` 让它自己装回来
 - 只装了核心依赖时，GUI / 浏览器 / 摄像头 / 语音这些可选能力按 9 个 extras 组安装（`gui` `browser` `mcp` `camera` `vision` `voice` `daemon` `resident` `wechat`）：`pip install "jarvis-agent[browser,gui,voice]"`，全部分组见 [安装指南](docs/guide/installation.md)；**playwright 的浏览器内核不在 pip 依赖里**，装完包还要 `python -m playwright install chromium`，或直接让 `/health caps browser.selfcheck --repair` 代跑

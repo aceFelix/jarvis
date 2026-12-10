@@ -604,7 +604,7 @@ RPC 可临时传 `minutes`）签一条限定范围的授权租约，查看与提
 | `briefing_enabled` | `true` | 每日简报开关；桌面壳设置面板可运行时开关（`settings.set` 落盘 + ProactiveHub 调度热重注册，无需重启） |
 | `briefing_time` | `"08:30"` | 每日简报时间 HH:MM；桌面壳设置面板可运行时改（同上，改完即按新时间重注册） |
 | `briefing_catchup_window_min` | `120` | 简报补播窗口（分钟）：启动时错过 ≤ 此值才补播一次；≤0 关闭补播 |
-| `proactive_tts_enabled` | `true` | 待机 TTS 朗读：到期播报并行用本机 CosyVoice 朗读；对话/语音忙时跳过不打断；提醒加「先生，提醒您：」前缀，简报/截止日期只读前 200 字；音色/音量复用 `tts_model`/`tts_voice`/`tts_volume` 等，API Key 走 `_voice_api_key`（DashScope 专用）；需 `pip install "jarvis-agent[voice]"` 依赖，缺失时静默降级不影响事件通道；桌面壳设置面板可运行时开关（`settings.set` 先落盘本字段再改运行时，重启保持） |
+| `proactive_tts_enabled` | `true` | 待机 TTS 朗读：到期播报并行用本机 CosyVoice 朗读；对话/语音忙时跳过不打断；提醒加「用户设置的称呼，提醒您：」前缀（未设置时只用「提醒您：」），简报/截止日期只读前 200 字；音色/音量复用 `tts_model`/`tts_voice`/`tts_volume` 等，API Key 走 `_voice_api_key`（DashScope 专用）；需 `pip install "jarvis-agent[voice]"` 依赖，缺失时静默降级不影响事件通道；桌面壳设置面板可运行时开关（`settings.set` 先落盘本字段再改运行时，重启保持） |
 | `deadline_enabled` | `true` | 截止日期分级提醒开关；桌面壳设置面板可运行时开关（调度热重注册） |
 | `deadline_check_time` | `"09:00"` | 每日检查截止日期的时间 HH:MM；桌面壳设置面板可运行时改 |
 | `calendar_enabled` | `false` | 日历集成总开关；开且配好 `backend` / `ics_path` 后，每日简报里会出现「今日日程」。真正决定“读不读”的是它，感知层的 `[percept] calendar_enabled` 管的是“事件要不要进总线” |

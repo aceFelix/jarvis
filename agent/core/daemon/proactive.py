@@ -580,17 +580,20 @@ class ProactiveEngine:
         lines: list[str] = []
 
         # 问候
+        from agent.config.user_identity import address_text
+
+        address = address_text()
         hour = datetime.now().hour
         if hour < 6:
-            greeting = "夜深了，先生"
+            greeting = f"夜深了，{address}" if address != "您" else "夜深了"
         elif hour < 12:
-            greeting = "早上好，先生"
+            greeting = f"早上好，{address}" if address != "您" else "早上好"
         elif hour < 14:
-            greeting = "中午好，先生"
+            greeting = f"中午好，{address}" if address != "您" else "中午好"
         elif hour < 18:
-            greeting = "下午好，先生"
+            greeting = f"下午好，{address}" if address != "您" else "下午好"
         else:
-            greeting = "晚上好，先生"
+            greeting = f"晚上好，{address}" if address != "您" else "晚上好"
 
         lines.append(f"{greeting}。以下是今日简报：")
         lines.append("")
@@ -660,7 +663,8 @@ class ProactiveEngine:
             except Exception:
                 pass
 
-        lines.append("\n祝您今天顺利，先生。")
+        closing = f"祝您今天顺利，{address}。" if address != "您" else "祝您今天顺利。"
+        lines.append(f"\n{closing}")
         return "\n".join(lines)
 
     # ---- 截止日期检查 ----

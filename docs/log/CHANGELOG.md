@@ -20,6 +20,17 @@
 
 ## [Unreleased]
 
+### 新增（用户身份首启与动态称呼）
+
+- 首次交互式启动新增姓名 / 性别 / 称呼三问，存 `~/.jarvis/user.json`；
+- 新增 `/me` 查看与修改命令，支持 set / clear / reset / undo / init；
+- system prompt 增加动态「用户身份」段，静态提示词与运行时播报/语音移除写死的
+  `aceFelix` / `艾斯` / `先生`；未设置时统一用“您”；
+- 性别提供男 / 女 / 其他 / 不想说 / 跳过，并接受 male / female / man / woman /
+  other / undisclosed / prefer not to say 等英文输入；不提供“非二元”选项；
+- resident / serve 不阻塞提问，只做一次性提示；
+- 新增存储、首启、prompt、命令与运行时称呼测试。
+
 ## [2.7.9] — 2026-12-09
 
 ### 改进（安装器依赖安装可观测性）

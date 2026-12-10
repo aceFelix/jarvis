@@ -259,6 +259,8 @@ window_follow_move = "minimal"  # minimal 只在最小化/屏外时挪；side �
 | `/prefs` | 查看记住的偏好（带条件的「以后…」）；`/prefs suggest` 提炼候选，`accept <id>` 接受，`forget <id>` 取消 |
 | `/init` | 首启引导（厂商 / API Key / 模型，模型实时从厂商拉取可选）；LLM 用别家时还会问一次**语音的阿里云 Key**（可跳过）。换厂商或改多模态用 `/init full` |
 | `/init voice` | 只配/更换语音的阿里云 Key（先展示当前是哪把、从哪来，回车保留现状） |
+| `/me` | 查看姓名、性别与称呼；`/me init` 重跑三问 |
+| `/me set name\|gender\|address <值>` | 修改姓名 / 性别 / 贾维斯对您的称呼 |
 | `/server [目录]` | 一键启动开发服务器 |
 | `/connect-phone` `/phone` | 跨设备协同（手机扫码连接当前会话） |
 | `/connect-wechat` `/wechat` | 微信扫码连接 JARVIS（通过 ClawBot 对话） |

@@ -77,7 +77,7 @@ def _voice_api_key(settings) -> str:
 # ---- 语音模式 system prompt 追加 ----
 # 让 LLM 理解自然语言退下意图（"不聊了"/"闭嘴"/"去忙吧"等），用 <standby/> 标记
 # 通知系统切换待机。比硬编码关键词更智能，能覆盖任意表达方式。
-_VOICE_MODE_PROMPT = """
+_VOICE_MODE_TEMPLATE = """
 
 # 语音模式特殊指令
 
@@ -89,7 +89,7 @@ _VOICE_MODE_PROMPT = """
 例如："退下"、"不聊了"、"你可以闭嘴了"、"行了去忙吧"、"拜拜"、"先这样"、
 "去休息"、"不用了"、"我要忙了"、"先这样吧"等——请：
 
-1. 说一句简短礼貌的告别语（如"好的先生，我先退下了，有事随时叫我"）
+1. 说一句简短礼貌的告别语（如"{farewell}"）
 2. 在告别语之后紧接 <standby/> 标记作为回复的结尾
 
 要求：
@@ -113,3 +113,19 @@ _VOICE_MODE_PROMPT = """
 - **正文只输出给用户听的最终回答**，不要在正文里写"用户问的是..."、"我应该..."
   等分析性内容——这些放到 reasoning_content 里去思考
 """
+
+
+def voice_mode_prompt() -> str:
+    """返回语音模式追加提示；告别示例使用用户设置的称呼。
+
+    @author aceFelix
+    @since 2026-12-10
+    """
+    from agent.config.user_identity import address_text
+
+    address = address_text()
+    farewell = (
+        f"好的{address}，我先退下了，有事随时叫我"
+        if address != "您" else "好的，我先退下了，有事随时叫我"
+    )
+    return _VOICE_MODE_TEMPLATE.format(farewell=farewell)

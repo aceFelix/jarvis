@@ -120,6 +120,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="检查依赖安装状态（Python 包 / 系统级依赖 / 配置文件）",
     )
     p.add_argument(
+        "--no-identity",
+        action="store_true",
+        dest="no_identity",
+        help="跳过首次启动的用户资料三问（姓名/性别/称呼）",
+    )
+    p.add_argument(
         "--no-update-check",
         action="store_true",
         dest="no_update_check",

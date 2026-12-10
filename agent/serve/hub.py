@@ -68,7 +68,14 @@ _DEADLINE_PREFIX = "📋 截止日期提醒"
 # 只播前 200 字 + 引导后缀；提醒类加称呼前缀整段播。
 _TTS_TEXT_LIMIT = 200
 _TTS_MORE_SUFFIX = "……详细内容请查看桌面壳。"
-_REMINDER_PREFIX = "先生，提醒您："
+
+
+def _reminder_prefix() -> str:
+    """提醒播报前缀：调用期读取用户称呼，未设置时保持中性。"""
+    from agent.config.user_identity import address_text
+
+    address = address_text()
+    return f"{address}，提醒您：" if address != "您" else "提醒您："
 
 logger = logging.getLogger("jarvis.serve.hub")
 
@@ -719,8 +726,8 @@ class ProactiveHub:
     def _speak_worker(self, kind: str, text: str) -> None:
         """TTS 朗读工作线程：清洗文本 → 按 kind 截断 → CosyVoice 整段播放。
 
-        口径复刻老 daemon NotificationMixin：reminder 加「先生，提醒您：」
-        前缀整段播；briefing/deadline 超 200 字只播前 200 字 + 引导后缀。
+        口径复刻老 daemon NotificationMixin：reminder 加用户设置的称呼前缀整段播；
+        briefing/deadline 超 200 字只播前 200 字 + 引导后缀。
         语音依赖缺失（dashscope/pyaudio 未装）或朗读失败静默降级，
         不影响事件通道与调度器。
 
@@ -737,7 +744,7 @@ class ProactiveHub:
             if not cleaned:
                 return
             if kind == "reminder":
-                speak_text = f"{_REMINDER_PREFIX}{cleaned}"
+                speak_text = f"{_reminder_prefix()}{cleaned}"
             else:
                 speak_text = cleaned[:_TTS_TEXT_LIMIT]
                 if len(cleaned) > _TTS_TEXT_LIMIT:

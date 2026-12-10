@@ -21,6 +21,28 @@ from agent.config.settings import load_settings
 from agent.permissions import parse_mode
 
 
+def _maybe_run_identity_onboarding(args) -> None:
+    """普通交互式启动时补问用户资料；诊断/serve/显式跳过一律不问。"""
+    if (
+        getattr(args, "serve", False)
+        or getattr(args, "config_show", False)
+        or getattr(args, "no_identity", False)
+    ):
+        return
+    from agent.config import user_identity
+
+    if not user_identity.should_ask_identity():
+        return
+    from agent.ui.cli import RichCLI
+
+    ui = RichCLI(verbose=False, boot_animation=False)
+    try:
+        user_identity.run_identity_onboarding(ui)
+    except KeyboardInterrupt:
+        # run_identity_onboarding 已把取消落成 declined；这里只防止继续向上打断启动。
+        pass
+
+
 def main(argv: list[str] | None = None) -> int:
     """程序主入口：先路由独立模式，再进入 REPL / serve。
 
@@ -168,6 +190,9 @@ def main(argv: list[str] | None = None) -> int:
                 follow_launch_cwd=True,
             )
             settings = settings.with_overrides(**overrides)
+
+    # 身份引导独立于模型配置：模型早已配好的老用户也会被问一次。
+    _maybe_run_identity_onboarding(args)
 
     # 查看当前生效配置
     if args.config_show:

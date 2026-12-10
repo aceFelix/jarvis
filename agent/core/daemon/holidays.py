@@ -183,8 +183,12 @@ def check_tomorrow_holiday() -> str | None:
     如果明天是节假日第一天（今天是工作日），返回"明天 XX 放假"提醒。
     如果明天不是节假日或明天已在假期中，返回 None（不打扰）。
 
-    Returns: 提醒文本（如"先生，明天是元旦节，记得放假"），或 None。
+    Returns: 提醒文本（如"明天是元旦节，记得放假"），或 None。
     """
+    from agent.config.user_identity import address_text
+
+    address = address_text()
+    prefix = f"{address}，" if address != "您" else ""
     now = datetime.now()
     tomorrow = now + timedelta(days=1)
     tomorrow_str = tomorrow.strftime("%Y-%m-%d")
@@ -210,9 +214,9 @@ def check_tomorrow_holiday() -> str | None:
     if is_first_day:
         # 判断是放假前一天（工作日晚上提醒）还是假期前最后一天
         if is_workday(today_str):
-            return f"先生，明天开始放{tomorrow_holiday}假，记得安排好手头的事。"
+            return f"{prefix}明天开始放{tomorrow_holiday}假，记得安排好手头的事。"
         else:
-            return f"先生，明天是{tomorrow_holiday}，祝您假期愉快。"
+            return f"{prefix}明天是{tomorrow_holiday}，祝您假期愉快。"
 
     return None
 
