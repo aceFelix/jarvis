@@ -1,6 +1,6 @@
 {
   "name": "@acefelix/jarvis",
-  "version": "2.8.6",
+  "version": "2.8.7",
   "description": "J.A.R.V.I.S — 你的钢铁侠同款桌面 AI 助手。可对话、可操作电脑、可后台常驻、能听会说，内置 76 个工具（MCP、插件与 harness 不计入）、多模型动态切换。",
   "keywords": [
     "ai-agent",
