@@ -200,10 +200,7 @@ def normalize_gender(value: Any) -> tuple[str, str]:
         allowed = "、".join(GENDER_LABELS[item] for item in (
             GENDER_MALE, GENDER_FEMALE, GENDER_OTHER, GENDER_UNDISCLOSED,
         ))
-        return "", (
-            f"gender 只接受：{allowed}；也支持 male/female/man/woman/"
-            "other/undisclosed/prefer not to say（或留空）"
-        )
+        return "", f"gender 只接受：{allowed}（或留空）"
     return _GENDER_ALIASES[text], ""
 
 
@@ -387,7 +384,7 @@ def run_identity_onboarding(ui: Any, path: Path | str | None = None) -> bool:
             ui.warn(error)
             name = ""
         gender_raw = ui.ask_user(
-            "2. 您的性别（男 / 女 / 其他 / 不想说；也支持 man / woman / other / undisclosed）"
+            "2. 您的性别（男 / 女 / 其他 / 不想说 / 回车跳过）"
         )
         gender, error = normalize_gender(gender_raw)
         if error:

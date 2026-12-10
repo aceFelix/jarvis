@@ -20,6 +20,7 @@ class _UI:
         self.infos: list[str] = []
         self.warns: list[str] = []
         self.printed: list[str] = []
+        self.prompts: list[str] = []
         self._console = SimpleNamespace(print=self._print)
 
     def _print(self, *args, **_kwargs) -> None:
@@ -31,9 +32,10 @@ class _UI:
     def warn(self, text: str) -> None:
         self.warns.append(text)
 
-    def ask_user(self, _prompt: str = "") -> str:
+    def ask_user(self, prompt: str = "") -> str:
         if self.error is not None:
             raise self.error
+        self.prompts.append(prompt)
         return self.answers.pop(0) if self.answers else ""
 
 
@@ -71,6 +73,19 @@ def test_onboarding_saves_confirmed_address(target, monkeypatch):
     assert identity.gender == ui.GENDER_MALE
     assert identity.address == "Felix先生"
     assert identity.onboarding_status == ui.STATUS_COMPLETED
+
+
+def test_onboarding_gender_prompt_is_chinese_only(target, monkeypatch):
+    """英文别名只兼容输入，不在中文界面展示。"""
+    monkeypatch.setattr(ui, "_can_prompt_impl", lambda: True)
+    fake = _UI(["Felix", "man", ""])
+
+    assert ui.run_identity_onboarding(fake, target) is True
+    gender_prompt = next(p for p in fake.prompts if "性别" in p)
+    assert "男 / 女 / 其他 / 不想说" in gender_prompt
+    assert "man" not in gender_prompt
+    assert "woman" not in gender_prompt
+    assert ui.load_identity(target).gender == ui.GENDER_MALE
 
 
 def test_onboarding_all_blank_is_skipped(target, monkeypatch):

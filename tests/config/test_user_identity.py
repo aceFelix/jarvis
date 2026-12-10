@@ -106,6 +106,8 @@ def test_gender_aliases_and_nonbinary_is_rejected():
     clean, error = ui.normalize_gender("非二元")
     assert clean == ""
     assert "只接受" in error
+    assert "male" not in error
+    assert "woman" not in error
 
 
 def test_patch_rejects_unknown_field_and_keeps_file_unchanged(tmp_path):
