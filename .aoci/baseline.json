@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-08T13:08:44Z",
-  "updated_at": "2026-12-11T17:38:32Z",
+  "updated_at": "2026-12-11T17:40:18Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -59,9 +59,9 @@
     },
     ".gitignore": {
       "role": "index",
-      "sha256": "7ed9787d7bd106e5e2cf6f02899610762d6dd758daf519461be23043f185233d",
-      "size": 1080,
-      "normalized_sha256": "7ed9787d7bd106e5e2cf6f02899610762d6dd758daf519461be23043f185233d"
+      "sha256": "e260ec2181e482cf5ace6d43e8ac83f781d875ab207d3cae1a44e99884f201ad",
+      "size": 1194,
+      "normalized_sha256": "e260ec2181e482cf5ace6d43e8ac83f781d875ab207d3cae1a44e99884f201ad"
     },
     ".gitleaks.toml": {
       "role": "index",
