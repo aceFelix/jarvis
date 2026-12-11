@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-08T13:08:44Z",
-  "updated_at": "2026-12-11T16:42:46Z",
+  "updated_at": "2026-12-11T17:18:05Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -1634,9 +1634,9 @@
     },
     "agent/resident/shortcut.py": {
       "role": "index",
-      "sha256": "a26cfa6615a6c746096d9a26d445ab5fd91a4b10ca3513c325bf568b704ab9db",
-      "size": 10840,
-      "normalized_sha256": "a26cfa6615a6c746096d9a26d445ab5fd91a4b10ca3513c325bf568b704ab9db"
+      "sha256": "1a9140e9d1a749e9eba7a50708c0a9619f907c26576104b8acbbd86d2ec30b82",
+      "size": 10913,
+      "normalized_sha256": "1a9140e9d1a749e9eba7a50708c0a9619f907c26576104b8acbbd86d2ec30b82"
     },
     "agent/resident/single_instance.py": {
       "role": "index",

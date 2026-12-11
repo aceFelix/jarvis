@@ -1,6 +1,6 @@
 # 终端 · 驾驶舱 · 爬虫窗
 
-> [修复与复盘日志索引](../README.md) 的第 9 类，共 16 篇。
+> [修复与复盘日志索引](../README.md) 的第 9 类，共 17 篇。
 > 新增一篇时在本表补一行；文件名与路径保持 `<主题>-<简短描述>-fix.md`。
 
 | 文件 | 主题 |
@@ -21,3 +21,4 @@
 | [maximized-boot-resize-garble-fix.md](maximized-boot-resize-garble-fix.md) | 最大化启动后缩窗画面错乱 |
 | [doctor-install-cmd-markup-fix.md](doctor-install-cmd-markup-fix.md) | `--doctor` 安装命令的 extras 被 Rich 吃掉 |
 | [doctor-redirect-encoding-fix.md](doctor-redirect-encoding-fix.md) | `--doctor > log.txt` 崩（GBK 严格编码） |
+| [desktop-icon-size-cache-fix.md](desktop-icon-size-cache-fix.md) | 桌面图标小一圈（图标缓存未失效） |

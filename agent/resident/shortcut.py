@@ -88,8 +88,9 @@ def _draw_icon():
     px = size * s
     img = Image.new("RGBA", (px, px), (0, 0, 0, 0))
     c = px / 2
-    # SVG→图标比例：A 环外缘 (r112+宽8=120) 映射到 0.80c，其余元素等比
-    k = 0.80 / 120
+    # SVG→图标比例：A 环外缘（r112+宽8=120）映射到 1.0c 撑满画布。
+    # 圆形内切方形时面积只有约 78.5%，已到圆形外观的上限
+    k = 1.0 / 120
 
     def box(r: float) -> list[float]:
         return [c - r, c - r, c + r, c + r]
@@ -114,8 +115,8 @@ def _draw_icon():
             if a1 > a0:
                 d.arc(box(c * outer), start=a0, end=a1, fill=color, width=w)
 
-    # 底：深海军蓝圆（与 A 环外缘齐平，图标占满边界不留深色外环）
-    d.ellipse(box(c * 0.80), fill=(10, 24, 48, 255))
+    # 底：深海军蓝圆（与 A 环外缘齐平，图标撑满画布不留深色外环）
+    d.ellipse(box(c * 1.0), fill=(10, 24, 48, 255))
 
     # A 环（SVG r=112 宽16）：暗底 + 青段 + 亮青高亮 + 品红（左半边）
     # 配色与 gen 同源：SVG 有辉光滤镜叠加，PIL 里 alpha 拉满、色值偏亮一档
