@@ -2,7 +2,7 @@
   <!--
     J.A.R.V.I.S 反应堆横幅（海报风格重制版）。
     风格参照 posters/jarvis-capabilities-poster.png 的反应堆：
-    分段机械环 + 三角核心 + 青/品红撞色 + 刻度轨道，全部动画为 SMIL，浏览器直接渲染。
+    分段机械环 + 倒三角核心 + 青/品红撞色 + 刻度轨道，全部动画为 SMIL，浏览器直接渲染。
     旧版（辉光圆环风）备份于 jarvis-reactor-header.svg.bak。
     @author aceFelix
     @since 2026-12-11
@@ -131,14 +131,14 @@
       <animate attributeName="opacity" values="0.85;1;0.85" dur="3.2s" repeatCount="indefinite"/>
     </circle>
 
-    <!-- 三角核心：外描边三角（海报主视觉） -->
+    <!-- 三角核心：外描边三角（海报主视觉，倒三角：顶点朝下） -->
     <g filter="url(#glow)">
-      <polygon points="0,-30 26,15 -26,15" fill="none" stroke="#dff8ff" stroke-width="3.5"
+      <polygon points="0,30 26,-15 -26,-15" fill="none" stroke="#dff8ff" stroke-width="3.5"
                stroke-linejoin="round" opacity="0.95">
         <animate attributeName="opacity" values="0.8;1;0.8" dur="2.6s" repeatCount="indefinite"/>
       </polygon>
       <!-- 内实心三角：呼吸缩放 -->
-      <polygon points="0,-13 11.5,7 -11.5,7" fill="url(#triFill)" filter="url(#strongGlow)">
+      <polygon points="0,13 11.5,-7 -11.5,-7" fill="url(#triFill)" filter="url(#strongGlow)">
         <animateTransform attributeName="transform" type="scale"
                           values="1;1.12;1" dur="2.6s" repeatCount="indefinite"
                           additive="sum"/>

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-08T13:08:44Z",
-  "updated_at": "2026-12-11T08:14:36Z",
+  "updated_at": "2026-12-11T10:18:27Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -1634,9 +1634,9 @@
     },
     "agent/resident/shortcut.py": {
       "role": "index",
-      "sha256": "784c0b0f7d1fab4bb6cf41bcfc34a69a3f5d24cf45330740e2b8a60184f7afad",
-      "size": 9311,
-      "normalized_sha256": "9e8404b840728987f126d39ed1f17795676aad93cc16104d3ec8bec5960e3664"
+      "sha256": "659e292924dc0c8d2b1c55b02452c4db9426a3beeca3bd0cc090902b33536f68",
+      "size": 9048,
+      "normalized_sha256": "659e292924dc0c8d2b1c55b02452c4db9426a3beeca3bd0cc090902b33536f68"
     },
     "agent/resident/single_instance.py": {
       "role": "index",
@@ -2744,9 +2744,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "11647de4604546edc22fa1d52b516cb529d4977b4716a5addc0bcf58d4f8a6c4",
-      "size": 268280,
-      "normalized_sha256": "11647de4604546edc22fa1d52b516cb529d4977b4716a5addc0bcf58d4f8a6c4"
+      "sha256": "7a8fe64e5fc93e960a3c3035120a27bbd3f96e786a65dc21b41638762a8a0bd3",
+      "size": 268351,
+      "normalized_sha256": "7a8fe64e5fc93e960a3c3035120a27bbd3f96e786a65dc21b41638762a8a0bd3"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -2772,9 +2772,9 @@
     },
     "assets/jarvis-reactor-header.svg": {
       "role": "index",
-      "sha256": "2a8fcacadb36b006625c162390fd9f0bf404f9eb2eb4a0816ebfb9e9dab72785",
-      "size": 10496,
-      "normalized_sha256": "2a8fcacadb36b006625c162390fd9f0bf404f9eb2eb4a0816ebfb9e9dab72785"
+      "sha256": "c22989e959c14ac8320f1757ea81473b5a4ffe95c764ab468ae11518fd58cbbc",
+      "size": 10528,
+      "normalized_sha256": "c22989e959c14ac8320f1757ea81473b5a4ffe95c764ab468ae11518fd58cbbc"
     },
     "assets/screenshots/desktop-workbench0.png": {
       "role": "index",
