@@ -122,7 +122,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument(
         "--doctor",
         action="store_true",
-        help="检查依赖安装状态（Python 包 / 系统级依赖 / 配置文件）",
+        help="检查核心运行时、能力依赖与配置状态（LLM SDK 不等于厂商列表）",
     )
     p.add_argument(
         "--no-identity",

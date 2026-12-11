@@ -194,25 +194,25 @@ jarvis --doctor
 
 | 类别 | 检查项 |
 |---|---|
-| 📦 Python 包 | 语音 / 系统监控 / GUI 工作台 / 浏览器 / 摄像头 / 视觉监控 / MCP / 实时窗口 / 微信 / LLM 核心等可选包，按 extras 组归类并给出 `pip install` 命令 |
-| 🔧 系统级依赖 | Python 版本（>=3.11） / pip / uv（推荐） / Playwright 浏览器 / Edge WebView2 Runtime（Windows） / 麦克风权限提示 |
-| ⚙️ 配置状态 | `~/.jarvis/settings.toml` 是否存在 / API Key 是否配置（不显示 key 内容） / `permissions.yaml` 是否就绪 |
+| 📦 Python 包 | 核心运行时 / LLM SDK / 语音 / GUI / 浏览器 / MCP / 摄像头 / 视觉监控 / 常驻托盘 / 主动感知 / 微信，按 extras 组归类并给出 `pip install` 命令 |
+| 🔧 系统级依赖 | Python 版本（>=3.11） / pip / uv（推荐） / Playwright 浏览器 / 麦克风权限提示 |
+| ⚙️ 配置状态 | `settings.toml` / `models.toml` / 当前厂商与模型摘要 / API Key / `permissions.yaml` / 用户身份 / MCP 配置 / 常驻开关 |
 
 > 包检查用 `importlib.util.find_spec` 探测，不实际 import，避免触发未安装包的副作用日志。
 >
-> `--doctor` 与会话内的 `/health caps` 是**两套互补但不同源**的判断（2026-11-05 实测：
-> `agent/doctor.py` 自带 `_PKG_CHECKS` 表，不读 `agent/capabilities/`）：
+> `LLM SDK` 不是厂商清单：DashScope、DeepSeek、MiniMax 等 OpenAI 兼容接口共用 `openai`；
+> `dashscope` 包只用于语音 TTS/STT。`--doctor` 会在输出顶部明确说明这一点。
 >
-> - `--doctor` 回答「pip 该装哪些组」：逐包给 `pip install "jarvis-agent[<组>]"` 命令，
->   额外查 Python 版本 / pip / uv / Playwright 内核目录 / WebView2 / 配置文件是否存在；
+> `--doctor` 与会话内的 `/health caps` 仍是**两套互补但不同源**的判断：
+>
+> - `--doctor` 回答「pip 该装哪些组、配置是否齐」：逐包给 `pip install "jarvis-agent[<组>]"` 命令，
+>   另查 Python 版本 / pip / uv / Playwright 内核目录 / 模型摘要 / 用户身份 / MCP 配置 / 常驻开关；
 >   退出码 0=全就绪、1=有缺失（`ℹ` 纯提示项不计失败）。
 > - `/health caps` 回答「这些能力现在真能用吗」：逐能力列前置条件的实测证据，还多查
->   `lsp.python`（pylsp 可执行文件）、`secrets.keyring`（keyring 包）、OCR 权重目录这些
->   `--doctor` 不查的东西，另有 `--deep` 冒烟档与 `--repair` 修复入口。
+>   `lsp.python`、`secrets.keyring`、OCR 权重目录，另有 `--deep` 冒烟档与 `--repair` 修复入口。
 >
 > 不确定缺什么时两个都跑：先看 `--doctor` 的缺失包，再看 `/health caps` 哪条能力被
-> 拖到「可用（有缺项）」。彻底同源（让 `--doctor` 改读能力表）已记为后续项，见
-> [能力自检与自我修复 §11](../architecture/20-能力自检与自我修复.md)。
+> 拖到「可用（有缺项）」。
 
 ## 版本更新
 

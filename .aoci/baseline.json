@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-08T13:08:44Z",
-  "updated_at": "2026-12-10T16:20:28Z",
+  "updated_at": "2026-12-11T07:51:36Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -305,9 +305,9 @@
     },
     "agent/cli_args.py": {
       "role": "index",
-      "sha256": "41ec0bd074f441c4ae047709ce47dfc0c7fa9bc850c6f63ffdd560e91213695a",
-      "size": 4793,
-      "normalized_sha256": "41ec0bd074f441c4ae047709ce47dfc0c7fa9bc850c6f63ffdd560e91213695a"
+      "sha256": "f1ad222c477d2d5fa5c23970b7e0c2cb382817922f8b7192a448c2ddb6cc47c1",
+      "size": 4806,
+      "normalized_sha256": "f1ad222c477d2d5fa5c23970b7e0c2cb382817922f8b7192a448c2ddb6cc47c1"
     },
     "agent/cli_dispatch.py": {
       "role": "index",
@@ -1334,9 +1334,9 @@
     },
     "agent/doctor.py": {
       "role": "index",
-      "sha256": "df5fbcb5a60207960aa4e475bb3c097a07222729aedfbb7259812d103058ba9f",
-      "size": 20043,
-      "normalized_sha256": "df5fbcb5a60207960aa4e475bb3c097a07222729aedfbb7259812d103058ba9f"
+      "sha256": "334b4014e9f657032ecc0270909e9292444a2dcd92f2b3c5fff3f6ae75d7e260",
+      "size": 22634,
+      "normalized_sha256": "334b4014e9f657032ecc0270909e9292444a2dcd92f2b3c5fff3f6ae75d7e260"
     },
     "agent/llm/__init__.py": {
       "role": "index",
@@ -2744,9 +2744,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "1ae80200b28b9244c8b157203762c5fd8de574195dd781260067ebd900394af9",
-      "size": 268427,
-      "normalized_sha256": "1ae80200b28b9244c8b157203762c5fd8de574195dd781260067ebd900394af9"
+      "sha256": "71157c7492327df70fbf4dd5f0af2723e7e7b09b3670477eec9c90b510c3706b",
+      "size": 268173,
+      "normalized_sha256": "71157c7492327df70fbf4dd5f0af2723e7e7b09b3670477eec9c90b510c3706b"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -3144,9 +3144,9 @@
     },
     "docs/architecture/20-能力自检与自我修复.md": {
       "role": "index",
-      "sha256": "b78faa9b2210513b08db36fb774003c4edebe6a6a21d6d34f44619af51ff5097",
-      "size": 24855,
-      "normalized_sha256": "b78faa9b2210513b08db36fb774003c4edebe6a6a21d6d34f44619af51ff5097"
+      "sha256": "9eae09df0690fccee95ddbe7603f17f4d12088f428331a7e7148c516dc853ea4",
+      "size": 24973,
+      "normalized_sha256": "9eae09df0690fccee95ddbe7603f17f4d12088f428331a7e7148c516dc853ea4"
     },
     "docs/architecture/21-语音Agent协作与委派.md": {
       "role": "index",
@@ -3192,9 +3192,9 @@
     },
     "docs/guide/installation.md": {
       "role": "index",
-      "sha256": "9f913c09c0a2cdb36de23a684d8f0948700ccb4830aafcdcb20d49fb1766b35a",
-      "size": 13187,
-      "normalized_sha256": "9f913c09c0a2cdb36de23a684d8f0948700ccb4830aafcdcb20d49fb1766b35a"
+      "sha256": "a6fcfc77621138090dcfe63485d72a7283803c6110462f65c183081c8d64045a",
+      "size": 13054,
+      "normalized_sha256": "a6fcfc77621138090dcfe63485d72a7283803c6110462f65c183081c8d64045a"
     },
     "docs/guide/uninstall.md": {
       "role": "index",
@@ -5431,6 +5431,12 @@
       "sha256": "7859f15bf7c8e3f86901f5c610ee597feeb815281bf21f55b80f2bf4e859084f",
       "size": 55915,
       "normalized_sha256": "7859f15bf7c8e3f86901f5c610ee597feeb815281bf21f55b80f2bf4e859084f"
+    },
+    "tests/test_doctor_cli.py": {
+      "role": "observe",
+      "sha256": "b2ea9e9fd5c882b1596efdba02526ea301d24385b64e5d83b75662f420e4ffd5",
+      "size": 3491,
+      "normalized_sha256": "d77cf63bda97846fea949297ebbad6233ff4f3adc6a794843f2ec1e28f34150c"
     },
     "tests/test_enable_resident.py": {
       "role": "observe",

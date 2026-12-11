@@ -1,15 +1,17 @@
-"""依赖健康检查模块（jarvis --doctor）。
+"""依赖健康检查模块（``jarvis --doctor``）。
 
-一键检查 J.A.R.V.I.S 运行所需的全部依赖是否就绪：
-1. Python 可选包（按 extras 组归类）：用 importlib.util.find_spec 探测，不实际 import，
-   避免触发未安装包的副作用（如 pyaudio 缺 portaudio 会冒一堆日志）。
-2. 系统级依赖：Python 版本、pip、uv、Playwright 浏览器、WebView2 Runtime（Windows）等。
-3. 配置文件：settings.toml 是否存在、API key 是否配置、permissions.yaml 是否就绪。
+一键检查 J.A.R.V.I.S 当前架构需要的依赖与配置是否就绪：
 
-输出用 rich 表格渲染，包含功能/包名/状态/安装命令四列，并在末尾汇总通过率。
-不显示任何敏感信息（API key 只输出"已配置/未配置"）。
+1. 核心运行时依赖与 LLM SDK；
+2. 可选能力包（语音、GUI、浏览器、MCP、摄像头、视觉、常驻托盘、主动感知、微信）；
+3. 系统级依赖：Python、pip、uv、Playwright 浏览器与麦克风权限提示；
+4. 配置状态：模型/API Key、权限、用户身份、MCP 配置与常驻开关。
+
+这里的“LLM SDK”不是厂商列表：DashScope、DeepSeek、MiniMax 等兼容接口共用
+``openai`` SDK；``dashscope`` 包只负责语音 TTS/STT。输出不显示任何敏感信息。
 
 @author aceFelix
+@since 2026-12-11
 """
 
 from __future__ import annotations
@@ -18,51 +20,83 @@ import importlib.util
 import os
 import platform
 import shutil
-import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 from rich.console import Console
 from rich.table import Table
 from rich.text import Text
 
-
 # Python 包检查表：(功能, import 名, extras 组)
 # extras 组对应 pyproject.toml [project.optional-dependencies] 中的分组名，
-# "核心依赖" 表示是主依赖（pyproject.toml dependencies），无需 extras 安装。
-# 注意：import 名是 Python 模块名，可能与 pip 包名不同（如 zai-sdk → import zai）。
+# “核心依赖” 表示是主依赖（pyproject.toml dependencies），无需 extras 安装。
+# 注意：这里是 SDK/运行时依赖，不是厂商清单。DashScope、DeepSeek、MiniMax
+# 等 OpenAI 兼容接口共用 openai；dashscope 包只用于语音 TTS/STT。
 _PKG_CHECKS: list[tuple[str, str, str]] = [
-    # LLM 核心依赖（主 dependencies，理论上一定装了）
-    # zai-sdk 的 import 名是 "zai"（项目代码 from zai import ZhipuAiClient）
-    ("LLM 核心", "anthropic", "核心依赖"),
-    ("LLM 核心", "openai", "核心依赖"),
-    ("LLM 核心", "zai", "核心依赖"),
-    # 语音 TTS/STT
+    # 核心运行时依赖
+    ("核心运行时", "pydantic", "核心依赖"),
+    ("核心运行时", "pydantic_settings", "核心依赖"),
+    ("核心运行时", "rich", "核心依赖"),
+    ("核心运行时", "prompt_toolkit", "核心依赖"),
+    ("核心运行时", "yaml", "核心依赖"),
+    ("核心运行时", "websockets", "核心依赖"),
+    ("核心运行时", "bs4", "核心依赖"),
+    # LLM SDK（不是厂商清单）
+    ("LLM SDK", "anthropic", "核心依赖"),
+    ("LLM SDK", "openai", "核心依赖"),
+    ("LLM SDK", "zai", "核心依赖"),
+    # 语音 TTS/STT 与语音打断
     ("语音 TTS/STT", "dashscope", "voice"),
     ("语音 TTS/STT", "pyaudio", "voice"),
     ("语音 TTS/STT", "aec_audio_processing", "voice"),
     ("语音 TTS/STT", "numpy", "voice"),
-    # 系统监控（主依赖，新 GUI 工作台右栏指标数据源）
-    ("系统监控", "psutil", "核心依赖"),
-    # GUI 操作
+    ("语音唤醒/打断", "pypinyin", "voice"),
+    ("语音唤醒/打断", "keyboard", "daemon"),
+    # GUI 操作与图像处理
     ("GUI 操作", "pyautogui", "gui"),
-    ("GUI 操作", "PIL", "gui"),
+    ("图像处理", "PIL", "gui"),
+    ("GUI 操作", "pywinauto", "gui"),
+    ("GUI 操作", "pygetwindow", "gui"),
     # 浏览器
     ("浏览器", "playwright", "browser"),
-    # 摄像头
-    ("摄像头", "cv2", "camera"),
-    # 视觉监控
-    ("视觉监控", "mediapipe", "vision"),
-    ("视觉监控", "cv2", "vision"),
-    ("视觉监控", "paddleocr", "vision"),
     # MCP
     ("MCP", "mcp", "mcp"),
-    # 实时窗口
-    ("实时窗口", "webview", "realtime_ui"),
+    # 摄像头与视觉监控
+    ("摄像头/视觉", "cv2", "camera"),
+    ("视觉监控", "mediapipe", "vision"),
+    ("视觉监控", "paddleocr", "vision"),
+    ("视觉监控", "paddle", "vision"),
+    # 常驻托盘（当前桌面入口；旧的 pywebview 窗口已退役）
+    ("常驻托盘", "PySide6", "resident"),
+    # 主动感知与系统集成
+    ("系统监控", "psutil", "daemon"),
+    ("Windows 系统集成", "win32com", "daemon"),
     # 微信
     ("微信", "aiohttp", "wechat"),
     ("微信", "qrcode", "wechat"),
 ]
+
+# 只在对应平台安装的包，避免 Linux/macOS 上把 Windows 专属依赖误报为缺失。
+_WINDOWS_ONLY_IMPORTS = frozenset({"win32com", "pywinauto"})
+_DARWIN_SKIP_IMPORTS = frozenset({"keyboard"})
+_LINUX_SKIP_IMPORTS = frozenset({"pygetwindow"})
+
+
+def _pkg_applicable(import_name: str) -> bool:
+    """判断依赖是否适用于当前平台（不适用则不计入 doctor 总数）。"""
+    system = platform.system()
+    return (
+        (import_name not in _WINDOWS_ONLY_IMPORTS or system == "Windows")
+        and (import_name not in _DARWIN_SKIP_IMPORTS or system != "Darwin")
+        and (import_name not in _LINUX_SKIP_IMPORTS or system != "Linux")
+    )
+
+
+LLM_SDK_NOTE = (
+    "说明：LLM SDK 不是厂商列表。DashScope/DeepSeek/MiniMax 等兼容接口共用 openai；"
+    "dashscope 仅用于语音 TTS/STT。"
+)
 
 
 # 安装命令模板：extras 组 → pip install 命令片段
@@ -95,6 +129,8 @@ def _build_pkg_rows() -> list[tuple[str, str, str, str]]:
     """
     rows: list[tuple[str, str, str, str]] = []
     for feature, pkg, extras in _PKG_CHECKS:
+        if not _pkg_applicable(pkg):
+            continue
         ok = _is_pkg_available(pkg)
         if ok:
             status = "[green]✓ 已安装[/green]"
@@ -117,7 +153,7 @@ def _check_python_version() -> tuple[bool, str]:
     """
     major, minor = sys.version_info[:2]
     py_ver_str = f"Python {major}.{minor}.{sys.version_info[2]}"
-    if sys.version_info >= (3, 11):
+    if (major, minor) >= (3, 11):
         return True, f"{py_ver_str}，满足 >=3.11"
     return False, f"{py_ver_str}，不满足 >=3.11，请升级 Python"
 
@@ -164,40 +200,6 @@ def _check_playwright_browsers() -> tuple[bool, str]:
     return True, f"已安装: {browser_names}"
 
 
-def _check_webview2_runtime() -> tuple[bool, str]:
-    """检查 Windows 上 Edge WebView2 Runtime 是否安装（realtime_ui 依赖）。
-
-    通过查询注册表判断（pywebview Windows 后端默认依赖 WebView2）。
-    非 Windows 平台直接跳过。
-
-    @return (是否安装, 说明文本)
-    """
-    if platform.system() != "Windows":
-        return True, "非 Windows 平台，跳过"
-
-    # 通过 reg query 查注册表，避免引入 winreg 依赖（跨平台可 import）
-    # 注册表路径对应 WebView2 Runtime 的 Core 版本键
-    reg_paths = [
-        r"HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}",
-        r"HKLM\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}",
-        r"HKCU\Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}",
-    ]
-    for reg_path in reg_paths:
-        try:
-            # subprocess 静默查询，不输出到控制台
-            result = subprocess.run(
-                ["reg", "query", reg_path],
-                capture_output=True,
-                timeout=5,
-            )
-            if result.returncode == 0:
-                return True, "已安装（Edge WebView2 Runtime）"
-        except (FileNotFoundError, subprocess.TimeoutExpired):
-            # reg 命令不存在（理论上 Windows 一定有）或超时
-            continue
-    return False, "未检测到 Edge WebView2 Runtime，Win10/11 通常预装"
-
-
 def _build_system_rows() -> list[tuple[str, str, str]]:
     """构造系统级依赖检查表格的行数据。
 
@@ -227,12 +229,6 @@ def _build_system_rows() -> list[tuple[str, str, str]]:
     pw_ok, pw_msg = _check_playwright_browsers()
     pw_status = "[green]✓[/green]" if pw_ok else "[red]✗[/red]"
     rows.append(("Playwright 浏览器", pw_status, pw_msg))
-
-    # Windows 专属：WebView2 Runtime
-    if platform.system() == "Windows":
-        wv2_ok, wv2_msg = _check_webview2_runtime()
-        wv2_status = "[green]✓[/green]" if wv2_ok else "[red]✗[/red]"
-        rows.append(("Edge WebView2 Runtime", wv2_status, wv2_msg))
 
     # 麦克风权限（仅提示，不实际检测）
     rows.append(("麦克风权限", "[blue]ℹ[/blue]", "请确认系统已授予 Python 麦克风访问权限（仅提示，不实际检测）"))
@@ -313,13 +309,9 @@ def _api_key_in_file(path: Path) -> str | None:
     if not path.exists():
         return None
     try:
-        if sys.version_info >= (3, 11):
-            import tomllib
-        else:  # pragma: no cover
-            import tomli as tomllib  # type: ignore[import-not-found,no-redef]
         with open(path, "rb") as f:
             data = tomllib.load(f)
-    except Exception:
+    except (OSError, ValueError):
         # 解析失败视为未配置（避免把异常栈当 key 泄露）
         return f"{path.name} 解析失败，请检查格式"
 
@@ -355,11 +347,58 @@ def _check_permissions_yaml() -> tuple[bool, str]:
         project_perm = project_root / "configs" / "permissions.yaml"
         if project_perm.exists():
             return True, f"使用项目级默认规则: {project_perm}"
-    except Exception:
+    except OSError:
         pass
 
     # 没有自定义权限文件也没关系：PermissionChecker 内置了硬编码的"危险目录拒绝"规则
     return True, "未找到自定义权限文件，使用内置默认规则（危险目录拒绝）"
+
+
+def _read_toml(path: Path) -> dict:
+    """读取 TOML；文件不存在或格式错误时返回空字典（不泄露解析异常）。"""
+    if not path.is_file():
+        return {}
+    try:
+        with open(path, "rb") as f:
+            data = tomllib.load(f)
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _model_summary() -> tuple[bool, str]:
+    """读取当前模型摘要（只显示厂商/协议/模型，不显示任何密钥）。"""
+    home = Path.home()
+    for path in (home / ".jarvis" / "models.toml", home / ".jarvis" / "settings.toml",
+                 home / ".my-agent" / "models.toml", home / ".my-agent" / "settings.toml"):
+        data = _read_toml(path)
+        model = data.get("last_model") or data.get("model")
+        vendor = data.get("vendor")
+        sdk = data.get("provider_sdk")
+        if any(value for value in (model, vendor, sdk)):
+            return True, (
+                f"{path.name}: vendor={vendor or '-'} / provider_sdk={sdk or '-'} / "
+                f"model={model or '-'}"
+            )
+    return False, "未配置，运行: jarvis --init"
+
+
+def _resident_status() -> tuple[bool, str]:
+    """读取 [resident].enabled；未配置视为关闭（不把默认关闭当异常）。"""
+    home = Path.home()
+    for path in (home / ".jarvis" / "settings.toml", home / ".my-agent" / "settings.toml"):
+        resident = _read_toml(path).get("resident")
+        if isinstance(resident, dict) and "enabled" in resident:
+            enabled = bool(resident.get("enabled"))
+            return enabled, f"{path.name}: [resident].enabled={str(enabled).lower()}"
+    return False, "未配置（默认关闭，不影响终端使用）"
+
+
+def _optional_file_status(path: Path, missing: str) -> tuple[str, str]:
+    """可选配置文件状态：存在显示路径，缺失只给提示，不计为失败。"""
+    if path.is_file():
+        return "[green]✓[/green]", f"已存在: {path}"
+    return "[blue]ℹ[/blue]", missing
 
 
 def _build_config_rows() -> list[tuple[str, str, str]]:
@@ -383,6 +422,10 @@ def _build_config_rows() -> list[tuple[str, str, str]]:
     else:
         rows.append(("models.toml", "[yellow]ℹ[/yellow]", "未使用（模型配置可留在 settings.toml，首次切换模型时自动生成）"))
 
+    # 当前模型摘要（厂商/协议/模型，不显示 key）
+    model_ok, model_msg = _model_summary()
+    rows.append(("模型配置", "[green]✓[/green]" if model_ok else "[blue]ℹ[/blue]", model_msg))
+
     # API Key
     key_ok, key_msg = _check_api_key(cfg_path)
     key_status = "[green]✓[/green]" if key_ok else "[red]✗[/red]"
@@ -392,6 +435,22 @@ def _build_config_rows() -> list[tuple[str, str, str]]:
     perm_ok, perm_msg = _check_permissions_yaml()
     perm_status = "[green]✓[/green]" if perm_ok else "[red]✗[/red]"
     rows.append(("permissions.yaml", perm_status, perm_msg))
+
+    # 用户身份档案（2.8+ 首启引导写入）
+    user_status, user_msg = _optional_file_status(
+        Path.home() / ".jarvis" / "user.json", "未设置（首次交互启动会询问）"
+    )
+    rows.append(("用户身份", user_status, user_msg))
+
+    # MCP 配置文件；连接状态由 /mcp 与 /health caps 检查，不在 doctor 里联网
+    mcp_status, mcp_msg = _optional_file_status(
+        Path.home() / ".jarvis" / "mcp.json", "未配置（可运行 /mcp 管理）"
+    )
+    rows.append(("MCP 配置", mcp_status, mcp_msg))
+
+    # 常驻托盘开关
+    resident_ok, resident_msg = _resident_status()
+    rows.append(("常驻托盘", "[green]✓[/green]" if resident_ok else "[blue]ℹ[/blue]", resident_msg))
 
     return rows
 
@@ -473,6 +532,7 @@ def run_doctor() -> int:
     console.print()
     console.print("[bold blue]J.A.R.V.I.S 依赖健康检查[/bold blue]")
     console.print("[blue]═" * 60 + "[/blue]")
+    console.print(f"[dim]{LLM_SDK_NOTE}[/dim]")
     console.print()
 
     # 1. Python 包状态
