@@ -37,6 +37,9 @@ desktop.ini
 *.bak
 sessions/
 
+# ---- 旧版横幅本地备份（保留但不入库，AOCI 已 exclude）----
+assets/jarvis-reactor-header2.svg
+
 # ---- 本地 jarvis 目录 ----
 .jarvis/
 

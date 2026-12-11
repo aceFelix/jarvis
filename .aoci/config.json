@@ -139,6 +139,50 @@
         "enabled": true
       },
       {
+        "rule_id": "exclude-installer-jarvis2-ico",
+        "action": "exclude",
+        "pattern": "packaging/installer/jarvis2.ico",
+        "pattern_kind": "file",
+        "reason": "历史图标变体，不参与代码认知索引",
+        "source": "user",
+        "created_by": "aceFelix",
+        "order": 0,
+        "enabled": true
+      },
+      {
+        "rule_id": "exclude-installer-jarvis3-ico",
+        "action": "exclude",
+        "pattern": "packaging/installer/jarvis3.ico",
+        "pattern_kind": "file",
+        "reason": "历史图标变体，不参与代码认知索引",
+        "source": "user",
+        "created_by": "aceFelix",
+        "order": 0,
+        "enabled": true
+      },
+      {
+        "rule_id": "exclude-jarvis2-ico",
+        "action": "exclude",
+        "pattern": "docs/assets/jarvis2.ico",
+        "pattern_kind": "file",
+        "reason": "历史图标变体，不参与代码认知索引",
+        "source": "user",
+        "created_by": "aceFelix",
+        "order": 0,
+        "enabled": true
+      },
+      {
+        "rule_id": "exclude-jarvis3-ico",
+        "action": "exclude",
+        "pattern": "docs/assets/jarvis3.ico",
+        "pattern_kind": "file",
+        "reason": "历史图标变体，不参与代码认知索引",
+        "source": "user",
+        "created_by": "aceFelix",
+        "order": 0,
+        "enabled": true
+      },
+      {
         "rule_id": "exclude-plans",
         "action": "exclude",
         "pattern": "docs/plans/**",
@@ -146,6 +190,17 @@
         "reason": "历史执行计划不参与代码认知索引",
         "source": "user",
         "created_by": "qoder-agent",
+        "order": 0,
+        "enabled": true
+      },
+      {
+        "rule_id": "exclude-reactor-header2",
+        "action": "exclude",
+        "pattern": "assets/jarvis-reactor-header2.svg",
+        "pattern_kind": "file",
+        "reason": "旧横幅的本地备份副本，不参与代码认知索引",
+        "source": "user",
+        "created_by": "aceFelix",
         "order": 0,
         "enabled": true
       },

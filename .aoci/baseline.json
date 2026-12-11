@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-08T13:08:44Z",
-  "updated_at": "2026-12-11T17:26:23Z",
+  "updated_at": "2026-12-11T17:38:32Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -99,12 +99,6 @@
       "size": 238,
       "normalized_sha256": "795104d0218294a9046c72279fb6ffd12c7a355b1cfce13f29d5d66640b6b7ef"
     },
-    "README.en.md": {
-      "role": "index",
-      "sha256": "205d19d2442f70bcc8f845176896425e0f9c88d2c7f2f6e819cf1b77bba9c3c4",
-      "size": 25974,
-      "normalized_sha256": "205d19d2442f70bcc8f845176896425e0f9c88d2c7f2f6e819cf1b77bba9c3c4"
-    },
     "README.md": {
       "role": "index",
       "sha256": "08ae84520d6c2e2e2dfcaa61930f12d42095ac9216bf6e005349b73c89939f2d",
@@ -137,8 +131,8 @@
     },
     "agent/audio/__init__.py": {
       "role": "index",
-      "sha256": "45263fbcdd4f3d1542b61abc801dd691bbd01380dd694653d78c76989078465b",
-      "size": 1097,
+      "sha256": "a926785693c49abe36e2b5176d68037727f866973c05292bc3d8f0ebae7a8986",
+      "size": 1066,
       "normalized_sha256": "a926785693c49abe36e2b5176d68037727f866973c05292bc3d8f0ebae7a8986"
     },
     "agent/audio/aec.py": {
@@ -155,8 +149,8 @@
     },
     "agent/audio/dsp.py": {
       "role": "index",
-      "sha256": "499367d1f9b8783afca54cc3ee1168cf4800c6c3bdf9c134620dfeb9705838fc",
-      "size": 1154,
+      "sha256": "553ddfc9aab9e37838bced7c1dfe2bb7322734c572a6909c829760c9073c63eb",
+      "size": 1116,
       "normalized_sha256": "553ddfc9aab9e37838bced7c1dfe2bb7322734c572a6909c829760c9073c63eb"
     },
     "agent/audio/level_hub.py": {
@@ -167,8 +161,8 @@
     },
     "agent/audio/mic_lock.py": {
       "role": "index",
-      "sha256": "5710da12a7f6e43ade6bed561ed5b2cb56fa7a6c6f0f585f1502473f73302366",
-      "size": 4048,
+      "sha256": "7df7059d5de4ff78a36e0f5e74f239088fce952f9f07c31f812175e7b85af4f4",
+      "size": 3945,
       "normalized_sha256": "7df7059d5de4ff78a36e0f5e74f239088fce952f9f07c31f812175e7b85af4f4"
     },
     "agent/audio/providers.py": {
@@ -389,8 +383,8 @@
     },
     "agent/commands/handlers/config_commands.py": {
       "role": "index",
-      "sha256": "b76a025a26bfe8e14921752762ca61887db90b88af4824e6e084c7af9039ec45",
-      "size": 17574,
+      "sha256": "9941cedbdf5f1b70d55e1a5bd28d692612488462803208afb784f190e4676c4f",
+      "size": 17122,
       "normalized_sha256": "9941cedbdf5f1b70d55e1a5bd28d692612488462803208afb784f190e4676c4f"
     },
     "agent/commands/handlers/core_commands.py": {
@@ -401,8 +395,8 @@
     },
     "agent/commands/handlers/identity_commands.py": {
       "role": "index",
-      "sha256": "652b566161192f1464a74864811b1c3612cbf4b056431c6b58d40d426ed76099",
-      "size": 7638,
+      "sha256": "de86384f68ac5662f549103c1ec99584add97d4031e113e702409b71f75107c9",
+      "size": 7424,
       "normalized_sha256": "de86384f68ac5662f549103c1ec99584add97d4031e113e702409b71f75107c9"
     },
     "agent/commands/handlers/init_command.py": {
@@ -515,8 +509,8 @@
     },
     "agent/commands/handlers/workdir_commands.py": {
       "role": "index",
-      "sha256": "f741c850fad451bdf43b31bb7caf3c2aa4e681f5afa1a9db88e13a313c915628",
-      "size": 4388,
+      "sha256": "14c795bb347d7a31f71a779c0df5d0e0c09cd6d0a2db07f7c06a5f3f7fac191a",
+      "size": 4270,
       "normalized_sha256": "14c795bb347d7a31f71a779c0df5d0e0c09cd6d0a2db07f7c06a5f3f7fac191a"
     },
     "agent/commands/router.py": {
@@ -599,8 +593,8 @@
     },
     "agent/config/env.py": {
       "role": "index",
-      "sha256": "2e840ae1c1b4fe593671c080af7d633ca6472d9a8e66196e1e17372aec712a26",
-      "size": 4570,
+      "sha256": "d070a36b3d3ee601843f6b214a8c730ce9403ffb604618ee425b8bfed05ce2f9",
+      "size": 4453,
       "normalized_sha256": "d070a36b3d3ee601843f6b214a8c730ce9403ffb604618ee425b8bfed05ce2f9"
     },
     "agent/config/keyring_store.py": {
@@ -617,14 +611,14 @@
     },
     "agent/config/model_registry.py": {
       "role": "index",
-      "sha256": "07b341be27e9015b320df3d342955bb58e6881957f2abe67f242479d73be3d1c",
-      "size": 8915,
+      "sha256": "3ecbcb0bf6ae549f155c6164720e0bb5831668cb4fafd4a492a3819dc329a6ab",
+      "size": 8699,
       "normalized_sha256": "3ecbcb0bf6ae549f155c6164720e0bb5831668cb4fafd4a492a3819dc329a6ab"
     },
     "agent/config/models_config.py": {
       "role": "index",
-      "sha256": "bd50c660b712e379d8282b40930a5acf4b309e5e8364dcbb00741087952f04c8",
-      "size": 28596,
+      "sha256": "a4a8ed17fc7348a6f4ad79b3fcde80b9f19e10bc8403842570a8a6ca92107bf7",
+      "size": 27891,
       "normalized_sha256": "a4a8ed17fc7348a6f4ad79b3fcde80b9f19e10bc8403842570a8a6ca92107bf7"
     },
     "agent/config/onboarding.py": {
@@ -802,8 +796,8 @@
     },
     "agent/core/daemon/holidays.py": {
       "role": "index",
-      "sha256": "b0f1004b2862baadb058e59dd7444442f12a67d9c76f0c2584141ad89c50afc7",
-      "size": 8500,
+      "sha256": "3ea3b63e30ca9b1fd0655b74d0c615c32423eb33e1f5efeeb56a0fde7d01a713",
+      "size": 8260,
       "normalized_sha256": "3ea3b63e30ca9b1fd0655b74d0c615c32423eb33e1f5efeeb56a0fde7d01a713"
     },
     "agent/core/daemon/monitor.py": {
@@ -1046,8 +1040,8 @@
     },
     "agent/core/memory/recovery.py": {
       "role": "index",
-      "sha256": "c644add838b06bddb9fe21bd827d88cc5c0a77728e6614124041b152ec042858",
-      "size": 6690,
+      "sha256": "d56b9d2529dc1ac6d8855bddeb244094a686740a40d6bbe202d531147b7f0be2",
+      "size": 6479,
       "normalized_sha256": "d56b9d2529dc1ac6d8855bddeb244094a686740a40d6bbe202d531147b7f0be2"
     },
     "agent/core/memory/store.py": {
@@ -1416,12 +1410,6 @@
       "size": 7228,
       "normalized_sha256": "b6b8a4843cd6d36a601834c03700040c4880110521aaf7d0bfe276c4b2fd8269"
     },
-    "agent/llm/provider_registry.py": {
-      "role": "index",
-      "sha256": "95fb2636427e84426f77b0f3c44e8997e3188212cc1fe1e7072f8db3e62e398e",
-      "size": 10668,
-      "normalized_sha256": "95fb2636427e84426f77b0f3c44e8997e3188212cc1fe1e7072f8db3e62e398e"
-    },
     "agent/llm/provider_sdk_registry.py": {
       "role": "index",
       "sha256": "ada4b7c3e1fa805cb16b328b615a31cadc1fa7ba3007aec1af2b61bf9809b4f7",
@@ -1436,8 +1424,8 @@
     },
     "agent/llm/thinking.py": {
       "role": "index",
-      "sha256": "ef7b58579b6110dffa1f05cdccab30f1280d05193ee8a74310b91b460797bda7",
-      "size": 11912,
+      "sha256": "cff03b2cfa16cab149100b18b750ac2dcd6039e3add3b6c63bb1f3bafb91b834",
+      "size": 11666,
       "normalized_sha256": "cff03b2cfa16cab149100b18b750ac2dcd6039e3add3b6c63bb1f3bafb91b834"
     },
     "agent/llm/zai_provider.py": {
@@ -1538,8 +1526,8 @@
     },
     "agent/prompts/identity.py": {
       "role": "index",
-      "sha256": "e06b5d929deb51e589d23e70f4cf1008c2018d49498dd09bc4612f717a4263f6",
-      "size": 2662,
+      "sha256": "4f3503a77403463fd64ebcea33c7044356df65dfe87a64569ee2895e146715f2",
+      "size": 2586,
       "normalized_sha256": "4f3503a77403463fd64ebcea33c7044356df65dfe87a64569ee2895e146715f2"
     },
     "agent/prompts/system.py": {
@@ -1568,14 +1556,14 @@
     },
     "agent/resident/app.py": {
       "role": "index",
-      "sha256": "a860d05e438fa085952f72d39f94be3f35019f2baef62118eda6c8f5e47e10e1",
-      "size": 10313,
+      "sha256": "9aea66e0ceb60d957f7829ca89460fc783223525d127be37b9cc60842a7c0ad2",
+      "size": 10059,
       "normalized_sha256": "9aea66e0ceb60d957f7829ca89460fc783223525d127be37b9cc60842a7c0ad2"
     },
     "agent/resident/autostart.py": {
       "role": "index",
-      "sha256": "7ade3cef7cb20363707629d1c50e6ce3bc9634bd585db956af70351056cafc65",
-      "size": 4318,
+      "sha256": "0b4137ebe7ef11820e6aa5aa663b22a89140860143683c953a558bbd775c342e",
+      "size": 4186,
       "normalized_sha256": "0b4137ebe7ef11820e6aa5aa663b22a89140860143683c953a558bbd775c342e"
     },
     "agent/resident/bubble.py": {
@@ -1622,8 +1610,8 @@
     },
     "agent/resident/session.py": {
       "role": "index",
-      "sha256": "95425254e478ce997cfd4d043941d7b5a9c4ef201822c9b591d7d9ad75cc435e",
-      "size": 6164,
+      "sha256": "7f17ec9b74bf484e2fbfef8ee7cec8431ec804bd55d460d308756466634131cb",
+      "size": 6022,
       "normalized_sha256": "7f17ec9b74bf484e2fbfef8ee7cec8431ec804bd55d460d308756466634131cb"
     },
     "agent/resident/shells.py": {
@@ -1646,8 +1634,8 @@
     },
     "agent/resident/tray.py": {
       "role": "index",
-      "sha256": "e1c89d4d97b909d876393523d7cead3fe1fd84d02d3bb79e85a5772efd5221fb",
-      "size": 10041,
+      "sha256": "42448e332f2615fd48423d29f55830ceae0d7c249ef1e7fa2325c27c1f2fde02",
+      "size": 9789,
       "normalized_sha256": "42448e332f2615fd48423d29f55830ceae0d7c249ef1e7fa2325c27c1f2fde02"
     },
     "agent/resident/ui.py": {
@@ -1658,8 +1646,8 @@
     },
     "agent/resident/voice_host.py": {
       "role": "index",
-      "sha256": "819a33b040cd9d2b87ec310376569c5b7e56a499e8b35a7650beb06b7299df27",
-      "size": 14573,
+      "sha256": "fe75cf09183df0ae5d4af8ba3b19dda7b9fd2e1298a1fd6061f597d0c8f9cc84",
+      "size": 14225,
       "normalized_sha256": "fe75cf09183df0ae5d4af8ba3b19dda7b9fd2e1298a1fd6061f597d0c8f9cc84"
     },
     "agent/resident/window.py": {
@@ -1868,14 +1856,14 @@
     },
     "agent/session_manager.py": {
       "role": "index",
-      "sha256": "da436b3afd428adbe1d85ea93ac858f2de0d463d3ef6ad929209bfd0d5fcc517",
-      "size": 20621,
+      "sha256": "118dd9854b2f115ec42a0ac9fc3ab2cb6ba77440f781bd82999b04c36da23d44",
+      "size": 20149,
       "normalized_sha256": "118dd9854b2f115ec42a0ac9fc3ab2cb6ba77440f781bd82999b04c36da23d44"
     },
     "agent/talk/__init__.py": {
       "role": "index",
-      "sha256": "a2e8a40defc2acee0c0766e8801cfb70ee02cecac4223646a4b6ff9dc0b2c832",
-      "size": 501,
+      "sha256": "b8744185cb41f92e3240d0e4f8d9e1e15f8889e03d9e85295cf83162651aa460",
+      "size": 487,
       "normalized_sha256": "b8744185cb41f92e3240d0e4f8d9e1e15f8889e03d9e85295cf83162651aa460"
     },
     "agent/talk/capabilities.py": {
@@ -1928,8 +1916,8 @@
     },
     "agent/talk/realtime_mcp.py": {
       "role": "index",
-      "sha256": "36ca21c8819c159fd8fafd68af78f12d6396647cb89b8f124e29745c05f8d4a5",
-      "size": 4635,
+      "sha256": "e6ab037a83e2d6406f20902b71cda0cd76391e32a03ac35612f2d340074c7053",
+      "size": 4526,
       "normalized_sha256": "e6ab037a83e2d6406f20902b71cda0cd76391e32a03ac35612f2d340074c7053"
     },
     "agent/talk/realtime_recv.py": {
@@ -2532,89 +2520,11 @@
       "size": 716,
       "normalized_sha256": "327bda673b7d94922de2566ddc6218a9ca3e4bb67db25c975b354960018545e1"
     },
-    "agent/voice/aec.py": {
-      "role": "index",
-      "sha256": "48385386fd88ffe0c6d9ec9cd52bc0fa7cfdb4b406e72137224aebe7c53d7477",
-      "size": 6238,
-      "normalized_sha256": "48385386fd88ffe0c6d9ec9cd52bc0fa7cfdb4b406e72137224aebe7c53d7477"
-    },
-    "agent/voice/audio.py": {
-      "role": "index",
-      "sha256": "b4de27260f8ef9cf701c9a33c3a32c7639b8d2577591686e0b14723113def950",
-      "size": 1320,
-      "normalized_sha256": "b4de27260f8ef9cf701c9a33c3a32c7639b8d2577591686e0b14723113def950"
-    },
     "agent/voice/barge_in.py": {
       "role": "index",
       "sha256": "63875baf7a0e4a6a72c36cf19d50a282a7a092e88d94e026c3d3b3ea8b0fddff",
       "size": 5919,
       "normalized_sha256": "63875baf7a0e4a6a72c36cf19d50a282a7a092e88d94e026c3d3b3ea8b0fddff"
-    },
-    "agent/voice/client_vad.py": {
-      "role": "index",
-      "sha256": "7954b03b88347f53708209455db8d3f93c0a40f83cdf533aa48537b5e3e170fd",
-      "size": 5810,
-      "normalized_sha256": "7954b03b88347f53708209455db8d3f93c0a40f83cdf533aa48537b5e3e170fd"
-    },
-    "agent/voice/realtime_audio.py": {
-      "role": "index",
-      "sha256": "f344d9d6ccf2c44343efeb97bebbd03919b85bd4fb63fbf88b52ee9f0625dc78",
-      "size": 11668,
-      "normalized_sha256": "f344d9d6ccf2c44343efeb97bebbd03919b85bd4fb63fbf88b52ee9f0625dc78"
-    },
-    "agent/voice/realtime_bridge_audio.py": {
-      "role": "index",
-      "sha256": "a1e5f1745965ef8655eaa6ef5f6dc1342429d91d4b868b082a692d4b343f3be3",
-      "size": 5479,
-      "normalized_sha256": "a1e5f1745965ef8655eaa6ef5f6dc1342429d91d4b868b082a692d4b343f3be3"
-    },
-    "agent/voice/realtime_const.py": {
-      "role": "index",
-      "sha256": "5da480f14fb8dd614cb2362265e72018ac46b9c6a02d7893f5c96f3a4fbd1180",
-      "size": 1635,
-      "normalized_sha256": "5da480f14fb8dd614cb2362265e72018ac46b9c6a02d7893f5c96f3a4fbd1180"
-    },
-    "agent/voice/realtime_engine.py": {
-      "role": "index",
-      "sha256": "6f909ed2557893762d668485ef712523287d509d2410839836d64c90f30a59c7",
-      "size": 30685,
-      "normalized_sha256": "6f909ed2557893762d668485ef712523287d509d2410839836d64c90f30a59c7"
-    },
-    "agent/voice/realtime_events.py": {
-      "role": "index",
-      "sha256": "84f01e525ddca02c03299f6f1d32a9aafa347bbb3d10ce23988016795eebdd54",
-      "size": 15056,
-      "normalized_sha256": "84f01e525ddca02c03299f6f1d32a9aafa347bbb3d10ce23988016795eebdd54"
-    },
-    "agent/voice/realtime_mcp.py": {
-      "role": "index",
-      "sha256": "36ca21c8819c159fd8fafd68af78f12d6396647cb89b8f124e29745c05f8d4a5",
-      "size": 4635,
-      "normalized_sha256": "e6ab037a83e2d6406f20902b71cda0cd76391e32a03ac35612f2d340074c7053"
-    },
-    "agent/voice/realtime_recv.py": {
-      "role": "index",
-      "sha256": "0180154c9e5ec64555a7333d1a92c289697b8cfcadd4c6e3ed1507d6b2c6cf82",
-      "size": 22692,
-      "normalized_sha256": "0180154c9e5ec64555a7333d1a92c289697b8cfcadd4c6e3ed1507d6b2c6cf82"
-    },
-    "agent/voice/realtime_rescue.py": {
-      "role": "index",
-      "sha256": "bdff697dea98c92985b2948e180b0a6d940f399c5b441aa27bab2316ba88b100",
-      "size": 7125,
-      "normalized_sha256": "bdff697dea98c92985b2948e180b0a6d940f399c5b441aa27bab2316ba88b100"
-    },
-    "agent/voice/realtime_talk.py": {
-      "role": "index",
-      "sha256": "b5ee5bab9c74d3da3388f93d88fb31e69c1eb95e32330614bb3f5471927ee787",
-      "size": 17323,
-      "normalized_sha256": "b5ee5bab9c74d3da3388f93d88fb31e69c1eb95e32330614bb3f5471927ee787"
-    },
-    "agent/voice/realtime_tools.py": {
-      "role": "index",
-      "sha256": "a245e78d9bd63ddb3e4e1d9eaab5dde952a0fbe64a2e99bf67a80f496b390cf1",
-      "size": 12590,
-      "normalized_sha256": "a245e78d9bd63ddb3e4e1d9eaab5dde952a0fbe64a2e99bf67a80f496b390cf1"
     },
     "agent/voice/repl_adapter.py": {
       "role": "index",
@@ -2651,12 +2561,6 @@
       "sha256": "fca40f46d4bf5f2eb46fa22c0ef68149899ed8ee7a879ee23a3ac8fe4796dbc6",
       "size": 22636,
       "normalized_sha256": "110e9d3f7228ddfd03dcbae9c38f3d69344d3b83f51fbde39e43178fc7b0de6a"
-    },
-    "agent/voice/talk_history.py": {
-      "role": "index",
-      "sha256": "eb637b8f30daeef71d2b02cb66c6852616b34ec2b55622bb71e03828aacfc756",
-      "size": 6313,
-      "normalized_sha256": "eb637b8f30daeef71d2b02cb66c6852616b34ec2b55622bb71e03828aacfc756"
     },
     "agent/voice/tts.py": {
       "role": "index",
@@ -2699,18 +2603,6 @@
       "sha256": "826f64d0af2f2fb40f32b10121f662247ec211c6b95acb31a479ea2505e1ab38",
       "size": 41858,
       "normalized_sha256": "826f64d0af2f2fb40f32b10121f662247ec211c6b95acb31a479ea2505e1ab38"
-    },
-    "agent/voice/voice_providers.py": {
-      "role": "index",
-      "sha256": "970047e363cabd5286d5bc3d8cb2d8d89bf485b107022e2287810d3a4276cef1",
-      "size": 10788,
-      "normalized_sha256": "970047e363cabd5286d5bc3d8cb2d8d89bf485b107022e2287810d3a4276cef1"
-    },
-    "agent/voice/voice_state.py": {
-      "role": "index",
-      "sha256": "5710da12a7f6e43ade6bed561ed5b2cb56fa7a6c6f0f585f1502473f73302366",
-      "size": 4048,
-      "normalized_sha256": "7df7059d5de4ff78a36e0f5e74f239088fce952f9f07c31f812175e7b85af4f4"
     },
     "agent/voice/wake_words.py": {
       "role": "index",
@@ -2776,111 +2668,6 @@
       "size": 10528,
       "normalized_sha256": "c22989e959c14ac8320f1757ea81473b5a4ffe95c764ab468ae11518fd58cbbc"
     },
-    "assets/screenshots/desktop-workbench0.png": {
-      "role": "index",
-      "sha256": "5394de12544e1ea56b183f55ef4367259454eb28a159485a0b1b06f6a92eebae",
-      "size": 598604
-    },
-    "assets/screenshots/desktop-workbench1.png": {
-      "role": "index",
-      "sha256": "89cd3502681d300a3901541a6e59f7091de3dc026cba7b67bb42ac62c721aada",
-      "size": 831910
-    },
-    "assets/screenshots/desktop-workbench2.png": {
-      "role": "index",
-      "sha256": "000d6c37ce3319b78529f39ce92250a1205aa780bcfffc3138800615ce0360d8",
-      "size": 532757
-    },
-    "assets/screenshots/model-manage.png": {
-      "role": "index",
-      "sha256": "7662e9c44a4efc0af156982cd27e6baebf2ee881ee3fd96ad72938c43f6d7787",
-      "size": 55598
-    },
-    "assets/screenshots/phone-connect0.png": {
-      "role": "index",
-      "sha256": "f611ab209cf4105aa81d2404233afae608263983602f5353688d656fd8e8e98d",
-      "size": 40677
-    },
-    "assets/screenshots/phone-connect1.png": {
-      "role": "index",
-      "sha256": "b062bcee283fc2e0235404d9acabfc3f14073566f64bd5d9f3b20b0dc7c75958",
-      "size": 551769
-    },
-    "assets/screenshots/phone-connect2.png": {
-      "role": "index",
-      "sha256": "05a24fe13ef512ebe4d9ad135bc5c1ffeb8dd0c1f0da59dc53f33e55106895e0",
-      "size": 556196
-    },
-    "assets/screenshots/realtime-talk0.png": {
-      "role": "index",
-      "sha256": "3ceca3ccad0658031bdc755182d115b2518bd86ba82dbc06d1f96ede2c6b92ae",
-      "size": 79238
-    },
-    "assets/screenshots/realtime-talk1.png": {
-      "role": "index",
-      "sha256": "2b99356f8b60e0b150714ebae501db021624c1feeee36dc99dadf3e02e7cb85d",
-      "size": 54870
-    },
-    "assets/screenshots/realtime-talk2.png": {
-      "role": "index",
-      "sha256": "bb9a4c4a38af713ad74749e123612d38a499cadbbd9f1535d7f68fd7f46185b9",
-      "size": 48810
-    },
-    "assets/screenshots/repl-chat0.png": {
-      "role": "index",
-      "sha256": "5bed002c0cc48bc2a49e8d051cc3b946c4d08986123ba9987cf19a9e375040a0",
-      "size": 34357
-    },
-    "assets/screenshots/repl-chat1.png": {
-      "role": "index",
-      "sha256": "e710bb800cea430b1b9d1935f143bf7246ad5d1db186d5649c065d79d326c631",
-      "size": 102612
-    },
-    "assets/screenshots/repl-chat2.png": {
-      "role": "index",
-      "sha256": "9c115ce81108ad1a70618bb3f21ff22dc217bb5eee1ec95315727aed07c395ad",
-      "size": 75585
-    },
-    "assets/screenshots/repl-chat3.png": {
-      "role": "index",
-      "sha256": "0a51ba782c197b37eac8541a2742152fde949c9787e31e84ef641323bd600599",
-      "size": 50392
-    },
-    "assets/screenshots/repl-chat4.png": {
-      "role": "index",
-      "sha256": "ca900020a4a5bf2ae3437d6b87654dfac0c90f0f0bb86926c7ae972bdc45e1e7",
-      "size": 53716
-    },
-    "assets/screenshots/repl-chat5.png": {
-      "role": "index",
-      "sha256": "44d89491fc2870d076285e0210da5e43c76fc557385f09da3ff43c2eebbb0e16",
-      "size": 60117
-    },
-    "assets/screenshots/repl-chat6.png": {
-      "role": "index",
-      "sha256": "4fd1a34281646d358618a48b4dda7c2c1549fc93f96371b4a0b36249c9b6a0cb",
-      "size": 90705
-    },
-    "assets/screenshots/voice-manage.png": {
-      "role": "index",
-      "sha256": "d9ae7e8a60fdcbecf7be816682b2354c87a977867a80e0a51159364afe09484c",
-      "size": 35042
-    },
-    "assets/screenshots/wechat-clawbot0.png": {
-      "role": "index",
-      "sha256": "e490b7dfac834915c459dfff9b7a0236851afb292d10ce3901f7b57b3216f87e",
-      "size": 38390
-    },
-    "assets/screenshots/wechat-clawbot1.png": {
-      "role": "index",
-      "sha256": "c836bb3edfb082212b8686a73137d5319015aea210a0f09f341c7b5c7498b01e",
-      "size": 80129
-    },
-    "assets/screenshots/wechat-clawbot2.png": {
-      "role": "index",
-      "sha256": "ba9abe6694cacb8e0ef669f95285ea44d9e5959838f2b94c77fb80c276945b78",
-      "size": 425973
-    },
     "assets/tiktok-qr.png": {
       "role": "index",
       "sha256": "552a4134d7f5946b55f9dabd4197fb99c871f51eaed9b8d1389cb79dc5eacea8",
@@ -2904,14 +2691,14 @@
     },
     "config-docs/providers.md": {
       "role": "index",
-      "sha256": "5f3798c44af977b75e9475cba25e51b810d1d5fb71c6009259923bd66b9fcebe",
-      "size": 9656,
+      "sha256": "70434c88344e5964278ac4cce48d0ab3e75bc60f27721cc73eeb989a96978381",
+      "size": 9320,
       "normalized_sha256": "70434c88344e5964278ac4cce48d0ab3e75bc60f27721cc73eeb989a96978381"
     },
     "config-docs/troubleshooting.md": {
       "role": "index",
-      "sha256": "98dace84fed0d69f539196c284fad0564804e9a8472c64d0abad7ecefecc08c2",
-      "size": 4968,
+      "sha256": "1f9bf5c9bfbc2e86805573b6d64f5c71c29517728386b8fc6eb1ba99324edda3",
+      "size": 4775,
       "normalized_sha256": "1f9bf5c9bfbc2e86805573b6d64f5c71c29517728386b8fc6eb1ba99324edda3"
     },
     "config-docs/voice-setup.md": {
@@ -2937,90 +2724,6 @@
       "sha256": "99bf40deb39259f4320c96f24efbd1c69c1a504492fefec2b11c9262608be4db",
       "size": 42052,
       "normalized_sha256": "99bf40deb39259f4320c96f24efbd1c69c1a504492fefec2b11c9262608be4db"
-    },
-    "dashscope-docs/AOQ 接入.md": {
-      "role": "index",
-      "sha256": "362c3b9c298898e1b1fdf80cd23d6ed205cc494345616e0fa24dd2d4fe53355f",
-      "size": 14973,
-      "normalized_sha256": "d3b5a7b3f3798e329d0ca5a980bd2a66e019f0926ad1cca25858eacb3ec9b4ad"
-    },
-    "dashscope-docs/DashScope SDK.md": {
-      "role": "index",
-      "sha256": "e860adccb897527fa735ae63fd396d2faf3a740d7ce6a527f4bf60569b7521cf",
-      "size": 110447,
-      "normalized_sha256": "80cc4c2b13e976decc675f2692b92f38f2f58861be66bb8e586ada2f4ce19c7e"
-    },
-    "dashscope-docs/Qwen-Audio 实时语音对话客户端事件.md": {
-      "role": "index",
-      "sha256": "caa629bc8e06801075c2cea52022629f4ca2748ea0154c062a828d1599824e68",
-      "size": 15307,
-      "normalized_sha256": "9e35440a9c55671e2de594c9a840699353333101ecd391d381bbcc6bc781e290"
-    },
-    "dashscope-docs/Qwen-Audio 实时语音对话服务端事件.md": {
-      "role": "index",
-      "sha256": "8f423f613d2eb5618fb3b04250d002fbe37b0991d49065a97fbd4bb70330d163",
-      "size": 28113,
-      "normalized_sha256": "d455e30e9847b909985e86d0f7636b031df73d267eb96a4de1e31843324b067e"
-    },
-    "dashscope-docs/Realtime API 概述.md": {
-      "role": "index",
-      "sha256": "c4887ed55c9b4a67e8d366104802ea4f20d54230f595cdcc3c5514da04ec9ca5",
-      "size": 6076,
-      "normalized_sha256": "0e70abfc5652dacab145af15efa514ac205449dcedf87c8ae5191994a16a308e"
-    },
-    "dashscope-docs/WebRTC 接入.md": {
-      "role": "index",
-      "sha256": "c37c0d69bf41e457852cbbd760910580fcdaf586d3e25f755066c994acd16eeb",
-      "size": 24083,
-      "normalized_sha256": "4428d32abce60721f4aabeaedc1df66c02dcf6498c8124ed67c3deae995b7e97"
-    },
-    "dashscope-docs/WebSocket 接入指南.md": {
-      "role": "index",
-      "sha256": "90ae5f1c6fc60f4d0b89c5ca2a6e6aba429d3a8e714c12b4b1070b20d17d3bae",
-      "size": 13070,
-      "normalized_sha256": "90b863bb3b390fa543470218b2cd2331d2af979568c70a3c602c3d611964f05b"
-    },
-    "dashscope-docs/上下文缓存.md": {
-      "role": "index",
-      "sha256": "b1ac6b2a122950db0352c4498cb89e15ee5d12e9a9bda6e002b4e1468985b9fe",
-      "size": 60345,
-      "normalized_sha256": "1a04bfbb49922e495b368d28756c3bd18c78f73d3636b022799f0a6d62ab8fc5"
-    },
-    "dashscope-docs/阿里云FunctionCalling实现.md": {
-      "role": "index",
-      "sha256": "983485809e928cc6f9b40b23c3cc1acaa21448ebbf083a6d3c3dd4edf09f0cfd",
-      "size": 180536,
-      "normalized_sha256": "1e84746c23eeef9da2e89c14d26e8798474ac21d6195ef1d09f8da8b4a0678b1"
-    },
-    "dashscope-docs/阿里云TTS和STT模型介绍.md": {
-      "role": "index",
-      "sha256": "dc8078644c183c6f7086ac35f05f8c776c7f7070c4da83f9ebdc2d3e1725db0f",
-      "size": 332,
-      "normalized_sha256": "063e5709c727c7290197cc3be91b25628a04dfc09582f9d270ab5ed7b6cd6281"
-    },
-    "dashscope-docs/阿里云实时语音对话实现文档.md": {
-      "role": "index",
-      "sha256": "b4f20a2ba2d44c3f1d6330c5dc076d1c0000097fc9aae7d670f4c22dc65cb519",
-      "size": 29908,
-      "normalized_sha256": "d97cd4d822a80161d6316662f8ee0b59905c8386d6ab9fc1c177f449428209a4"
-    },
-    "dashscope-docs/阿里云实时语音对话模型介绍.md": {
-      "role": "index",
-      "sha256": "a41361a4095493520de79a7b64e5a6dbfbc9741d3443012cb3b16739be4ef1fe",
-      "size": 384,
-      "normalized_sha256": "84fca0dbe7efbba1413f771f6e47c81ab275a1876a4cde1e398c56455c0cca42"
-    },
-    "deepseek-docs/deepseek思考模式.md": {
-      "role": "index",
-      "sha256": "466389d3945618618e7688186bbe8ae6f6a273c1946c0295243f334e4b480ed4",
-      "size": 10866,
-      "normalized_sha256": "684d1101b6c93ce391064982d7fdc8d7e464dea2c8da63669b3d981c91feb0a8"
-    },
-    "deepseek-docs/deepseek缓存与命中规则.md": {
-      "role": "index",
-      "sha256": "9dc352e01653a713a8787f73c7259b92393c3ce913b6b11eaaa69a3e037ebf60",
-      "size": 4629,
-      "normalized_sha256": "7ab78384dafcc3b268116b2a92bbcde2501d803aed74b2dee17ba2e41660ba40"
     },
     "docs/architecture/00-索引.md": {
       "role": "index",
@@ -3096,8 +2799,8 @@
     },
     "docs/architecture/12-配置系统.md": {
       "role": "index",
-      "sha256": "b64e104d4351d069844d46b2a3a312df1905b340f29a4d94b5ad644c0f6749bb",
-      "size": 73440,
+      "sha256": "5c8e520d7c0ea6b54d655a3770222711070f252ad43f61bd1782bd42866c2032",
+      "size": 72134,
       "normalized_sha256": "5c8e520d7c0ea6b54d655a3770222711070f252ad43f61bd1782bd42866c2032"
     },
     "docs/architecture/13-安全沙箱.md": {
@@ -3154,6 +2857,11 @@
       "size": 13977,
       "normalized_sha256": "368b27f2eb39a77997db8cc8815f0aad211bc826ca45bbeed6d30330f34dcaea"
     },
+    "docs/assets/jarvis.ico": {
+      "role": "index",
+      "sha256": "ba57b4db4f3ffea66406192a9303698dbec6ab98638cd7e239ce00a2e1576e35",
+      "size": 162704
+    },
     "docs/blueprint/BLUEPRINT.md": {
       "role": "index",
       "sha256": "412e32277c4f396bd7ca9e6dea484cbdfbad25c2080022205351f6721a5b44ed",
@@ -3198,8 +2906,8 @@
     },
     "docs/guide/uninstall.md": {
       "role": "index",
-      "sha256": "917996210fa03092aa4d9e2626052aa2bb497af052e9a311d3a0faa61e17f5be",
-      "size": 8264,
+      "sha256": "2ffd967200f199cae13ed2a388108d9b6a64435648b6e487428c33f0a3210763",
+      "size": 8035,
       "normalized_sha256": "2ffd967200f199cae13ed2a388108d9b6a64435648b6e487428c33f0a3210763"
     },
     "docs/guide/voice.md": {
@@ -3322,83 +3030,17 @@
       "size": 35979,
       "normalized_sha256": "8d8000246af95da383eeb9bed8d8530ba72d368cf5637d0ca9fb8219a95bdc55"
     },
-    "kimi-docs/kimi系列模型思考模式.md": {
-      "role": "index",
-      "sha256": "b03d91c0eb240647b34ec41ada7c6e58807fca72b246ede6d5a24fb267a7a5ae",
-      "size": 24237,
-      "normalized_sha256": "11e92b63a29291df85a861d11c5f264da196ae03fc4718baf6484f31f5b326f7"
-    },
-    "mimo-docs/xiaomi mimo系列模型深度思考实现.md": {
-      "role": "index",
-      "sha256": "b6960fc8953ca588754b1f248f59b59b9e77dca952e6309ca7103a5791b4cd9f",
-      "size": 18533,
-      "normalized_sha256": "aede5874da341dbeb766b3387e822e73c8a3c0dfd57a62d107ed1dd84f07bd7a"
-    },
-    "minimax-docs/minimax系列模型anthropic sdk接入.md": {
-      "role": "index",
-      "sha256": "7a6ec63885e16759c068dcd2ed0a20127e877bfe49b6515c3ba33a463acd2479",
-      "size": 11545,
-      "normalized_sha256": "5a90efd8209530b0a9f8797f0033d005e7aa971f487ee2e57ccd7f5e58d3c0de"
-    },
-    "minimax-docs/minimax系列模型openai sdk接入.md": {
-      "role": "index",
-      "sha256": "9037468dfb9b4b946930995298b63e70b57cdff8e2ae37c7640537247667b3df",
-      "size": 11259,
-      "normalized_sha256": "38d067f304ea3d81a7c0b1e6ceea8b13b70220486f97f096b52fbe03acb51246"
-    },
-    "minimax-docs/minimax系列模型官方sdk.md": {
-      "role": "index",
-      "sha256": "fc128aef283044b96cfce67dd4be2467b36314d53656cbef129f5d02bc7ba9db",
-      "size": 7170,
-      "normalized_sha256": "4d1a062ae45ebc2b1691e7dd5cba935353e658497bbf3dc4d6af1556e94001d4"
-    },
     "model-docs/README.md": {
       "role": "index",
       "sha256": "40962f2677015bf602fdcd38d0b846c4ec15d80fe406f448835bc6d3c21585cc",
       "size": 1851,
       "normalized_sha256": "2829dabda87cc3646d5f1ec142d7794ce6aa77200789665b035fe45361ca1b89"
     },
-    "model-docs/dashscope/AOQ 接入.md": {
-      "role": "index",
-      "sha256": "362c3b9c298898e1b1fdf80cd23d6ed205cc494345616e0fa24dd2d4fe53355f",
-      "size": 14973,
-      "normalized_sha256": "d3b5a7b3f3798e329d0ca5a980bd2a66e019f0926ad1cca25858eacb3ec9b4ad"
-    },
     "model-docs/dashscope/DashScope SDK.md": {
       "role": "index",
       "sha256": "e860adccb897527fa735ae63fd396d2faf3a740d7ce6a527f4bf60569b7521cf",
       "size": 110447,
       "normalized_sha256": "80cc4c2b13e976decc675f2692b92f38f2f58861be66bb8e586ada2f4ce19c7e"
-    },
-    "model-docs/dashscope/Qwen-Audio 实时语音对话客户端事件.md": {
-      "role": "index",
-      "sha256": "caa629bc8e06801075c2cea52022629f4ca2748ea0154c062a828d1599824e68",
-      "size": 15307,
-      "normalized_sha256": "9e35440a9c55671e2de594c9a840699353333101ecd391d381bbcc6bc781e290"
-    },
-    "model-docs/dashscope/Qwen-Audio 实时语音对话服务端事件.md": {
-      "role": "index",
-      "sha256": "8f423f613d2eb5618fb3b04250d002fbe37b0991d49065a97fbd4bb70330d163",
-      "size": 28113,
-      "normalized_sha256": "d455e30e9847b909985e86d0f7636b031df73d267eb96a4de1e31843324b067e"
-    },
-    "model-docs/dashscope/Realtime API 概述.md": {
-      "role": "index",
-      "sha256": "c4887ed55c9b4a67e8d366104802ea4f20d54230f595cdcc3c5514da04ec9ca5",
-      "size": 6076,
-      "normalized_sha256": "0e70abfc5652dacab145af15efa514ac205449dcedf87c8ae5191994a16a308e"
-    },
-    "model-docs/dashscope/WebRTC 接入.md": {
-      "role": "index",
-      "sha256": "c37c0d69bf41e457852cbbd760910580fcdaf586d3e25f755066c994acd16eeb",
-      "size": 24083,
-      "normalized_sha256": "4428d32abce60721f4aabeaedc1df66c02dcf6498c8124ed67c3deae995b7e97"
-    },
-    "model-docs/dashscope/WebSocket 接入指南.md": {
-      "role": "index",
-      "sha256": "90ae5f1c6fc60f4d0b89c5ca2a6e6aba429d3a8e714c12b4b1070b20d17d3bae",
-      "size": 13070,
-      "normalized_sha256": "90b863bb3b390fa543470218b2cd2331d2af979568c70a3c602c3d611964f05b"
     },
     "model-docs/dashscope/上下文缓存.md": {
       "role": "index",
@@ -3453,6 +3095,11 @@
       "sha256": "216a88112a1fb573b2b800413ab18b5b28d82e755647aeb54c7c53b60c6ae3b8",
       "size": 33834,
       "normalized_sha256": "216a88112a1fb573b2b800413ab18b5b28d82e755647aeb54c7c53b60c6ae3b8"
+    },
+    "model-docs/dashscope/模型/语音/语音合成/语音合成概述.md": {
+      "role": "index",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     "model-docs/dashscope/模型/语音/语音合成/非实时语音合成.md": {
       "role": "index",
@@ -3664,24 +3311,6 @@
       "size": 180536,
       "normalized_sha256": "1e84746c23eeef9da2e89c14d26e8798474ac21d6195ef1d09f8da8b4a0678b1"
     },
-    "model-docs/dashscope/阿里云TTS和STT模型介绍.md": {
-      "role": "index",
-      "sha256": "dc8078644c183c6f7086ac35f05f8c776c7f7070c4da83f9ebdc2d3e1725db0f",
-      "size": 332,
-      "normalized_sha256": "063e5709c727c7290197cc3be91b25628a04dfc09582f9d270ab5ed7b6cd6281"
-    },
-    "model-docs/dashscope/阿里云实时语音对话实现文档.md": {
-      "role": "index",
-      "sha256": "b4f20a2ba2d44c3f1d6330c5dc076d1c0000097fc9aae7d670f4c22dc65cb519",
-      "size": 29908,
-      "normalized_sha256": "d97cd4d822a80161d6316662f8ee0b59905c8386d6ab9fc1c177f449428209a4"
-    },
-    "model-docs/dashscope/阿里云实时语音对话模型介绍.md": {
-      "role": "index",
-      "sha256": "a41361a4095493520de79a7b64e5a6dbfbc9741d3443012cb3b16739be4ef1fe",
-      "size": 384,
-      "normalized_sha256": "84fca0dbe7efbba1413f771f6e47c81ab275a1876a4cde1e398c56455c0cca42"
-    },
     "model-docs/deepseek/deepseek思考模式.md": {
       "role": "index",
       "sha256": "466389d3945618618e7688186bbe8ae6f6a273c1946c0295243f334e4b480ed4",
@@ -3696,8 +3325,8 @@
     },
     "model-docs/kimi/kimi系列模型思考模式.md": {
       "role": "index",
-      "sha256": "1c7d80664d5e7b1e3e85ebdc5b4b3945200fcba7d7e1c460940cbb89483585ae",
-      "size": 13795,
+      "sha256": "af66280b225f94bf82c21a1416efd51171f8fb139c8e85fc34658f230813cac6",
+      "size": 13477,
       "normalized_sha256": "af66280b225f94bf82c21a1416efd51171f8fb139c8e85fc34658f230813cac6"
     },
     "model-docs/mimo/xiaomi mimo系列模型深度思考实现.md": {
@@ -3708,20 +3337,20 @@
     },
     "model-docs/minimax/minimax系列模型anthropic sdk接入.md": {
       "role": "index",
-      "sha256": "c38d34dea863fb91bffaca0b69415f37213724fcfe6d207d0d792f3df1a3fdbc",
-      "size": 10355,
+      "sha256": "b94884429ea3ce7006745c828189f645ccdbac232438889742dc71f9eb94d52a",
+      "size": 10109,
       "normalized_sha256": "b94884429ea3ce7006745c828189f645ccdbac232438889742dc71f9eb94d52a"
     },
     "model-docs/minimax/minimax系列模型openai sdk接入.md": {
       "role": "index",
-      "sha256": "37ea37212c339215335d710eb8da0df53ddc8c6493455f58a1a3eebe645aa79d",
-      "size": 10310,
+      "sha256": "c60c739288d6dba0b084648db167913f0d65f312827514240449f68d6a94f5c1",
+      "size": 10055,
       "normalized_sha256": "c60c739288d6dba0b084648db167913f0d65f312827514240449f68d6a94f5c1"
     },
     "model-docs/minimax/minimax系列模型官方sdk.md": {
       "role": "index",
-      "sha256": "4181b6965a48f28097cdd9d69d94ff9e93e85040ad012e40b6a6f0dce7ad65cc",
-      "size": 6443,
+      "sha256": "59584dd8fca31b2f6d8391e480c8b697aee3c6c94a55afa7ea40964ec4bdda9a",
+      "size": 6257,
       "normalized_sha256": "59584dd8fca31b2f6d8391e480c8b697aee3c6c94a55afa7ea40964ec4bdda9a"
     },
     "model-docs/zai/API定价.md": {
@@ -3868,6 +3497,11 @@
       "size": 32862,
       "normalized_sha256": "bb336c69e9625798b9bf6a06eacca0b1118f595271c436ceead1dd6dd34c0d8e"
     },
+    "packaging/installer/jarvis.ico": {
+      "role": "index",
+      "sha256": "ba57b4db4f3ffea66406192a9303698dbec6ab98638cd7e239ce00a2e1576e35",
+      "size": 162704
+    },
     "packaging/installer/languages/ChineseSimplified.isl": {
       "role": "index",
       "sha256": "729c9bdb7f66dee29973ee0ea37a2034f87d0c7888c7944e5628070afec22f45",
@@ -3906,14 +3540,14 @@
     },
     "scripts/fix_refine_to_deepseek.py": {
       "role": "index",
-      "sha256": "be4511debea2044657e45b7404921df237823e69744af68b99edec538c33b1cc",
-      "size": 2085,
+      "sha256": "a9c7a3b63cf3bfbbd7f6f5c346d37759b35531d179819c704b9de1c14dfa8882",
+      "size": 2014,
       "normalized_sha256": "a9c7a3b63cf3bfbbd7f6f5c346d37759b35531d179819c704b9de1c14dfa8882"
     },
     "scripts/fix_user_settings_memory_dup.py": {
       "role": "index",
-      "sha256": "0ed316cda08c85dfbe3eedf0842da1ec51b13688298312aeb25bb2f23abbbaa8",
-      "size": 3180,
+      "sha256": "777a79fa39b3a88198706b48eb76716b94b420ad175d58412ed980837890eaa8",
+      "size": 3105,
       "normalized_sha256": "777a79fa39b3a88198706b48eb76716b94b420ad175d58412ed980837890eaa8"
     },
     "scripts/livecheck_w3.py": {
@@ -3942,8 +3576,8 @@
     },
     "scripts/smoke_refine_provider.py": {
       "role": "index",
-      "sha256": "675051c6c8acd2f4d07ea1d136b1138ef3e396abc703ca38f9781adef0ee648e",
-      "size": 1379,
+      "sha256": "15aeced28a94793b5f79f3a82ebce4a8902be8bf633caafc7403dc5564e76a51",
+      "size": 1338,
       "normalized_sha256": "15aeced28a94793b5f79f3a82ebce4a8902be8bf633caafc7403dc5564e76a51"
     },
     "scripts/smoke_w3_spine.py": {
@@ -5080,8 +4714,8 @@
     },
     "tests/resident/test_shortcut_icon.py": {
       "role": "observe",
-      "sha256": "3d3e9bf1638f8077f461d4c3f693f2ea5aff3d52f3a1f8ad7c1a1093b20dbdc7",
-      "size": 929,
+      "sha256": "9c3f4ee41d216dd8da3f9b85132213b7bd305b54102192a951d2e2018fd11416",
+      "size": 901,
       "normalized_sha256": "9c3f4ee41d216dd8da3f9b85132213b7bd305b54102192a951d2e2018fd11416"
     },
     "tests/resident/test_shortcut_paths.py": {
@@ -5440,8 +5074,8 @@
     },
     "tests/test_doctor_cli.py": {
       "role": "observe",
-      "sha256": "b2ea9e9fd5c882b1596efdba02526ea301d24385b64e5d83b75662f420e4ffd5",
-      "size": 3491,
+      "sha256": "d77cf63bda97846fea949297ebbad6233ff4f3adc6a794843f2ec1e28f34150c",
+      "size": 3389,
       "normalized_sha256": "d77cf63bda97846fea949297ebbad6233ff4f3adc6a794843f2ec1e28f34150c"
     },
     "tests/test_enable_resident.py": {
@@ -5976,41 +5610,11 @@
       "sha256": "b55d341882065f6cbef22563bf69aa0aed7a38af86cc7efbfb41794f91dce8aa",
       "size": 864408,
       "normalized_sha256": "b55d341882065f6cbef22563bf69aa0aed7a38af86cc7efbfb41794f91dce8aa"
-    },
-    "zai-docs/GLM-4.6v-Flash多模态免费模型.md": {
-      "role": "index",
-      "sha256": "538fae96a4f27d9a6f4ae7711c796ecb381e018b997e16d2b89b4ee1e4d8c80d",
-      "size": 50911,
-      "normalized_sha256": "bcbdc0af8bc201847519ab3189aeabc24696561e732c390cd854b6ab2d2fc04c"
-    },
-    "zai-docs/GLM系列模型思考模式.md": {
-      "role": "index",
-      "sha256": "4c0a4a154b412dd76542b940a05ec139a1570e71c353ba071c1093127a8d0210",
-      "size": 6546,
-      "normalized_sha256": "2cfdcb0c4f5924432d0ed5a5215108131a365c6037f473a9cdfcb15b9143d508"
-    },
-    "zai-docs/GLM系列模型深度思考.md": {
-      "role": "index",
-      "sha256": "e2097a3ba2533ff08e3c17b0d4c678110bdec52792702aeffd7ffbf412ee00d7",
-      "size": 9930,
-      "normalized_sha256": "c6edd0e70dcd95fdef44175ca4ec855da496795e74852efa0b3c7c34821a2347"
-    },
-    "zai-docs/上下文缓存.md": {
-      "role": "index",
-      "sha256": "11ee256aabe325299cc17d4b2499720c4c37d8f44d4b461dc2ceac1a7c087cda",
-      "size": 16985,
-      "normalized_sha256": "a9a6ae9c5d0254902b14f68701eaa23ce8c19a14b557e2b56d3406dd1581d01f"
-    },
-    "zai-docs/智谱官方Python SDK.md": {
-      "role": "index",
-      "sha256": "a469f40125e77f0e416fb92a10f740cb4f453c76b5365ab3bc0b8c1102ce51ed",
-      "size": 22450,
-      "normalized_sha256": "4b493e225eed4e949050f52a6a83619023eb7b100c5e400e34fca3780ab625d2"
     }
   },
   "managed_scope": {
     "version": "managed-scope-baseline/v1",
-    "policy_identity": "4f9af522d313f64f45105843584abac16ed86df0b106e44747198e616721c009",
+    "policy_identity": "eca988b2a89f5df19e7c0f3c52282a949079aa47ac8c524ce1c5306f0f76b5f9",
     "observe_change_policy": "review_required",
     "budget_policy_identity": "15e9b37a6c57e9bf03c9df3d0d049eb5b9a7f5540f9d34960408114e2538a32d",
     "budget_policy": {
