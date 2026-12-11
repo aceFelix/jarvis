@@ -392,7 +392,7 @@ server.py[IM6L]: F:WeChat bridge service: runs the iLink long-poll loop in its o
 ui.py[EU5S]: F:WeChat channel UI implementing the QueryLoop UI protocol: concatenates assistant text into one reply, mirrors events to the desktop UI, forwards end_thinking. | R:code:agent/wechat/server.py,code:agent/core/query_loop.py | A:WeChatUI,get_reply,end_thinking | S:工具结果、思考与 info 从不进微信，只发拼好的正文；error 仅在本轮尚无内容时追加；end_thinking 失败须静默，不能掩盖正在上抛的异常。
 
 ===E:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/assets/===
-jarvis-reactor-header.svg[CU3S]: F:Reactor-style header artwork in SVG: layered glow circles and rings on a dark radial background, used as the project's visual banner. | R:- | A:- | S:-
+jarvis-reactor-header.svg[CU3S]: F:Poster-style reactor banner SVG: segmented mechanical rings with rotating highlight arcs, tick orbit, triangle core, cyan/magenta, SMIL animated banner. | R:- | A:- | S:-
 
 ===E:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/config-docs/===
 configuration.md[SC6L]: F:完整配置参考：模型、语音、委派、权限、感知、维护与修复字段；主动 TTS 前缀按用户称呼动态生成。 | R:code:agent/config/settings.py,code:agent/config/config_specs.py,code:configs/settings.example.toml | A:- | S:默认值必须与 Settings 同步；代改/手改/未接线/已删/不存在必须区分；未设称呼时只用“提醒您：”前缀。
@@ -726,7 +726,7 @@ particles.py[KU6S]: F:反应炉粒子纯模型：同心环/声波环/中心核�
 proactive_host.py[MM7S]: F:主动播报宿主：把 ProactiveHub 与本地队列的播报投递到托盘气泡，并在语音忙时排队。 | R:code:agent/core/daemon/proactive.py,code:agent/resident/bubble.py | A:ProactiveHost | S:语音/气泡忙时不得丢弃，必须排队；重复提醒只显示一次；Qt 线程外只能经信号投递。
 session.py[AR7S]: F:常驻进程的 Agent 会话装配：为语音构建 QueryLoop、ToolContext、权限与工具注册，独立于 REPL 生命周期。 | R:code:agent/core/query_loop.py,code:agent/bootstrap.py,code:agent/resident/app.py | A:ResidentSession | S:会话与 REPL 互不共享可变状态；工具权限沿用配置模式；退出前 flush 持久化。
 shells.py[KU5S]: F:终端探测与启动命令构造纯函数：识别 cmd/PowerShell/pwsh/Git Bash/Windows Terminal，并拼出运行 jarvis 的命令。 | R:code:agent/resident/launcher.py | A:detect_terminals,build_command,resolve_jarvis_executable | S:探测不启动进程、不弹窗；Windows 命令按原始字符串拼接；不在 PATH 时回退 venv 绝对路径。
-shortcut.py[OU6S]: F:桌面/开始菜单 .lnk 快捷方式管理：创建、删除与状态查询，指向 runtime 的 pythonw + resident.launcher。 | R:code:agent/resident/launcher.py | A:create_shortcut,remove_shortcut,shortcut_exists | S:只用当前用户路径，不需管理员；删除仅限本应用的 lnk；图标用安装目录 jarvis.ico。
+shortcut.py[OU6S]: F:桌面/开始菜单 .lnk 快捷方式管理：创建、删除与状态查询，指向 runtime 的 pythonw + resident.launcher。 | R:code:agent/resident/launcher.py | A:create_shortcut,remove_shortcut,status_text,ensure_icon | S:只用当前用户路径，不需管理员；删除仅限本应用的 lnk；图标由 PIL 自绘到 ~/.jarvis/jarvis.ico 且仅缺失时生成，改绘图后须删缓存才可见。
 single_instance.py[RS7S]: F:常驻进程单实例守卫：~/.jarvis/resident.lock 记录 PID，TTL+心跳判定存活，重复启动只退出新进程。 | R:code:agent/resident/app.py | A:SingleInstanceGuard,acquire,release | S:不用 os.kill 探活（Windows 语义不可靠）；过期锁必须可回收；异常退出要尽量释放锁。
 tray.py[AU7M]: F:托盘图标与菜单：Jarvis voice / Friday talk、开机自启勾选、状态同步、打开日志与退出。 | R:code:agent/resident/voice_host.py,code:agent/resident/window.py,code:agent/resident/autostart.py | A:TrayController | S:所有 Qt 操作限主线程；自启失败要弹回勾选态；退出先停语音再关窗口。
 ui.py[AU6S]: F:常驻宿主的最小 UI 适配器：实现工具与语音引擎需要的 notify/ask/status 鸭子类型，把事件转给托盘气泡。 | R:code:agent/resident/tray.py,code:agent/resident/bubble.py | A:ResidentUI | S:不得阻塞调用方；非主线程只能发信号；状态文案与托盘菜单保持一致。

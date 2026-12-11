@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-08T13:08:44Z",
-  "updated_at": "2026-12-11T07:51:36Z",
+  "updated_at": "2026-12-11T08:06:49Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -1634,9 +1634,9 @@
     },
     "agent/resident/shortcut.py": {
       "role": "index",
-      "sha256": "3c80b107fecb6d3fd0adb10bfbb3a8f93c14b879ea518af07afa15531bb15e3a",
-      "size": 6587,
-      "normalized_sha256": "9b3223327a20ad9d36b5179be32251fec5d6448ddd40b02c39a7d8ba685dd771"
+      "sha256": "784c0b0f7d1fab4bb6cf41bcfc34a69a3f5d24cf45330740e2b8a60184f7afad",
+      "size": 9311,
+      "normalized_sha256": "9e8404b840728987f126d39ed1f17795676aad93cc16104d3ec8bec5960e3664"
     },
     "agent/resident/single_instance.py": {
       "role": "index",
@@ -2744,9 +2744,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "71157c7492327df70fbf4dd5f0af2723e7e7b09b3670477eec9c90b510c3706b",
-      "size": 268173,
-      "normalized_sha256": "71157c7492327df70fbf4dd5f0af2723e7e7b09b3670477eec9c90b510c3706b"
+      "sha256": "a6d5895e7a6373040e0eaeec913c51302c19a930c26d104388241dcc2db2ae3d",
+      "size": 268270,
+      "normalized_sha256": "a6d5895e7a6373040e0eaeec913c51302c19a930c26d104388241dcc2db2ae3d"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -2772,9 +2772,9 @@
     },
     "assets/jarvis-reactor-header.svg": {
       "role": "index",
-      "sha256": "fd6cbc1b4cb9b8f9b7d61a804f6113ba268a47650f65db3a2e1b6a8eab3304ec",
-      "size": 6253,
-      "normalized_sha256": "b96feff8c6a47bc034d038f7970298b2ca1a9ecfd3fad224be25c7dd26ab4086"
+      "sha256": "2a8fcacadb36b006625c162390fd9f0bf404f9eb2eb4a0816ebfb9e9dab72785",
+      "size": 10496,
+      "normalized_sha256": "2a8fcacadb36b006625c162390fd9f0bf404f9eb2eb4a0816ebfb9e9dab72785"
     },
     "assets/screenshots/desktop-workbench0.png": {
       "role": "index",
@@ -5077,6 +5077,12 @@
       "sha256": "728d52ebe6ef31ebe298fbfa8751d8bc70a680023cfe1249c3cb7c9db82b0db3",
       "size": 4391,
       "normalized_sha256": "9e90d7e7cf628736c40aa4515db79863e117f2f8579ad4e96cc0e9e81a2a4714"
+    },
+    "tests/resident/test_shortcut_icon.py": {
+      "role": "observe",
+      "sha256": "3d3e9bf1638f8077f461d4c3f693f2ea5aff3d52f3a1f8ad7c1a1093b20dbdc7",
+      "size": 929,
+      "normalized_sha256": "9c3f4ee41d216dd8da3f9b85132213b7bd305b54102192a951d2e2018fd11416"
     },
     "tests/resident/test_shortcut_paths.py": {
       "role": "observe",
