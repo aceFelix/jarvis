@@ -5,7 +5,8 @@
     python -m agent.resident.shortcut install|uninstall|status
 
 快捷方式指向 ``pythonw.exe -m agent.resident.launcher``（无控制台），图标由
-PIL 画成海报风反应炉（分段弧环 + 倒三角核心）并缓存到 ``~/.jarvis/jarvis.ico``。
+PIL 画成横幅 SVG 同款静态反应炉（三环 dasharray 段型 + 倒三角核心），
+缓存到 ``~/.jarvis/jarvis.ico``。
 
 为什么不在 main.py 加 `--install-shortcut`：main.py 已到 900 行上限，
 模块入口同样好用且不影响既有 CLI。
@@ -68,15 +69,15 @@ def icon_path() -> Path:
 
 
 def _draw_icon():
-    """画海报风反应炉图标：深蓝圆底 + 分段弧环 + 倒三角核心（与横幅 SVG 同款）。
+    """画横幅 SVG 环系的静态同款图标：三环递进 + 品红在左 + 无外虚线圈。
 
-    构图与 assets/jarvis-reactor-header.svg / 安装器 jarvis.ico 同一套设计语言：
-    青色分段机械弧环 + 品红弧段/对角刻度 + 白描边倒三角核心 + 辉光。
+    与 assets/jarvis-reactor-header.svg 完全同源：A 宽环 / B 中环 / 内环的
+    段型（dasharray）、配色、透明度按 SVG 等比静态映射，比例 k=0.80/120。
     4096 超采样 → 256 输出，保证 16px 帧缩放后仍可辨认。
 
     @author aceFelix
     @since 2026-12-02
-    @updated 2026-12-11  # 海报反应炉风：宽条幅层层递进环系 + 提亮线条 + 倒三角核心
+    @updated 2026-12-12  # 环系改为横幅 SVG 的等比静态映射（dasharray 同源）
     """
     import math
 
@@ -86,58 +87,97 @@ def _draw_icon():
     s = 4
     px = size * s
     img = Image.new("RGBA", (px, px), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
     c = px / 2
+    # SVG→图标比例：A 环外缘 (r112+宽8=120) 映射到 0.80c，其余元素等比
+    k = 0.80 / 120
 
     def box(r: float) -> list[float]:
         return [c - r, c - r, c + r, c + r]
 
-    def arcs(draw: ImageDraw.ImageDraw, radius: float, width: float,
-             color, segments: list[tuple[float, float]]) -> None:
-        """按 (起角, 终角) 度数画弧段（0°=3 点钟，顺时针）。"""
-        w = max(1, int(width))
-        for a0, a1 in segments:
-            draw.arc(box(radius), start=a0, end=a1, fill=color, width=w)
+    def dash_segments(dasharray: list[float]) -> list[tuple[float, float]]:
+        """把 pathLength=360 的 dasharray 换算成 (起角, 终角) 弧段。"""
+        segs: list[tuple[float, float]] = []
+        pos, on = 0.0, True
+        for dd in dasharray:
+            if on and dd > 0:
+                segs.append((pos, pos + dd))
+            pos += dd
+            on = not on
+        return segs
 
-    # 底：深海军蓝圆 + 外沿细环
-    d.ellipse(box(c * 0.94), fill=(10, 24, 48, 255))
-    d.ellipse(box(c * 0.94), outline=(34, 122, 162, 255), width=max(1, int(0.016 * c)))
+    d = ImageDraw.Draw(img, "RGBA")
 
-    # 核心辉光垫底
+    def ring(outer: float, width: float, color, segs) -> None:
+        """画环段：outer 为外缘半径（c 比例），线宽向内。"""
+        w = max(1, int(width * c))
+        for a0, a1 in segs:
+            if a1 > a0:
+                d.arc(box(c * outer), start=a0, end=a1, fill=color, width=w)
+
+    # 底：深海军蓝圆（与 A 环外缘齐平，图标占满边界不留深色外环）
+    d.ellipse(box(c * 0.80), fill=(10, 24, 48, 255))
+
+    # A 环（SVG r=112 宽16）：暗底 + 青段 + 亮青高亮 + 品红（左半边）
+    # 配色与 gen 同源：SVG 有辉光滤镜叠加，PIL 里 alpha 拉满、色值偏亮一档
+    a_outer, a_w = 120 * k, 16 * k
+    ring(a_outer, a_w, (13, 60, 92, 160), [(0, 360)])
+    ring(a_outer, a_w, (0, 213, 245, 248),
+         dash_segments([38, 7, 20, 7, 55, 7, 16, 7, 70, 7, 30, 7, 42, 7, 33, 7]))
+    ring(a_outer, a_w, (168, 244, 255, 255), [(45, 83), (288, 310)])
+    ring(a_outer, a_w, (255, 72, 126, 235), [(135, 255), (265, 285)])
+
+    # 细整圆结构线（SVG r=99 / r=86）
+    ring(99 * k, 1.5 * k, (23, 100, 142, 210), [(0, 360)])
+    ring(86 * k, 1.0 * k, (23, 100, 142, 150), [(0, 360)])
+
+    # B 环（SVG r=76 宽9）：暗底 + 青碎段
+    b_outer, b_w = 80.5 * k, 9 * k
+    ring(b_outer, b_w, (13, 60, 92, 175), [(0, 360)])
+    ring(b_outer, b_w, (80, 226, 250, 242),
+         dash_segments([26, 9, 48, 9, 14, 9, 60, 9, 36, 9, 22, 9, 52, 9, 30, 9]))
+
+    # 内刻度密齿（SVG r=58 宽7，dash 1.5/3.5 → 72 齿）
+    ring(61.5 * k, 7 * k, (41, 140, 186, 215), dash_segments([1.5, 3.5] * 72))
+
+    # 内环（SVG r=47 宽8）：暗底 + 青段
+    n_outer, n_w = 51 * k, 8 * k
+    ring(n_outer, n_w, (12, 56, 84, 185), [(0, 360)])
+    ring(n_outer, n_w, (30, 200, 240, 248),
+         dash_segments([40, 8, 18, 8, 58, 8, 26, 8, 34, 8, 48, 8, 22, 8, 50, 8]))
+
+    # 核心辉光（SVG r=44 radialGradient → 模糊垫底）
+    glow_r = 44 * k * c
     glow = Image.new("RGBA", (px, px), (0, 0, 0, 0))
-    ImageDraw.Draw(glow).ellipse(box(c * 0.30), fill=(80, 230, 255, 210))
-    img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(c * 0.10)))
+    ImageDraw.Draw(glow).ellipse(box(glow_r * 0.78), fill=(120, 235, 255, 235))
+    img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(glow_r * 0.30)))
+    d = ImageDraw.Draw(img, "RGBA")
 
-    # 第一层：最外宽条幅（层层递进），长弧段窄间隙 + 品红宽段
-    wide_cyan = [(295, 60), (80, 150), (205, 265)]
-    arcs(d, c * 0.80, 0.135 * c, (72, 232, 255, 255), wide_cyan)
-    arcs(d, c * 0.80, 0.135 * c, (255, 45, 111, 255), [(155, 200), (270, 290)])
-
-    # 第二层：中环分段
-    arcs(d, c * 0.585, 0.075 * c, (72, 232, 255, 255),
-         [(0, 75), (95, 165), (185, 250), (270, 340)])
-
-    # 刻度环：中环与内环之间的细密齿
-    n = 48
-    for i in range(n):
-        a = math.radians(i * 360 / n)
-        r0, r1 = c * 0.455, c * 0.485
-        d.line([c + r0 * math.cos(a), c + r0 * math.sin(a),
-                c + r1 * math.cos(a), c + r1 * math.sin(a)],
-               fill=(96, 232, 255, 235), width=max(1, int(0.006 * c)))
-
-    # 第三层：内环亮弧段
-    arcs(d, c * 0.40, 0.050 * c, (176, 248, 255, 255), [(20, 110), (140, 230), (255, 335)])
-
-    # 倒三角核心（顶点朝下，与横幅 SVG 同向）：白描边 + 内实心
+    # 倒三角核心（SVG 外描边 r=30 宽3.5；内实心 r=13 上下渐变）
     def tri(r: float) -> list[tuple[float, float]]:
         return [(c, c + r),
                 (c + r * math.cos(math.radians(30)), c - r * math.sin(math.radians(30))),
                 (c - r * math.cos(math.radians(30)), c - r * math.sin(math.radians(30)))]
 
-    d.line(tri(c * 0.27) + [tri(c * 0.27)[0]], fill=(246, 253, 255, 255),
-           width=max(1, int(0.030 * c)), joint="curve")
-    d.polygon(tri(c * 0.12), fill=(165, 242, 255, 255))
+    r_edge = 30 * k * c
+    d.line(tri(r_edge) + [tri(r_edge)[0]], fill=(238, 252, 255, 255),
+           width=max(1, int(3.5 * k * c)), joint="curve")
+    # 内实心：上亮下深垂直渐变（提亮版 #9df2ff → #00b4e6），mask 裁出三角形
+    verts = tri(13 * k * c)
+    xs = [p[0] for p in verts]
+    ys = [p[1] for p in verts]
+    x0, y0 = int(min(xs)) - 2, int(min(ys)) - 2
+    w_box = int(max(xs) - min(xs)) + 4
+    h_box = int(max(ys) - min(ys)) + 4
+    grad = Image.new("RGBA", (w_box, h_box), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(grad)
+    for yy in range(h_box):
+        t = yy / max(1, h_box - 1)
+        gd.line([(0, yy), (w_box, yy)],
+                fill=tuple(int(a + (b - a) * t) for a, b in
+                           zip((180, 246, 255, 255), (20, 196, 244, 255))))
+    mask = Image.new("L", (w_box, h_box), 0)
+    ImageDraw.Draw(mask).polygon([(p[0] - x0, p[1] - y0) for p in verts], fill=255)
+    img.paste(grad, (x0, y0), mask)
 
     return img.resize((size, size), Image.LANCZOS)
 
