@@ -5,7 +5,7 @@
     python -m agent.resident.shortcut install|uninstall|status
 
 快捷方式指向 ``pythonw.exe -m agent.resident.launcher``（无控制台），图标由
-PIL 画成电光蓝反应炉并缓存到 ``~/.jarvis/jarvis.ico``。
+PIL 画成海报风反应炉（分段弧环 + 三角核心）并缓存到 ``~/.jarvis/jarvis.ico``。
 
 为什么不在 main.py 加 `--install-shortcut`：main.py 已到 900 行上限，
 模块入口同样好用且不影响既有 CLI。
@@ -68,16 +68,80 @@ def icon_path() -> Path:
 
 
 def _draw_icon():
-    """画反应炉图标：深底 + 双层蓝环 + 亮核（与托盘图标同一套配色）。"""
-    from PIL import Image, ImageDraw
+    """画海报风反应炉图标：深蓝圆底 + 分段弧环 + 三角核心（与横幅 SVG 同族）。
+
+    构图与 assets/jarvis-reactor-header.svg / 安装器 jarvis.ico 同一套设计语言：
+    青色分段机械弧环 + 品红弧段/对角刻度 + 白描边三角核心 + 辉光。
+    4096 超采样 → 256 输出，保证 16px 帧缩放后仍可辨认。
+
+    @author aceFelix
+    @since 2026-12-02
+    @updated 2026-12-11  # 图标重设计为海报反应炉风格（分段环 + 三角核心）
+    """
+    import math
+
+    from PIL import Image, ImageDraw, ImageFilter
 
     size = 256
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    s = 4
+    px = size * s
+    img = Image.new("RGBA", (px, px), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.ellipse([6, 6, 250, 250], fill=(16, 24, 32, 255), outline=(79, 195, 247, 255), width=6)
-    d.ellipse([56, 56, 200, 200], outline=(91, 200, 255, 255), width=4)
-    d.ellipse([100, 100, 156, 156], fill=(191, 232, 255, 255))
-    return img
+    c = px / 2
+
+    def box(r: float) -> list[float]:
+        return [c - r, c - r, c + r, c + r]
+
+    def arcs(draw: ImageDraw.ImageDraw, radius: float, width: float,
+             color, segments: list[tuple[float, float]]) -> None:
+        """按 (起角, 终角) 度数画弧段（0°=3 点钟，顺时针）。"""
+        w = max(1, int(width))
+        for a0, a1 in segments:
+            draw.arc(box(radius), start=a0, end=a1, fill=color, width=w)
+
+    # 底：深海军蓝圆 + 外沿细环
+    d.ellipse(box(c * 0.94), fill=(10, 24, 48, 255))
+    d.ellipse(box(c * 0.94), outline=(22, 74, 104, 255), width=max(1, int(0.016 * c)))
+
+    # 核心辉光垫底
+    glow = Image.new("RGBA", (px, px), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).ellipse(box(c * 0.30), fill=(53, 216, 255, 200))
+    img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(c * 0.10)))
+
+    # 外圈分段机械环（青）+ 品红弧段
+    arcs(d, c * 0.70, 0.062 * c, (53, 216, 255, 255),
+         [(95, 170), (185, 215), (238, 330), (345, 68)])
+    arcs(d, c * 0.70, 0.062 * c, (255, 45, 111, 255), [(300, 342)])
+
+    # 内圈：细整环 + 亮弧段
+    d.ellipse(box(c * 0.50), outline=(31, 106, 146, 255), width=max(1, int(0.018 * c)))
+    arcs(d, c * 0.50, 0.030 * c, (141, 238, 255, 255), [(10, 80), (150, 205), (250, 330)])
+
+    # 刻度环：细密齿
+    n = 48
+    for i in range(n):
+        a = math.radians(i * 360 / n)
+        r0, r1 = c * 0.585, c * 0.615
+        d.line([c + r0 * math.cos(a), c + r0 * math.sin(a),
+                c + r1 * math.cos(a), c + r1 * math.sin(a)],
+               fill=(53, 216, 255, 150), width=max(1, int(0.006 * c)))
+
+    # 品红四角刻度（45° 对角）
+    for ang in (45, 135, 225, 315):
+        d.arc(box(c * 0.94), start=ang - 3, end=ang + 3,
+              fill=(255, 45, 111, 255), width=max(1, int(0.016 * c)))
+
+    # 三角核心：白描边 + 内实心
+    def tri(r: float) -> list[tuple[float, float]]:
+        return [(c, c - r),
+                (c + r * math.cos(math.radians(30)), c + r * math.sin(math.radians(30))),
+                (c - r * math.cos(math.radians(30)), c + r * math.sin(math.radians(30)))]
+
+    d.line(tri(c * 0.235) + [tri(c * 0.235)[0]], fill=(234, 250, 255, 255),
+           width=max(1, int(0.026 * c)), joint="curve")
+    d.polygon(tri(c * 0.105), fill=(138, 230, 255, 255))
+
+    return img.resize((size, size), Image.LANCZOS)
 
 
 def ensure_icon() -> Path | None:

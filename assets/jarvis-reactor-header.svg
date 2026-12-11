@@ -1,125 +1,194 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 320" width="1000" height="320" preserveAspectRatio="xMidYMid meet">
+  <!--
+    J.A.R.V.I.S 反应堆横幅（海报风格重制版）。
+    风格参照 posters/jarvis-capabilities-poster.png 的反应堆：
+    分段机械环 + 三角核心 + 青/品红撞色 + 刻度轨道，全部动画为 SMIL，浏览器直接渲染。
+    旧版（辉光圆环风）备份于 jarvis-reactor-header.svg.bak。
+    @author aceFelix
+    @since 2026-12-11
+  -->
   <defs>
-    <!-- 背景径向渐变 -->
-    <radialGradient id="bgGrad" cx="50%" cy="50%" r="70%">
-      <stop offset="0%" stop-color="#0a1628"/>
-      <stop offset="60%" stop-color="#050a12"/>
-      <stop offset="100%" stop-color="#000000"/>
+    <!-- 背景径向渐变：中心微亮的深海军蓝 -->
+    <radialGradient id="bgGrad" cx="50%" cy="42%" r="75%">
+      <stop offset="0%" stop-color="#0a1830"/>
+      <stop offset="55%" stop-color="#050d1c"/>
+      <stop offset="100%" stop-color="#01040a"/>
     </radialGradient>
 
-    <!-- 核心辉光 -->
+    <!-- 核心辉光：白心 → 青 → 透明 -->
     <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
       <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
-      <stop offset="40%" stop-color="#00d4ff" stop-opacity="0.6"/>
-      <stop offset="80%" stop-color="#0077ff" stop-opacity="0.15"/>
-      <stop offset="100%" stop-color="#0077ff" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#35e0ff" stop-opacity="0.55"/>
+      <stop offset="75%" stop-color="#0088cc" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#0088cc" stop-opacity="0"/>
     </radialGradient>
 
-    <!-- 环形辉光滤镜 -->
-    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
-      <feMerge>
-        <feMergeNode in="coloredBlur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
+    <!-- 内三角填充渐变 -->
+    <linearGradient id="triFill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#9df2ff"/>
+      <stop offset="100%" stop-color="#00b4e6"/>
+    </linearGradient>
+
+    <!-- 辉光滤镜（两档） -->
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="strongGlow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="8" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
 
-    <filter id="strongGlow" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="8" result="coloredBlur"/>
-      <feMerge>
-        <feMergeNode in="coloredBlur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
-
-    <!-- 粒子光点 -->
-    <circle id="particle" r="2" fill="#80e8ff">
-      <animate attributeName="opacity" values="0;1;0" dur="2s" repeatCount="indefinite" begin="0s"/>
-    </circle>
+    <!-- 海报同款 faint 网格背景 -->
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#123352" stroke-width="1" opacity="0.28"/>
+    </pattern>
   </defs>
 
-  <!-- 深色背景 -->
+  <!-- 背景：渐变 + 网格 -->
   <rect width="100%" height="100%" fill="url(#bgGrad)"/>
+  <rect width="100%" height="100%" fill="url(#grid)"/>
 
-  <!-- 反应堆中心坐标：500, 160 -->
-  <g transform="translate(500, 160)">
-    <!-- 外圈粒子轨道 1 -->
-    <g>
-      <circle r="120" fill="none" stroke="#004466" stroke-width="1" stroke-opacity="0.25"/>
-      <circle r="120" fill="none" stroke="#00d4ff" stroke-width="2" stroke-dasharray="40 715" stroke-linecap="round" filter="url(#glow)">
-        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="12s" repeatCount="indefinite"/>
+  <!-- 反应堆中心：(500, 142) -->
+  <g transform="translate(500, 142)">
+
+    <!-- 最外刻度环：细密刻度，慢速顺时针 -->
+    <circle r="134" fill="none" stroke="#1d5a7d" stroke-width="5"
+            pathLength="360" stroke-dasharray="1.2 4.8" opacity="0.55">
+      <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="90s" repeatCount="indefinite"/>
+    </circle>
+    <!-- 刻度环上的 4 个品红定位弧（对角 45°，海报同款红点缀） -->
+    <g transform="rotate(45)">
+      <circle r="134" fill="none" stroke="#ff2d6f" stroke-width="5"
+              pathLength="360" stroke-dasharray="4 86" stroke-linecap="butt" filter="url(#glow)">
+        <animate attributeName="opacity" values="0.55;1;0.55" dur="2.4s" repeatCount="indefinite"/>
       </circle>
     </g>
 
-    <!-- 外圈粒子轨道 2 -->
-    <g>
-      <circle r="95" fill="none" stroke="#006699" stroke-width="1" stroke-opacity="0.3"/>
-      <circle r="95" fill="none" stroke="#66e0ff" stroke-width="2" stroke-dasharray="25 571" stroke-linecap="round" filter="url(#glow)">
-        <animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="8s" repeatCount="indefinite"/>
-      </circle>
+    <!-- 分段机械环 A：厚弧段，顺时针慢转（pathLength=360，段长不均→机械感） -->
+    <circle r="112" fill="none" stroke="#0d3c5c" stroke-width="16" opacity="0.5"
+            pathLength="360" stroke-dasharray="38 7 20 7 55 7 16 7 70 7 30 7 42 7 33 7"/>
+    <circle r="112" fill="none" stroke="#00c3e8" stroke-width="16"
+            pathLength="360" stroke-dasharray="38 7 20 7 55 7 16 7 70 7 30 7 42 7 33 7"
+            stroke-opacity="0.78" filter="url(#glow)">
+      <animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="46s" repeatCount="indefinite"/>
+    </circle>
+
+    <!-- 高亮弧层：叠在 A 上方的 2 段亮弧 + 1 段品红，反向快转→扫过效果 -->
+    <circle r="112" fill="none" stroke="#8deeff" stroke-width="16"
+            pathLength="360" stroke-dasharray="0 45 38 205 22 50"
+            stroke-opacity="0.95" stroke-linecap="butt" filter="url(#glow)">
+      <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="14s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="112" fill="none" stroke="#ff2d6f" stroke-width="16"
+            pathLength="360" stroke-dasharray="160 24 20 156"
+            stroke-opacity="0.62" stroke-linecap="butt" filter="url(#glow)">
+      <animateTransform attributeName="transform" type="rotate" from="0" to="-360" dur="23s" repeatCount="indefinite"/>
+    </circle>
+
+    <!-- 细整圆：分段环之间的结构线 -->
+    <circle r="99" fill="none" stroke="#0f4d70" stroke-width="1.5" opacity="0.7"/>
+    <circle r="86" fill="none" stroke="#0f4d70" stroke-width="1" opacity="0.5"/>
+
+    <!-- 分段机械环 B：中环，逆时针，段更碎 -->
+    <circle r="76" fill="none" stroke="#0d3c5c" stroke-width="9" opacity="0.55"
+            pathLength="360" stroke-dasharray="26 9 48 9 14 9 60 9 36 9 22 9 52 9 30 9"/>
+    <circle r="76" fill="none" stroke="#35d5f5" stroke-width="9"
+            pathLength="360" stroke-dasharray="26 9 48 9 14 9 60 9 36 9 22 9 52 9 30 9"
+            stroke-opacity="0.8" filter="url(#glow)">
+      <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="30s" repeatCount="indefinite"/>
+    </circle>
+
+    <!-- 内环刻度：密齿，快速反转 -->
+    <circle r="58" fill="none" stroke="#1d6a92" stroke-width="7" opacity="0.6"
+            pathLength="360" stroke-dasharray="1.5 3.5">
+      <animateTransform attributeName="transform" type="rotate" from="0" to="-360" dur="36s" repeatCount="indefinite"/>
+    </circle>
+
+    <!-- 内部分段环：贴近核心，顺时针 -->
+    <circle r="47" fill="none" stroke="#0a2f47" stroke-width="8" opacity="0.6"
+            pathLength="360" stroke-dasharray="40 8 18 8 58 8 26 8 34 8 48 8 22 8 50 8"/>
+    <circle r="47" fill="none" stroke="#00b4e0" stroke-width="8"
+            pathLength="360" stroke-dasharray="40 8 18 8 58 8 26 8 34 8 48 8 22 8 50 8"
+            stroke-opacity="0.85" filter="url(#glow)">
+      <animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="20s" repeatCount="indefinite"/>
+    </circle>
+
+    <!-- 轨道卫星点：三层各一颗，与环同速感 -->
+    <circle r="3.2" fill="#ffffff" filter="url(#glow)">
+      <animateMotion path="M 0 -112 A 112 112 0 1 1 0 112 A 112 112 0 1 1 0 -112" dur="11s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="2.4" fill="#8deeff" filter="url(#glow)">
+      <animateMotion path="M 76 0 A 76 76 0 1 0 -76 0 A 76 76 0 1 0 76 0" dur="7s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="2" fill="#ff7ba6" filter="url(#glow)">
+      <animateMotion path="M -134 0 A 134 134 0 1 1 134 0 A 134 134 0 1 1 -134 0" dur="17s" repeatCount="indefinite"/>
+    </circle>
+
+    <!-- 核心辉光底 -->
+    <circle r="44" fill="url(#coreGlow)" filter="url(#strongGlow)">
+      <animate attributeName="r" values="42;47;42" dur="3.2s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.85;1;0.85" dur="3.2s" repeatCount="indefinite"/>
+    </circle>
+
+    <!-- 三角核心：外描边三角（海报主视觉） -->
+    <g filter="url(#glow)">
+      <polygon points="0,-30 26,15 -26,15" fill="none" stroke="#dff8ff" stroke-width="3.5"
+               stroke-linejoin="round" opacity="0.95">
+        <animate attributeName="opacity" values="0.8;1;0.8" dur="2.6s" repeatCount="indefinite"/>
+      </polygon>
+      <!-- 内实心三角：呼吸缩放 -->
+      <polygon points="0,-13 11.5,7 -11.5,7" fill="url(#triFill)" filter="url(#strongGlow)">
+        <animateTransform attributeName="transform" type="scale"
+                          values="1;1.12;1" dur="2.6s" repeatCount="indefinite"
+                          additive="sum"/>
+        <animate attributeName="fill-opacity" values="0.85;1;0.85" dur="2.6s" repeatCount="indefinite"/>
+      </polygon>
     </g>
 
-    <!-- 反应堆核心外环 -->
-    <circle r="70" fill="none" stroke="#0088cc" stroke-width="3" stroke-opacity="0.6" filter="url(#glow)">
-      <animate attributeName="stroke-opacity" values="0.6;0.9;0.6" dur="3s" repeatCount="indefinite"/>
+    <!-- 核心正上方与正下方的小青点（海报细节） -->
+    <circle cx="0" cy="-90" r="2.2" fill="#35e0ff" filter="url(#glow)">
+      <animate attributeName="opacity" values="0.4;1;0.4" dur="1.8s" repeatCount="indefinite"/>
     </circle>
-    <circle r="60" fill="none" stroke="#00bbee" stroke-width="5" stroke-opacity="0.8" filter="url(#glow)">
-      <animate attributeName="r" values="60;62;60" dur="2s" repeatCount="indefinite"/>
-    </circle>
-    <circle r="50" fill="none" stroke="#00d4ff" stroke-width="3" stroke-opacity="0.9" filter="url(#glow)"/>
-
-    <!-- 粒子点：沿轨道运动 -->
-    <g>
-      <circle r="3" fill="#ffffff" filter="url(#glow)">
-        <animateMotion path="M 0 -120 A 120 120 0 1 1 0 120 A 120 120 0 1 1 0 -120" dur="6s" repeatCount="indefinite" rotate="auto"/>
-      </circle>
-      <circle r="2.5" fill="#80e8ff" filter="url(#glow)">
-        <animateMotion path="M 0 95 A 95 95 0 1 0 0 -95 A 95 95 0 1 0 0 95" dur="4s" repeatCount="indefinite" rotate="auto"/>
-      </circle>
-      <circle r="2" fill="#ffffff" filter="url(#glow)">
-        <animateMotion path="M -70 0 A 70 70 0 1 1 70 0 A 70 70 0 1 1 -70 0" dur="3s" repeatCount="indefinite" rotate="auto"/>
-      </circle>
-    </g>
-
-    <!-- 核心发光 -->
-    <circle r="45" fill="url(#coreGlow)" filter="url(#strongGlow)">
-      <animate attributeName="r" values="45;48;45" dur="2s" repeatCount="indefinite"/>
-      <animate attributeName="opacity" values="0.8;1;0.8" dur="2s" repeatCount="indefinite"/>
-    </circle>
-    <circle r="35" fill="#00d4ff" fill-opacity="0.8" filter="url(#strongGlow)">
-      <animate attributeName="fill-opacity" values="0.7;0.95;0.7" dur="1.5s" repeatCount="indefinite"/>
-    </circle>
-    <circle r="20" fill="#ffffff" fill-opacity="0.9" filter="url(#strongGlow)">
-      <animate attributeName="fill-opacity" values="0.85;1;0.85" dur="1s" repeatCount="indefinite"/>
+    <circle cx="0" cy="90" r="2.2" fill="#35e0ff" filter="url(#glow)">
+      <animate attributeName="opacity" values="1;0.4;1" dur="1.8s" repeatCount="indefinite"/>
     </circle>
   </g>
 
-  <!-- 标题文字 -->
-  <text x="50%" y="260" text-anchor="middle" font-family="Consolas, 'Courier New', monospace" font-size="72" font-weight="bold" fill="#e6f7ff" letter-spacing="8" filter="url(#strongGlow)">
+  <!-- 标题：海报同款字距 + 首尾品红短下划线 -->
+  <text x="50%" y="262" text-anchor="middle" font-family="Consolas, 'Courier New', monospace"
+        font-size="66" font-weight="bold" fill="#eefaff" letter-spacing="10" filter="url(#strongGlow)">
     J.A.R.V.I.S
-    <animate attributeName="fill-opacity" values="0.85;1;0.85" dur="3s" repeatCount="indefinite"/>
+    <animate attributeName="fill-opacity" values="0.88;1;0.88" dur="3s" repeatCount="indefinite"/>
   </text>
-  <text x="50%" y="290" text-anchor="middle" font-family="Consolas, 'Courier New', monospace" font-size="16" fill="#66d9ff" letter-spacing="3" opacity="0.85">
+  <rect x="226" y="270" width="30" height="4" fill="#ff2d6f" opacity="0.9">
+    <animate attributeName="opacity" values="0.9;0.4;0.9" dur="2.4s" repeatCount="indefinite"/>
+  </rect>
+  <rect x="744" y="270" width="30" height="4" fill="#ff2d6f" opacity="0.9">
+    <animate attributeName="opacity" values="0.4;0.9;0.4" dur="2.4s" repeatCount="indefinite"/>
+  </rect>
+  <text x="50%" y="296" text-anchor="middle" font-family="Consolas, 'Courier New', monospace"
+        font-size="15" fill="#5fc8e8" letter-spacing="4" opacity="0.9">
     JUST A RATHER VERY INTELLIGENT SYSTEM
   </text>
 
-  <!-- 装饰性粒子 -->
+  <!-- 角落氛围粒子 -->
   <g>
-    <circle cx="150" cy="80" r="1.5" fill="#00d4ff" opacity="0.7">
-      <animate attributeName="cy" values="80;60;80" dur="4s" repeatCount="indefinite"/>
-      <animate attributeName="opacity" values="0.7;0.2;0.7" dur="4s" repeatCount="indefinite"/>
+    <circle cx="140" cy="70" r="1.5" fill="#00d4ff" opacity="0.6">
+      <animate attributeName="cy" values="70;54;70" dur="4.5s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.6;0.15;0.6" dur="4.5s" repeatCount="indefinite"/>
     </circle>
-    <circle cx="850" cy="120" r="1.5" fill="#00d4ff" opacity="0.7">
-      <animate attributeName="cy" values="120;100;120" dur="5s" repeatCount="indefinite"/>
-      <animate attributeName="opacity" values="0.7;0.2;0.7" dur="5s" repeatCount="indefinite"/>
+    <circle cx="862" cy="100" r="1.5" fill="#ff2d6f" opacity="0.5">
+      <animate attributeName="cy" values="100;86;100" dur="5.2s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.5;0.1;0.5" dur="5.2s" repeatCount="indefinite"/>
     </circle>
-    <circle cx="200" cy="240" r="1.5" fill="#00d4ff" opacity="0.7">
-      <animate attributeName="cx" values="200;220;200" dur="6s" repeatCount="indefinite"/>
-      <animate attributeName="opacity" values="0.7;0.2;0.7" dur="6s" repeatCount="indefinite"/>
+    <circle cx="196" cy="238" r="1.5" fill="#00d4ff" opacity="0.6">
+      <animate attributeName="cx" values="196;214;196" dur="6s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.6;0.15;0.6" dur="6s" repeatCount="indefinite"/>
     </circle>
-    <circle cx="800" cy="230" r="1.5" fill="#00d4ff" opacity="0.7">
-      <animate attributeName="cx" values="800;780;800" dur="5.5s" repeatCount="indefinite"/>
-      <animate attributeName="opacity" values="0.7;0.2;0.7" dur="5.5s" repeatCount="indefinite"/>
+    <circle cx="806" cy="234" r="1.5" fill="#00d4ff" opacity="0.6">
+      <animate attributeName="cx" values="806;790;806" dur="5.6s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.6;0.15;0.6" dur="5.6s" repeatCount="indefinite"/>
     </circle>
   </g>
 </svg>
