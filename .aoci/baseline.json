@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-08T13:08:44Z",
-  "updated_at": "2026-12-12T07:43:13Z",
+  "updated_at": "2026-12-12T07:44:40Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -125,9 +125,9 @@
     },
     "agent/__init__.py": {
       "role": "index",
-      "sha256": "6db13278807ad331305d4d80e025e786eb985014f23654e7687965a5df1fbb6f",
+      "sha256": "baa5a3bcf6aed85d267cf6e2c4cc1d4c5f7d68363c0cbfb679140d6b0f041a7b",
       "size": 494,
-      "normalized_sha256": "6db13278807ad331305d4d80e025e786eb985014f23654e7687965a5df1fbb6f"
+      "normalized_sha256": "baa5a3bcf6aed85d267cf6e2c4cc1d4c5f7d68363c0cbfb679140d6b0f041a7b"
     },
     "agent/audio/__init__.py": {
       "role": "index",
@@ -2636,9 +2636,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "dd9a1f492a4868776be2827b634bacde0ee003b7708a7087418d1e7703882c4f",
-      "size": 268352,
-      "normalized_sha256": "dd9a1f492a4868776be2827b634bacde0ee003b7708a7087418d1e7703882c4f"
+      "sha256": "e56616873e84151d14b2dd03791b6078fb131617ba132d9ab39bcd96492dc20c",
+      "size": 268358,
+      "normalized_sha256": "e56616873e84151d14b2dd03791b6078fb131617ba132d9ab39bcd96492dc20c"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -2918,9 +2918,9 @@
     },
     "docs/log/CHANGELOG.md": {
       "role": "index",
-      "sha256": "aff6284739a7f5dd6f2f2f70290fcf157e6fd4baa5933d63c12dab6a9367fcff",
-      "size": 114798,
-      "normalized_sha256": "aff6284739a7f5dd6f2f2f70290fcf157e6fd4baa5933d63c12dab6a9367fcff"
+      "sha256": "78cd9b9ac573b7384526fe26df2d1628a5ad822f04ac075163e467a68586288d",
+      "size": 115090,
+      "normalized_sha256": "78cd9b9ac573b7384526fe26df2d1628a5ad822f04ac075163e467a68586288d"
     },
     "docs/log/changelog/v2.2.md": {
       "role": "index",
@@ -3445,9 +3445,9 @@
     },
     "npm/package.json": {
       "role": "index",
-      "sha256": "591765904eea0f2ee8938e02379302423b79f5fc0c9e3a739104bc5c4890c885",
+      "sha256": "91ac128fd48f1ee3fc62d2e13f5b0ba60d9f1fc7d2444916d7217b690b404079",
       "size": 961,
-      "normalized_sha256": "591765904eea0f2ee8938e02379302423b79f5fc0c9e3a739104bc5c4890c885"
+      "normalized_sha256": "91ac128fd48f1ee3fc62d2e13f5b0ba60d9f1fc7d2444916d7217b690b404079"
     },
     "npm/run.js": {
       "role": "index",
@@ -3528,9 +3528,9 @@
     },
     "pyproject.toml": {
       "role": "index",
-      "sha256": "3460068c2e8476de2a33a7b8b1fc369c00ffd451861ecde7beb332a65f7907e5",
+      "sha256": "2a72cc3ab36fa9c9d2b70381cd12ab38b2c746c3f1eef1686c3c98b2da078a17",
       "size": 5644,
-      "normalized_sha256": "3460068c2e8476de2a33a7b8b1fc369c00ffd451861ecde7beb332a65f7907e5"
+      "normalized_sha256": "2a72cc3ab36fa9c9d2b70381cd12ab38b2c746c3f1eef1686c3c98b2da078a17"
     },
     "scripts/check_md_links.py": {
       "role": "index",
@@ -5607,9 +5607,9 @@
     },
     "uv.lock": {
       "role": "index",
-      "sha256": "dba16c55cc5df3c75cc6dcf158b3c3d7f04b76b2d751ae3d60c9557c668b76bd",
+      "sha256": "c8632d367a6dd6594b95bedd9cc2d95f0d6a869891647052b0f85ddc7a61ac67",
       "size": 864408,
-      "normalized_sha256": "dba16c55cc5df3c75cc6dcf158b3c3d7f04b76b2d751ae3d60c9557c668b76bd"
+      "normalized_sha256": "c8632d367a6dd6594b95bedd9cc2d95f0d6a869891647052b0f85ddc7a61ac67"
     }
   },
   "managed_scope": {
