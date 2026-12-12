@@ -124,24 +124,32 @@ function Install-PythonArchive() {
     $exe = Join-Path $dest 'python.exe'
     if (Test-Path $exe) { return $exe }
 
+    $githubUrl = $pin.github + '/' + $pin.tag + '/' + $pin.archive
     $urls = @(
         ($pin.mirror + '/' + $pin.tag + '/' + $pin.archive),
-        ($pin.github + '/' + $pin.tag + '/' + $pin.archive)
+        $githubUrl,
+        # GitHub 直连失败时再走代理；2026-12-12 实测可用，避免旧安装失败后
+        # 新安装因单一镜像 404 / GitHub 502 直接卡死。
+        ('https://ghproxy.net/' + $githubUrl)
     )
     $arch = Join-Path $env:TEMP ('jarvis-python-' + $pin.version + '.tar.gz')
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     $downloaded = $false
-    foreach ($u in $urls) {
-        try {
-            Log "Downloading $u"
-            Invoke-WebRequest -Uri $u -OutFile $arch -UseBasicParsing
-            $downloaded = $true
-            break
-        } catch {
-            Log "Download failed: $($_.Exception.Message)"
+    for ($attempt = 1; $attempt -le 2; $attempt++) {
+        foreach ($u in $urls) {
+            try {
+                Log "Downloading $u (attempt $attempt/2)"
+                Invoke-WebRequest -Uri $u -OutFile $arch -UseBasicParsing -TimeoutSec 120
+                $downloaded = $true
+                break
+            } catch {
+                Log "Download failed: $($_.Exception.Message)"
+            }
         }
+        if ($downloaded) { break }
+        Start-Sleep -Seconds 3
     }
-    if (-not $downloaded) { throw "Python archive download failed (mirror and GitHub both unreachable)" }
+    if (-not $downloaded) { throw "Python archive download failed (all mirrors unreachable)" }
 
     $tmp = Join-Path $pythonDir '_extract'
     if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }

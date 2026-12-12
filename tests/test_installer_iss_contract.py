@@ -79,6 +79,22 @@ def test_deinitialize_setup_expands_app_inside_try():
     assert "try" in body and "except" in body
 
 
+def test_failed_upgrade_does_not_delete_existing_install():
+    """失败/取消的升级不得清理已有安装，否则旧安装器会把 runtime 一起删掉。"""
+    body = _procedure_body(_template(), "procedure DeinitializeSetup();")
+    assert "HadExistingInstall" in body
+    assert "install.json" in body
+    assert "if not HadExistingInstall then" in body
+
+
+def test_python_archive_has_proxy_and_retry_fallback():
+    """镜像/GitHub 失败时要继续尝试代理并重试，不能直接卡死。"""
+    boot = (TEMPLATE.parent / "bootstrap.ps1").read_text(encoding="utf-8")
+    assert "ghproxy.net" in boot
+    assert "attempt $attempt/2" in boot
+    assert "all mirrors unreachable" in boot
+
+
 def test_cancel_uses_async_cleanup():
     """取消时不得同步 DelTree（会卡住窗口），改用后台 cmd 延迟删除。"""
     text = _template()

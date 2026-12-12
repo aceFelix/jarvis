@@ -798,6 +798,7 @@ end;
 procedure DeinitializeSetup();
 var
   AppDir: String;
+  HadExistingInstall: Boolean;
 begin
   if BootstrapRunning then
     StopBootstrap();
@@ -814,14 +815,20 @@ begin
       // 用户在选择目录页之前退出：{app} 尚未初始化，无需清理
       Exit;
     end;
-    if DirExists(AppDir) and
-       (FileExists(AddBackslash(AppDir) + 'install.pid') or
-        FileExists(AddBackslash(AppDir) + 'install.status') or
-        FileExists(AddBackslash(AppDir) + 'bootstrap.log')) then
-      ScheduleCleanup(AppDir);
-    // 兼容旧版遗留：LOCALAPPDATA 下的 runtime / cache 也交给后台清理
-    ScheduleCleanup(ExpandConstant('{localappdata}\Jarvis\runtime'));
-    ScheduleCleanup(ExpandConstant('{localappdata}\Jarvis\uv-cache'));
+    // 关键：失败/取消的“升级”绝不能清理已有安装；否则旧安装器失败会把
+    // D:\JARVIS\Jarvis 连同 runtime 一起删掉，下一次安装只能从头下载 Python。
+    HadExistingInstall := FileExists(AddBackslash(AppDir) + 'install.json');
+    if not HadExistingInstall then
+    begin
+      if DirExists(AppDir) and
+         (FileExists(AddBackslash(AppDir) + 'install.pid') or
+          FileExists(AddBackslash(AppDir) + 'install.status') or
+          FileExists(AddBackslash(AppDir) + 'bootstrap.log')) then
+        ScheduleCleanup(AppDir);
+      // 兼容旧版遗留：LOCALAPPDATA 下的 runtime / cache 也交给后台清理
+      ScheduleCleanup(ExpandConstant('{localappdata}\Jarvis\runtime'));
+      ScheduleCleanup(ExpandConstant('{localappdata}\Jarvis\uv-cache'));
+    end;
   end;
 end;
 
