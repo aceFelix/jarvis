@@ -282,7 +282,7 @@ jobs:
             npm install -g @acefelix/jarvis
             ```
 
-            **Windows 安装器（推荐给普通用户）**：下载下方 `Jarvis-Setup-*.exe`，双击安装；自带独立
+            **Windows 安装器**：下载下方 `Jarvis-Setup-*.exe`，双击安装；自带独立
             Python 3.13，无需预装 Python；组件可自选，中英双语向导。
 
             ## 变更记录
