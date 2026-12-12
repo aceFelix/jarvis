@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-08T13:08:44Z",
-  "updated_at": "2026-12-12T03:53:40Z",
+  "updated_at": "2026-12-12T04:01:09Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -2636,9 +2636,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "ff26e9a336fd3aa43510ed5f1c2695c21dab24b58129d458b8251e6ab383e0a7",
-      "size": 268296,
-      "normalized_sha256": "ff26e9a336fd3aa43510ed5f1c2695c21dab24b58129d458b8251e6ab383e0a7"
+      "sha256": "31c14fca49c20ecf9ba243cae250f2525b741079b1bdc1931e8850c185ffabc7",
+      "size": 268273,
+      "normalized_sha256": "31c14fca49c20ecf9ba243cae250f2525b741079b1bdc1931e8850c185ffabc7"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -2775,9 +2775,9 @@
     },
     "docs/architecture/08-Daemon模式.md": {
       "role": "index",
-      "sha256": "b97d0e52de7e746ce56b037e1d1a781b679dc7c31dedbf1443f4ae44eaa026ab",
-      "size": 25899,
-      "normalized_sha256": "b97d0e52de7e746ce56b037e1d1a781b679dc7c31dedbf1443f4ae44eaa026ab"
+      "sha256": "cafe7f2bd80fffbb83112f8a7a73b0d9db357370c260c19cdd4ae8b4125f8abf",
+      "size": 26011,
+      "normalized_sha256": "cafe7f2bd80fffbb83112f8a7a73b0d9db357370c260c19cdd4ae8b4125f8abf"
     },
     "docs/architecture/09-记忆与压缩.md": {
       "role": "index",
@@ -3493,9 +3493,9 @@
     },
     "packaging/installer/jarvis-setup.iss.in": {
       "role": "index",
-      "sha256": "bb336c69e9625798b9bf6a06eacca0b1118f595271c436ceead1dd6dd34c0d8e",
-      "size": 32862,
-      "normalized_sha256": "bb336c69e9625798b9bf6a06eacca0b1118f595271c436ceead1dd6dd34c0d8e"
+      "sha256": "f08bd4b5b25da0e2268f02736e16c4b7d5a95d8a81619d41d8fb95bb0cc2095f",
+      "size": 33695,
+      "normalized_sha256": "f08bd4b5b25da0e2268f02736e16c4b7d5a95d8a81619d41d8fb95bb0cc2095f"
     },
     "packaging/installer/jarvis.ico": {
       "role": "index",
@@ -5098,9 +5098,9 @@
     },
     "tests/test_installer_iss_contract.py": {
       "role": "observe",
-      "sha256": "6402000ec14e27b25d0ae371e4f168cfa170a4d115544a573d0db80a06d7455f",
-      "size": 8919,
-      "normalized_sha256": "6402000ec14e27b25d0ae371e4f168cfa170a4d115544a573d0db80a06d7455f"
+      "sha256": "b8a43656ce49e43170068ae4e73bb71b062803c57a6d74075891a7798d0f5e33",
+      "size": 9257,
+      "normalized_sha256": "b8a43656ce49e43170068ae4e73bb71b062803c57a6d74075891a7798d0f5e33"
     },
     "tests/test_md_link_checker.py": {
       "role": "observe",
