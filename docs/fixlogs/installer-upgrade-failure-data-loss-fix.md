@@ -45,11 +45,11 @@ cause: 无法遍历路径，因为它包含不受信任的装入点。 (os error
 
 ## 5. 验证结果
 
-待本次提交前执行：
-
-- `tests/test_installer_iss_contract.py`；
-- 全量回归；
-- Inno 安装器编译。
+- 安装器契约/升级链路定向测试：39 passed；
+- 本地全量回归基线：5835 passed，3 skipped；
+- Inno 安装器编译成功；
+- 实测南京镜像、GitHub 与 ghproxy 下载地址均返回 200；
+- 契约测试锁定失败升级不清理已有安装、代理与重试回退。
 
 ## 6. 涉及文件
 

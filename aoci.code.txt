@@ -9,8 +9,8 @@ LICENSE[SZ4M]: F:Apache License 2.0 granting free use, modification and commerci
 MANIFEST.in[FV4T]: F:Setuptools manifest listing the files shipped in the source distribution: LICENSE, README and package config templates | R:- | A:include agent/configs/*.toml | S:Root configs/ stays private; only the agent/configs templates are packaged as package-data
 README.md[SG7M]: F:英文项目首页：痛点、能力、平台矩阵、安装器下载、卸载指南入口与文档地图；中文镜像为 README.zh-CN.md。 | R:code:README.zh-CN.md,code:docs/guide/uninstall.md,code:docs/architecture/00-索引.md,code:docs/architecture/21-语音Agent协作与委派.md | A:- | S:中英两版必须同步事实与章节；内置工具只计仓库定义，排除 MCP/插件/harness；架构篇数随 21 篇更新。
 USER_GUIDE.md[SU5L]: F:终端用户指南：安装、/me、/workdir、--update、常驻托盘 Ctrl+Alt+J、语音、模型、多 Agent 与卸载。 | R:code:README.md,code:docs/guide/commands.md,code:docs/architecture/08-Daemon模式.md | A:- | S:开始菜单 JARVIS Tray 由 Shell 注册 Ctrl+Alt+J；安装/升级自动刷新该快捷方式；托盘退出后热键可重启；已运行时单实例退出。
-pyproject.toml[FV5S]: F:jarvis-agent 清单：依赖、extras、console、package-data、pytest 与 PyPI 元数据，2.9.14。 | R:code:npm/package.json,code:agent/__init__.py,code:packaging/jarvis-serve.spec | A:- | S:version 与 npm、__version__、uv.lock 一致；内置工具 76 且排除外部扩展；vision 必须带 paddlepaddle。
-uv.lock[FV4L]: F:uv 生成的锁文件：钉住 jarvis-agent 已解析依赖版本与哈希，自身 editable 包当前为 2.9.14。 | R:code:pyproject.toml | A:- | S:依赖变更后重新生成；自身版本须同步发布契约；不要手改无关依赖解析。
+pyproject.toml[FV5S]: F:jarvis-agent 清单：依赖、extras、console、package-data、pytest 与 PyPI 元数据，2.9.15。 | R:code:npm/package.json,code:agent/__init__.py,code:packaging/jarvis-serve.spec | A:- | S:version 与 npm、__version__、uv.lock 一致；内置工具 76 且排除外部扩展；vision 必须带 paddlepaddle。
+uv.lock[FV4L]: F:uv 生成的锁文件：钉住 jarvis-agent 已解析依赖版本与哈希，自身 editable 包当前为 2.9.15。 | R:code:pyproject.toml | A:- | S:依赖变更后重新生成；自身版本须同步发布契约；不要手改无关依赖解析。
 CODE_OF_CONDUCT.md[SG2T]: F:贡献者行为准则：承诺、期望行为、不可接受行为、适用范围与执行方式，改编自 Contributor Covenant 2.1。 | R:- | A:- | S:违规投诉走私下渠道处理，不在公开区讨论细节
 CONTRIBUTING.md[SG6M]: F:贡献指南：可贡献类型、开发环境、测试与 CI 门禁、代码约定、提交规范、Fork/PR 流程、双远程说明与维护者发布流程。 | R:code:README.md,code:SECURITY.md,code:CODE_OF_CONDUCT.md | A:- | S:版本号四处同步、配置项五处同步、新命令三处登记；tag 触发发布后不可重发，必须在打 tag 前跑完测试与构建
 SECURITY.md[SG6T]: F:安全策略：支持版本、漏洞私密上报（优先 GitHub Security Advisories）、报告内容清单与既有防线概览。 | R:code:CONTRIBUTING.md | A:- | S:禁止公开贴漏洞细节与真实密钥；修复发布前不公开；仅最新版本接收安全修复
@@ -23,7 +23,7 @@ publish.yml[OV7M]: F:Release workflow for v* tags: tests, build wheel/sdist, bui
 upload-gitcode.yml[OV7S]: F:可复用/手动工作流：把 GitHub Release 的安装器与 .sha256 通过 GitCode 签名 upload_url 镜像到 GitCode Release。 | R:code:.github/workflows/publish.yml | A:jobs.upload | S:GITCODE_TOKEN 未配置时全部步骤跳过而 job 仍绿；create/upload_url 有 120s 超时与重试，PUT 600s；手动触发必须填 tag。
 
 ===E:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/===
-__init__.py[CG4T]: F:agent 包的标记模块，导出版本号字符串。 | R:- | A:__version__ | S:版本须与 pyproject、npm、uv.lock 四处一致，由 test_release_contract.py 把关；当前 2.9.14。
+__init__.py[CG4T]: F:agent 包的标记模块，导出版本号字符串。 | R:- | A:__version__ | S:版本须与 pyproject、npm、uv.lock 四处一致，由 test_release_contract.py 把关；当前 2.9.15。
 bootstrap.py[AG6S]: F:装配工厂：从 Settings 按 provider_sdk 查 PROVIDER_SDK_REGISTRY 构建 provider、checker、recovery、context，并装配副作用账本单例，供 main、daemon、query_loop、model_manager 共用。 | R:code:agent/llm/provider_sdk_registry.py,code:agent/llm/model_capability.py,code:agent/core/actions/__init__.py | A:_build_provider,_build_context,_model_type_for,init_actions,_build_checker,init_extension_switches | S:只在 TYPE_CHECKING 下导入 ToolRecoveryExecutor 供注解，运行时仍延迟导入（error_recovery 反过来依赖本模块）；新增厂商只往 PROVIDER_SDK_REGISTRY 加；model_type 默认 unknown。
 doctor.py[XO5L]: F:jarvis --doctor 当前架构体检：核心运行时、LLM SDK、能力包、系统工具与配置摘要。 | R:code:agent/main.py,code:agent/cli_args.py | A:run_doctor,_PKG_CHECKS,_model_summary,_resident_status | S:用 find_spec 不实际 import；移除 webview/WebView2；平台依赖跳过；已安装行显示无需安装；模型摘要不输出 key。
 main.py[AG9L]: F:REPL 主循环与装配：载配置、装配 provider/registry/checker/loop，每轮文本统一 advance_session 落盘；banner 与落盘用 provider.vendor（厂商）；CLI 入口与参数已拆到 cli_dispatch/cli_args。 | R:code:agent/bootstrap.py,code:agent/core/query_loop.py,code:agent/prompts/system.py,code:agent/session_manager.py,code:agent/llm/hotswap.py,code:agent/cli_dispatch.py | A:repl | S:launch_dir 首启传入，onboarding 重载必须保留；follow_launch_cwd 只在无显式 CLI workdir 时生效；退出前收后台线程；终端必须注册 LLM 热重建回调。
@@ -442,7 +442,7 @@ resident-testing.md[TQ6S]: F:常驻形态测试指南：单实例、粒子模型
 ===E:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/npm/===
 README.md[SV4S]: F:npm @acefelix/jarvis 包页面：产品说明、安装、Python 依赖与工具能力；简报示例改为用户设置的称呼。 | R:code:npm/package.json,code:README.md,code:npm/install.js | A:- | S:内置工具 76 不含 MCP/插件/harness；npm 安装器必须绑定已校验 Python 绝对路径。
 install.js[XV4M]: F:postinstall: detects Python, installs jarvis-agent via uv/pip with extras; binds validated interpreter path so a broken PATH shim cannot hijack uv. | R:- | A:- | S:uv 用已校验解释器绝对路径安装，防 PATH shim 抢先；失败回退 pip；require.main 守卫便于单测。
-package.json[FV4T]: F:@acefelix/jarvis npm 清单：2.9.14、bin、postinstall、测试与发布白名单。 | R:code:pyproject.toml,code:agent/__init__.py,code:npm/install.js | A:- | S:npm 版本与 pyproject 一致；测试不进发布包；安装器用已校验 Python 绝对路径。
+package.json[FV4T]: F:@acefelix/jarvis npm 清单：2.9.15、bin、postinstall、测试与发布白名单。 | R:code:pyproject.toml,code:agent/__init__.py,code:npm/install.js | A:- | S:npm 版本与 pyproject 一致；测试不进发布包；安装器用已校验 Python 绝对路径。
 run.js[XV4S]: F:Launcher script: locates the installed jarvis entry point and forwards the command-line arguments to it. | R:- | A:- | S:A wrapper launcher must resolve the real entry point and pass arguments through unchanged.
 
 ===E:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/packaging/===
@@ -572,7 +572,7 @@ memory_update.py[IC7T]: F:MemoryUpdate 工具：用户明确要求记住时，�
 recall_profile.py[ID6M]: F:画像按需检索工具（RecallProfile）：search 模式本地字面召回具体事实，list 模式按类别与权重分页列出全部有效条目，只读且延迟加载。 | R:code:agent/core/memory/profile_store.py,code:agent/core/tool.py,code:agent/core/result.py,code:agent/prompts/system.py | A:RecallProfileTool,validate_input,_list,call | S:只读且延迟加载；search 缺 query 必须拒并提示改 list；top_k 夹在 1–20、limit 1–50；休眠条目也要能检索到；画像库异常返回 is_error，不炸穿工具层。
 
 ===E:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/docs/log/===
-CHANGELOG.md[SV5L]: F:语义化版本更新日志：2.9.14 修复升级目标版本与静默进度；2.9.13 修复托盘图标、doctor 与升级重启。 | R:code:README.md,code:pyproject.toml,code:npm/package.json | A:- | S:版本号四处由发布契约测试把守；已发布段落带日期即冻结；新改动先记 Unreleased。
+CHANGELOG.md[SV5L]: F:语义化版本更新日志：2.9.15 修复失败升级清理与 Python 下载回退；2.9.14 修复升级目标版本与静默进度。 | R:code:README.md,code:pyproject.toml,code:npm/package.json | A:- | S:版本号四处由发布契约测试把守；已发布段落带日期即冻结；新改动先记 Unreleased。
 
 ===E:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/.github/ISSUE_TEMPLATE/===
 bug_report.md[SG3T]: F:Bug 报告 Issue 模板：环境（版本/平台/Python/安装方式/终端）、复现步骤、期望与实际、脱敏日志与自查清单。 | R:code:CONTRIBUTING.md | A:- | S:日志与配置必须先脱敏再贴；模板要求声明已搜过已有 Issue，否则重复问题会淹没真实缺陷
