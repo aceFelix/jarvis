@@ -219,7 +219,7 @@ def test_tray_hotkey_shortcut_starts_resident():
     text = _template()
     line = next(line for line in text.splitlines() if "JARVIS Tray" in line)
     assert 'Parameters: "-m agent.resident"' in line
-    assert 'HotKey: "ctrl+alt+j"' in line
+    assert 'HotKey: "ctrl+shift+j"' in line
     assert 'WorkingDir: "{%USERPROFILE}"' in line
 
 
@@ -231,7 +231,8 @@ def test_upgrade_stops_and_restarts_resident():
     assert "KillRuntimeProcesses();" in text
     assert "StartResident();" in text
     # Inno 没有 {userprofile} 常量；运行时会报 Unknown constant。
-    assert "{%USERPROFILE%}" in text
+    assert "{%USERPROFILE}" in text
+    assert "{%USERPROFILE%}" not in text
     assert "{userprofile}" not in text
 
 

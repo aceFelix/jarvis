@@ -22,6 +22,11 @@
 
 ## [Unreleased]
 
+### 修复（常驻托盘热键冲突）
+
+- 托盘重启热键从 `Ctrl+Alt+J` 改为 `Ctrl+Shift+J`，避开 IDE/工具占用；
+- 安装器与 `enable_resident.py` 刷新的 `JARVIS Tray` 快捷方式同步使用新热键。
+
 ## [2.9.21] — 2026-12-13
 
 ### 修复（发布完整性）
@@ -51,7 +56,7 @@
 
 ### 修复（安装器 userprofile 常量与 VPN 提示）
 
-- 安装后托盘恢复阶段改用 `{%USERPROFILE%}`，修复 `Unknown constant "userprofile"` 运行时错误；
+- 安装后托盘恢复阶段改用 `{%USERPROFILE}`，修复 `Unknown constant "userprofile"` 运行时错误；
 - 安装文档与中英文 README 增加 VPN/代理可能拖慢 PyPI 下载的提示。
 
 ## [2.9.17] — 2026-12-12

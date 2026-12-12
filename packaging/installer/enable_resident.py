@@ -96,9 +96,9 @@ def tray_shortcut_script() -> str:
         f"$s.TargetPath = '{pythonw}'",
         "$s.Arguments = '-m agent.resident'",
         f"$s.WorkingDirectory = '{home}'",
-        "$s.Description = 'JARVIS Tray (Ctrl+Alt+J)'",
+        "$s.Description = 'JARVIS Tray (Ctrl+Shift+J)'",
         icon_line,
-        "$s.Hotkey = 'CTRL+ALT+J'",
+        "$s.Hotkey = 'CTRL+SHIFT+J'",
         "$s.Save()",
     ])
 
@@ -124,7 +124,7 @@ def create_tray_shortcut() -> tuple[bool, str]:
     if result.returncode != 0:
         detail = (result.stderr or result.stdout or "").strip()[:200]
         return False, f"创建托盘快捷方式失败：{detail}"
-    return True, "已创建/刷新 JARVIS Tray 快捷方式（Ctrl+Alt+J）"
+    return True, "已创建/刷新 JARVIS Tray 快捷方式（Ctrl+Shift+J）"
 
 
 def main(argv: list[str] | None = None) -> int:

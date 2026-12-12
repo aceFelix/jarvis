@@ -64,7 +64,7 @@ def test_tray_shortcut_script_has_resident_and_hotkey():
     script = mod.tray_shortcut_script()
     assert "JARVIS Tray.lnk" in script
     assert "-m agent.resident" in script
-    assert "CTRL+ALT+J" in script
+    assert "CTRL+SHIFT+J" in script
 
 
 def test_create_tray_shortcut_skips_non_windows(monkeypatch):

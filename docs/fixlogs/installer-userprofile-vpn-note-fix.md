@@ -23,12 +23,12 @@ Runtime error (at 99:125):
 - `ResidentWasRunning` 检查 `~/.jarvis/resident.lock`；
 - `StartResident` 以用户目录为工作目录启动托盘。
 
-两处使用了 Inno Setup 的 `{userprofile}` 写法。但 Inno Setup **没有这个常量**：它能在编译期作为普通字符串通过，运行时展开才报 `Unknown constant`。项目早期安装器规划文档也记录过同类问题，正确写法是环境变量常量 `{%USERPROFILE%}`。
+两处使用了 Inno Setup 的 `{userprofile}` 写法。但 Inno Setup **没有这个常量**：它能在编译期作为普通字符串通过，运行时展开才报 `Unknown constant`。项目早期安装器规划文档也记录过同类问题，正确写法是环境变量常量 `{%USERPROFILE}`。
 
 ## 3. 修复
 
-- 两处 `{userprofile}` 全部改为 `{%USERPROFILE%}`；
-- 安装器契约测试新增断言：必须包含 `{%USERPROFILE%}`，且不得再出现 `{userprofile}`；
+- 两处 `{userprofile}` 全部改为 `{%USERPROFILE}`；
+- 安装器契约测试新增断言：必须包含 `{%USERPROFILE}`，且不得再出现 `{userprofile}`；
 - 安装文档补充 VPN/代理下载提示。
 
 ## 4. VPN 提示
@@ -56,7 +56,7 @@ Runtime error (at 99:125):
 
 | 文件 | 改动说明 |
 |---|---|
-| `packaging/installer/jarvis-setup.iss.in` | `{userprofile}` 改为 `{%USERPROFILE%}` |
+| `packaging/installer/jarvis-setup.iss.in` | `{userprofile}` 改为 `{%USERPROFILE}` |
 | `tests/test_installer_iss_contract.py` | 锁定正确常量 |
 | `docs/guide/installation.md` | 增加 VPN/代理提示 |
 | `README.md` / `README.zh-CN.md` | 增加下载提示 |
