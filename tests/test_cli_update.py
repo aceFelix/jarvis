@@ -44,8 +44,8 @@ def test_installer_upgrade_prints_and_returns_zero(monkeypatch, capsys):
     monkeypatch.setattr(upd, "is_newer", lambda latest, cur: True)
     monkeypatch.setattr(upd, "detect_installer", lambda: "installer")
 
-    def _run_upgrade(on_progress=None):
-        calls.append("run")
+    def _run_upgrade(on_progress=None, latest=None):
+        calls.append(latest or "missing")
         return True, "新版 2.8.3 已下载并校验"
 
     monkeypatch.setattr(upd, "run_upgrade", _run_upgrade)
@@ -53,7 +53,7 @@ def test_installer_upgrade_prints_and_returns_zero(monkeypatch, capsys):
 
     assert update_commands.run_update_cli() == 0
     out = capsys.readouterr().out
-    assert calls == ["run"]
+    assert calls == ["2.8.3"]
     assert "发现新版本 2.8.3" in out
     assert "即将退出" in out
 
@@ -65,14 +65,16 @@ def test_pip_upgrade_reports_restart(monkeypatch, capsys):
     monkeypatch.setattr(upd, "latest_version", lambda: "2.8.3")
     monkeypatch.setattr(upd, "is_newer", lambda latest, cur: True)
     monkeypatch.setattr(upd, "detect_installer", lambda: "pip")
-    monkeypatch.setattr(upd, "run_upgrade", lambda on_progress=None: (True, "ok"))
+    monkeypatch.setattr(
+        upd, "run_upgrade", lambda on_progress=None, latest=None: (True, "ok")
+    )
 
     assert update_commands.run_update_cli() == 0
     assert "重新启动" in capsys.readouterr().out
 
 
-def test_installer_spawn_is_visible(monkeypatch, tmp_path):
-    """升级安装器不能再被 /SILENT 或 CREATE_NO_WINDOW 藏掉。"""
+def test_installer_spawn_is_silent_but_visible(monkeypatch, tmp_path):
+    """升级安装器用 /SILENT 去掉勾选/下一步，但不隐藏进度窗口。"""
     import agent.update as upd
 
     seen: dict = {}
@@ -87,7 +89,7 @@ def test_installer_spawn_is_visible(monkeypatch, tmp_path):
         tmp_path / "Jarvis-Setup-2.8.7.exe", tmp_path, tmp_path / "upgrade.log"
     )
 
-    assert "/SILENT" not in seen["args"]
+    assert "/SILENT" in seen["args"]
     assert "/SUPPRESSMSGBOXES" not in seen["args"]
     assert "creationflags" not in seen["kwargs"]
     assert any(str(arg).startswith("/WAITPID=") for arg in seen["args"])

@@ -75,9 +75,52 @@ def test_sha256_matches(tmp_path):
 
 def test_run_upgrade_dispatches_to_installer(tmp_path, monkeypatch):
     app = _make_app(tmp_path)
+    seen: dict = {}
     monkeypatch.setattr(update_mod, "install_root", lambda: app)
-    monkeypatch.setattr(update_mod, "run_installer_upgrade", lambda **kw: (True, "scheduled"))
-    assert update_mod.run_upgrade() == (True, "scheduled")
+    monkeypatch.setattr(
+        update_mod,
+        "run_installer_upgrade",
+        lambda **kw: seen.update(kw) or (True, "scheduled"),
+    )
+    assert update_mod.run_upgrade(latest="2.9.13") == (True, "scheduled")
+    assert seen["latest"] == "2.9.13"
+
+
+def test_explicit_latest_is_not_requeried(tmp_path, monkeypatch):
+    """已解析版本必须原样下载，不能二次查询后回退到旧版本。"""
+    app = _make_app(tmp_path)
+    monkeypatch.setattr(update_mod, "install_root", lambda: app)
+    monkeypatch.setattr(update_mod, "_IS_WINDOWS", True)
+    monkeypatch.setattr(update_mod, "latest_version", lambda: "2.7.2")
+    payload = b"fake-setup-binary"
+    digest = hashlib.sha256(payload).hexdigest().encode()
+
+    def fake_download(url: str, dest: Path, timeout: float = 120.0, on_progress=None) -> None:
+        assert "2.9.13" in url
+        dest.write_bytes(payload)
+
+    class _ShaResp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    monkeypatch.setattr(update_mod, "_http_download", fake_download)
+    monkeypatch.setattr(update_mod.urllib.request, "urlopen", lambda *a, **k: _ShaResp(digest))
+    spawned: list[tuple[Path, Path, Path]] = []
+    monkeypatch.setattr(
+        update_mod,
+        "_spawn_deferred_installer",
+        lambda setup, app_dir, log: spawned.append((setup, app_dir, log)),
+    )
+
+    ok, message = update_mod.run_installer_upgrade("2.9.13")
+
+    assert ok is True
+    assert "2.9.13" in message
+    assert "2.7.2" not in message
+    assert spawned and spawned[0][0].name == "Jarvis-Setup-2.9.13.exe"
 
 
 def test_run_installer_upgrade_downloads_verifies_and_spawns(tmp_path, monkeypatch):
@@ -130,7 +173,7 @@ def test_spawn_deferred_installer_uses_waitpid(monkeypatch):
     )
     args = calls[0][0]
     assert any(str(a).startswith("/WAITPID=") for a in args)
-    assert "/SILENT" not in args
+    assert "/SILENT" in args
     assert "creationflags" not in calls[0][1]
 
 

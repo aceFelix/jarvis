@@ -374,9 +374,9 @@ def _spawn_deferred_installer(setup: Path, app_dir: Path, log: Path) -> None:
     不存活，导致“下载成功但永远没升级”。现在直接启动安装器，等待逻辑放进
     安装器 InitializeSetup（/WAITPID），GUI 进程不依赖父进程存活。
 
-    升级必须让用户看见安装窗口：``/SILENT`` 会跳过自定义依赖页并可能因
-    ``CurPageChanged`` 而中止（2026-12-10 实机日志确认），所以这里不传
-    ``/SILENT``，也不传 ``CREATE_NO_WINDOW``。
+    升级使用 ``/SILENT``：跳过向导勾选与“下一步”，但保留 Inno 的安装进度窗口；
+    安装器已对静默模式跳过自定义依赖页，依赖统一由 ``PrepareToInstall`` 执行。
+    不传 ``CREATE_NO_WINDOW``，避免把进度窗口一起藏掉。
     """
     debug = Path(tempfile.gettempdir()) / "jarvis-upgrade-spawn.log"
     pid = os.getpid()
@@ -386,6 +386,7 @@ def _spawn_deferred_installer(setup: Path, app_dir: Path, log: Path) -> None:
         subprocess.Popen(
             [
                 str(setup),
+                "/SILENT",
                 "/NORESTART",
                 f"/DIR={app_dir}",
                 f"/LOG={log}",
@@ -466,7 +467,7 @@ def run_installer_upgrade(
         via = f"镜像 {source.split('/')[2]}"
     return True, (
         f"新版 {ver} 已通过{via}下载并完成 sha256 校验，升级安装器已启动。\n"
-        "退出 jarvis 后会打开安装器窗口；请按向导完成升级（依赖页会显示下载进度）。\n"
+        "退出 jarvis 后会显示安装进度窗口，无需勾选组件或点击“下一步”。\n"
         f"完成后重新执行 `jarvis --version` 应显示 {ver}。\n"
         f"若 1 分钟后仍是旧版本，请查看安装日志 {log} 与 "
         f"{Path(tempfile.gettempdir()) / 'jarvis-upgrade-spawn.log'}。"
@@ -489,16 +490,18 @@ def upgrade_command() -> list[str] | None:
     return None
 
 
-def run_upgrade(on_progress=None) -> tuple[bool, str]:
+def run_upgrade(on_progress=None, latest: str | None = None) -> tuple[bool, str]:
     """执行一键升级（阻塞，供 /update 命令调用）。
 
-    安装器渠道：下载新版 Setup + 校验 + 打开可见安装器；
+    安装器渠道：复用调用方已经解析出的 ``latest``，避免二次查询拿到旧版本；
     pip/uv 渠道：直接跑包管理器升级命令。
 
+    @param on_progress: 下载进度回调
+    @param latest: 已解析的目标版本；安装器渠道必须优先使用它
     @return (是否成功/已安排, 子进程输出)
     """
     if detect_installer() == "installer":
-        return run_installer_upgrade(on_progress=on_progress)
+        return run_installer_upgrade(latest=latest, on_progress=on_progress)
     cmd = upgrade_command()
     if cmd is None:
         installer = detect_installer()

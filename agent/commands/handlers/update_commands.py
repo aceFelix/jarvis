@@ -60,7 +60,9 @@ def _do_upgrade(ctx: CommandContext, latest: str) -> bool:
 
     ui = ctx.ui
     ui.info("正在下载升级安装包（约 12–13MB）…")
-    ok, output = update_mod.run_upgrade(on_progress=_progress_printer(ui))
+    ok, output = update_mod.run_upgrade(
+        on_progress=_progress_printer(ui), latest=latest
+    )
     if not ok:
         ui.error(output.splitlines()[-1] if output else "升级失败")
         cmd = update_mod.upgrade_command()
@@ -77,7 +79,7 @@ def _do_upgrade(ctx: CommandContext, latest: str) -> bool:
         return False
 
     ui.info(output)
-    ui.info("jarvis 即将退出并打开安装器窗口；请按向导完成升级（依赖页会显示下载进度）。")
+    ui.info("jarvis 即将退出并显示安装进度窗口；无需勾选组件或点击“下一步”。")
     time.sleep(1.5)  # 留时间给用户看清提示
     ctx.should_exit = True
     return True
@@ -156,7 +158,9 @@ def run_update_cli() -> int:
 
     ui.info(f"发现新版本 {latest}（当前 {cur}），开始升级…")
     ui.info("正在下载升级安装包（约 12–13MB）…")
-    ok, output = update_mod.run_upgrade(on_progress=_progress_printer(ui))
+    ok, output = update_mod.run_upgrade(
+        on_progress=_progress_printer(ui), latest=latest
+    )
     if not ok:
         ui.error(output.splitlines()[-1] if output else "升级失败")
         cmd = update_mod.upgrade_command()
@@ -168,7 +172,7 @@ def run_update_cli() -> int:
 
     ui.info(output)
     if update_mod.detect_installer() == "installer":
-        ui.info("jarvis 即将退出并打开安装器窗口；请按向导完成升级。")
+        ui.info("jarvis 即将退出并显示安装进度窗口；无需勾选组件或点击“下一步”。")
         time.sleep(1.5)
     else:
         ui.info("升级完成，请重新启动 jarvis 生效。")
