@@ -128,8 +128,6 @@ function Install-PythonArchive() {
     $urls = @(
         ($pin.mirror + '/' + $pin.tag + '/' + $pin.archive),
         $githubUrl,
-        # GitHub 直连失败时再走代理；2026-12-12 实测可用，避免旧安装失败后
-        # 新安装因单一镜像 404 / GitHub 502 直接卡死。
         ('https://ghproxy.net/' + $githubUrl)
     )
     $arch = Join-Path $env:TEMP ('jarvis-python-' + $pin.version + '.tar.gz')

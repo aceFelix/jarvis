@@ -735,7 +735,7 @@ window.py[AU6M]: F:反应炉粒子窗口：透明置顶、点击穿透；聆听/
 autostart.py[FU5T]: F:Windows 开机自启：写 HKCU Run 的 JarvisResident，登录后直接拉起 pythonw -m agent.resident。 | R:code:agent/resident/app.py,code:agent/resident/tray.py | A:build_command,install,uninstall,status,status_text | S:只改当前用户、不需要管理员；不生成桌面快捷方式；非 Windows 明确返回不支持。
 
 ===E:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/packaging/installer/===
-bootstrap.ps1[OV8L]: F:安装器依赖装配：自有 uv 装 Python/venv，装包阶段写 uv.log 心跳并启用 verbose，失败切清华源。 | R:code:packaging/installer/jarvis-setup.iss.in,code:packaging/installer/enable_resident.py | A:- | S:缓存写入 install.json；Python 归档按南京镜像→GitHub→ghproxy 两轮重试；Chromium 硬超时 600s；升级复用 venv。
+bootstrap.ps1[OV8L]: F:安装器依赖装配：自有 uv 装 Python/venv，装包阶段写 uv.log 心跳并启用 verbose，失败切清华源。 | R:code:packaging/installer/jarvis-setup.iss.in,code:packaging/installer/enable_resident.py | A:- | S:Python 归档按南京镜像→GitHub→ghproxy 两轮重试；数组内不得夹注释（PS5.1 会语法失败）；Chromium 硬超时 600s；升级复用 venv。
 components.json[FC5T]: F:安装器组件与开关清单：各 task/extra/体积/中英文名，含 9 个可选能力与桌面图标开关。 | R:code:packaging/build_installer.ps1,code:packaging/installer/jarvis-setup.iss.in | A:- | S:新增组件必须给 extra 与双语文案；浏览器任务提示下一步选内核；桌面图标需说明 Windows 自动排列。
 enable_resident.py[FV5M]: F:安装器辅助：启用 [resident]，并创建/刷新开始菜单 JARVIS Tray 快捷方式与 Ctrl+Alt+J 热键。 | R:code:packaging/installer/bootstrap.ps1,code:packaging/installer/jarvis-setup.iss.in | A:enable_resident,create_tray_shortcut,main | S:幂等；只改 enabled；JARVIS_HOME 可覆盖；快捷方式创建失败不阻断安装；--no-shortcut 供测试跳过。
 fetch_uv.ps1[OV5T]: F:构建期下载 uv.exe 到 installer/.vendor，供安装器内置使用。 | R:code:packaging/build_installer.ps1 | A:- | S:校验失败必须中止构建；产物不入仓；版本固定。

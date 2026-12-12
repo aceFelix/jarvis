@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-08T13:08:44Z",
-  "updated_at": "2026-12-12T06:25:21Z",
+  "updated_at": "2026-12-12T06:52:35Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -2636,9 +2636,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "691c9c45cb16d23325293a2898dfaebbe84c2de469a7a929ae993d88bd7c3db6",
-      "size": 268317,
-      "normalized_sha256": "691c9c45cb16d23325293a2898dfaebbe84c2de469a7a929ae993d88bd7c3db6"
+      "sha256": "be8a61b959cb7963d78b127a0086ab93dadae0d9f0d977df7594a82fd47956ca",
+      "size": 268343,
+      "normalized_sha256": "be8a61b959cb7963d78b127a0086ab93dadae0d9f0d977df7594a82fd47956ca"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -3469,9 +3469,9 @@
     },
     "packaging/installer/bootstrap.ps1": {
       "role": "index",
-      "sha256": "d9cc9b192eadf3def886e59e8e904dff8b9979f40dfe00db45971286846f931f",
-      "size": 23363,
-      "normalized_sha256": "d9cc9b192eadf3def886e59e8e904dff8b9979f40dfe00db45971286846f931f"
+      "sha256": "88f981ef0ca3b073c6841659c0569ef3638a5a379049aa614905358cbc73d3f4",
+      "size": 23723,
+      "normalized_sha256": "d8831e98ab57f47bfe53bdddae3a8e8906581361ef55d9c68b6324997d0e1355"
     },
     "packaging/installer/components.json": {
       "role": "index",
@@ -5098,9 +5098,9 @@
     },
     "tests/test_installer_iss_contract.py": {
       "role": "observe",
-      "sha256": "4a5998ea5a0dc35459d7b6f33c16e8d9cd13c9bf7c5be9ea8261a19c2aaea29a",
-      "size": 10406,
-      "normalized_sha256": "4a5998ea5a0dc35459d7b6f33c16e8d9cd13c9bf7c5be9ea8261a19c2aaea29a"
+      "sha256": "47839a3c236db8daf05340e7c31ca4474997f2d499f3bb0cdc65900726384a06",
+      "size": 10697,
+      "normalized_sha256": "47839a3c236db8daf05340e7c31ca4474997f2d499f3bb0cdc65900726384a06"
     },
     "tests/test_md_link_checker.py": {
       "role": "observe",

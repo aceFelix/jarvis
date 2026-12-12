@@ -102,6 +102,11 @@ def test_python_archive_has_proxy_and_retry_fallback():
     assert "ghproxy.net" in boot
     assert "attempt $attempt/2" in boot
     assert "all mirrors unreachable" in boot
+    # Windows PowerShell 5.1 不允许注释夹在数组元素之间；否则脚本启动即退出，
+    # 安装器只会停在“正在启动…”且没有 bootstrap.log。
+    start = boot.index("$urls = @(")
+    end = boot.index("\n    )", start)
+    assert "#" not in boot[start:end]
 
 
 def test_cancel_uses_async_cleanup():
