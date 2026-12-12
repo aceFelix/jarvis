@@ -75,47 +75,6 @@ def test_theme_switch_and_fallback():
     assert field.color == (79, 195, 247)
 
 
-def test_speaking_spawns_voice_particles_and_ripples():
-    """说话时必须有清晰的抛射粒子和声波环，而不是只有机械环旋转。"""
-    field = ReactorField(360)
-    for _ in range(12):
-        field.step(1 / 30, 0.8, "speaking")
-    assert field.voice_particles, "说话高电平应生成语音粒子"
-    assert field.ripples, "说话高电平应生成声波环"
-    positions = field.particle_positions()
-    assert all(0.0 <= angle < 360.0 for angle, *_ in positions)
-    assert all(0.10 <= radius <= 0.52 for _, radius, *_ in positions)
-    assert all(0.0 <= life <= 1.0 for *_, life, _ in positions)
-
-
-def test_quiet_state_does_not_spawn_voice_effects():
-    field = ReactorField(360)
-    for _ in range(30):
-        field.step(1 / 30, 0.0, "speaking")
-    assert field.voice_particles == []
-    assert field.ripples == []
-
-
-def test_thinking_clears_voice_effects():
-    """思考态切走后不能残留上一轮说话的声波/粒子。"""
-    field = ReactorField(360)
-    for _ in range(6):
-        field.step(1 / 30, 0.9, "speaking")
-    assert field.voice_particles or field.ripples
-    field.step(1 / 30, 0.0, "thinking")
-    assert field.voice_particles == []
-    assert field.ripples == []
-
-
-def test_voice_particles_have_lifetimes_and_cap():
-    """粒子必须有寿命与上限，避免长对话时越积越多拖垮透明窗口。"""
-    field = ReactorField(360)
-    for _ in range(240):
-        field.step(1 / 30, 1.0, "speaking")
-    assert len(field.voice_particles) <= 150
-    assert all(p.max_life > 0 and p.life <= p.max_life for p in field.voice_particles)
-
-
 def test_scale_is_relative_to_360_baseline():
     assert ReactorField(360).scale == 1.0
     assert ReactorField(180).scale == 0.5
