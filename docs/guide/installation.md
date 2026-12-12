@@ -26,6 +26,11 @@
   `https://ghproxy.net/`（备选 `https://gh-proxy.com/`、`https://ghfast.top/`），
   例如 `https://ghproxy.net/https://github.com/aceFelix/jarvis/releases/download/v2.6.10/Jarvis-Setup-2.6.10.exe`；
   `/update` 在官方直连失败时会自动依次尝试这些镜像。GitCode 只镜像 git 仓库，不含 Release 资产；
+- **VPN / 代理提示**：安装器会从 PyPI 下载 Python 依赖，开启 VPN 或代理可能让流量绕行到海外节点，导致下载很慢。
+  如果安装长时间停在 `uv pip install`，建议先关闭 VPN/代理，或换成速度更快的节点后重新安装；
+  也可以先设置国内镜像再启动安装器：
+  `$env:UV_DEFAULT_INDEX="https://pypi.tuna.tsinghua.edu.cn/simple"`。
+  这不是安装器卡死，`uv.log` 与安装目录的 `uv-cache` 仍会增长。
 - 卸载会清理程序、运行时（`<安装目录>\runtime`）、用户 PATH 与两个环境变量，并询问是否删除 `~/.jarvis`。
 - 勾选「常驻托盘」时，安装器会自动将 `~/.jarvis/settings.toml` 的 `[resident] enabled`
   置为 `true`；「JARVIS Launcher」启动后托盘即常驻（只改这一项，其余配置原样保留）。

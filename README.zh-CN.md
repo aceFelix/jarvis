@@ -172,6 +172,7 @@ jarvis           # 开聊：自然语言直接说，"/" 弹命令面板，Tab �
 - 装好后 `/update` 会下载对应版本的安装包、校验 sha256，退出后自动静默升级
 - **需要卸载？** 安装器 / pip / uv / npm / 源码五种方式的完整卸载与残留清理（运行时、PATH、环境变量、用户数据）见 [卸载指南](docs/guide/uninstall.md)。
 - **国内网络提示**：GitHub Release 直连不稳定时，给下载地址加 GitHub 加速前缀——`https://ghproxy.net/`（备选 `https://gh-proxy.com/`、`https://ghfast.top/`），例如 `https://ghproxy.net/https://github.com/aceFelix/jarvis/releases/download/v2.6.10/Jarvis-Setup-2.6.10.exe`；下完务必核对同页 `.sha256`。GitCode 只镜像 **git 仓库**，安装包二进制只放在 GitHub Release。
+- **VPN / 代理提示**：安装器会从 PyPI 下载 Python 依赖，开启 VPN 或代理可能让流量绕到慢速海外节点，导致 `uv pip install` 很久不动。若进度停在 45%，先看 `uv.log` 和安装目录下 `uv-cache` 是否还在增长；增长就说明仍在下载，不是卡死。建议安装时关闭 VPN，或换成更快的节点；也可以先设置 `UV_DEFAULT_INDEX=https://pypi.tuna.tsinghua.edu.cn/simple` 再启动安装器。
 
 - 默认接阿里云 DashScope（`qwen3.7-plus` 多模态），可 `export DASHSCOPE_API_KEY=sk-xxx` 后直接启动
 - 不想装 Python、只想用图形界面？直接下载 [jarvis-desktop 安装包](https://github.com/aceFelix/jarvis-desktop/releases/latest)（Windows，免装 Python 双击即用）

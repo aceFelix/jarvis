@@ -619,7 +619,7 @@ var
 begin
   // 升级前若托盘在跑，安装完成后按原状态拉起；否则新图标/新代码不会进入旧进程。
   Exec(RuntimeDir() + '\venv\Scripts\pythonw.exe', '-m agent.resident',
-       ExpandConstant('{userprofile}'), SW_HIDE, ewNoWait, Code);
+       ExpandConstant('{%USERPROFILE%}'), SW_HIDE, ewNoWait, Code);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -631,7 +631,7 @@ begin
   // 升级时先停掉旧 runtime 进程，避免旧托盘继续占用文件并继续显示旧图标。
   // 只在已有安装且存在 resident.lock 时记录状态，安装完成后按原状态拉起。
   ResidentWasRunning := FileExists(AddBackslash(ExpandConstant('{app}')) + 'install.json') and
-    FileExists(ExpandConstant('{userprofile}\.jarvis\resident.lock'));
+    FileExists(ExpandConstant('{%USERPROFILE%}\.jarvis\resident.lock'));
   if ResidentWasRunning then
     KillRuntimeProcesses();
   // Interactive installs run bootstrap from the custom dependency page; silent

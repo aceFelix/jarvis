@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-08T13:08:44Z",
-  "updated_at": "2026-12-12T06:53:36Z",
+  "updated_at": "2026-12-12T07:43:13Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -101,15 +101,15 @@
     },
     "README.md": {
       "role": "index",
-      "sha256": "08ae84520d6c2e2e2dfcaa61930f12d42095ac9216bf6e005349b73c89939f2d",
-      "size": 32778,
-      "normalized_sha256": "08ae84520d6c2e2e2dfcaa61930f12d42095ac9216bf6e005349b73c89939f2d"
+      "sha256": "19ebb7abe688a858544a6301f1e050547471e57af63d88a269ed0cf10ed5916b",
+      "size": 33262,
+      "normalized_sha256": "19ebb7abe688a858544a6301f1e050547471e57af63d88a269ed0cf10ed5916b"
     },
     "README.zh-CN.md": {
       "role": "index",
-      "sha256": "c2c9d14468dc49e3266cf8ddf48d0782e00efef0fd6691ce8db5ecbf38439b7e",
-      "size": 30850,
-      "normalized_sha256": "c2c9d14468dc49e3266cf8ddf48d0782e00efef0fd6691ce8db5ecbf38439b7e"
+      "sha256": "ad6336a8c62e467325a567e6040f3afb50f6f27f7f4aaaf492c2d17a60f3cc2d",
+      "size": 31312,
+      "normalized_sha256": "ad6336a8c62e467325a567e6040f3afb50f6f27f7f4aaaf492c2d17a60f3cc2d"
     },
     "SECURITY.md": {
       "role": "index",
@@ -2636,9 +2636,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "c6468101cb4f2a7f6d3beef293569f2c0acdf2965c58ee35185f4aa42c0727e5",
-      "size": 268325,
-      "normalized_sha256": "c6468101cb4f2a7f6d3beef293569f2c0acdf2965c58ee35185f4aa42c0727e5"
+      "sha256": "dd9a1f492a4868776be2827b634bacde0ee003b7708a7087418d1e7703882c4f",
+      "size": 268352,
+      "normalized_sha256": "dd9a1f492a4868776be2827b634bacde0ee003b7708a7087418d1e7703882c4f"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -2900,9 +2900,9 @@
     },
     "docs/guide/installation.md": {
       "role": "index",
-      "sha256": "b21fa669dd162ae3707d9536a45c4d8b5de90e571b3cdc2148a1e407c5a80aea",
-      "size": 13171,
-      "normalized_sha256": "b21fa669dd162ae3707d9536a45c4d8b5de90e571b3cdc2148a1e407c5a80aea"
+      "sha256": "9ff8fb0373b0e23b0ac1811fc4c5292f4aa3981215877760b40732e01d07b9f6",
+      "size": 13660,
+      "normalized_sha256": "9ff8fb0373b0e23b0ac1811fc4c5292f4aa3981215877760b40732e01d07b9f6"
     },
     "docs/guide/uninstall.md": {
       "role": "index",
@@ -3493,9 +3493,9 @@
     },
     "packaging/installer/jarvis-setup.iss.in": {
       "role": "index",
-      "sha256": "62b5ac48dafb9361bea5d270f3dd553c246a9f3e48b4b8957cb79bce1fd7843c",
-      "size": 35199,
-      "normalized_sha256": "62b5ac48dafb9361bea5d270f3dd553c246a9f3e48b4b8957cb79bce1fd7843c"
+      "sha256": "3b9c719d30a96e0cbbc70af73085e27f1dfa85a31cee524eaf007dfb4ccf8d5a",
+      "size": 35203,
+      "normalized_sha256": "3b9c719d30a96e0cbbc70af73085e27f1dfa85a31cee524eaf007dfb4ccf8d5a"
     },
     "packaging/installer/jarvis.ico": {
       "role": "index",
@@ -5098,9 +5098,9 @@
     },
     "tests/test_installer_iss_contract.py": {
       "role": "observe",
-      "sha256": "47839a3c236db8daf05340e7c31ca4474997f2d499f3bb0cdc65900726384a06",
-      "size": 10697,
-      "normalized_sha256": "47839a3c236db8daf05340e7c31ca4474997f2d499f3bb0cdc65900726384a06"
+      "sha256": "464bdf9160cc0bdca8b33de42a8f0a77fc3fa02fbd0cf625f3c59ba9f6e16ef8",
+      "size": 10850,
+      "normalized_sha256": "464bdf9160cc0bdca8b33de42a8f0a77fc3fa02fbd0cf625f3c59ba9f6e16ef8"
     },
     "tests/test_md_link_checker.py": {
       "role": "observe",

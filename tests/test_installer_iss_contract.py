@@ -230,6 +230,9 @@ def test_upgrade_stops_and_restarts_resident():
     assert "resident.lock" in text
     assert "KillRuntimeProcesses();" in text
     assert "StartResident();" in text
+    # Inno 没有 {userprofile} 常量；运行时会报 Unknown constant。
+    assert "{%USERPROFILE%}" in text
+    assert "{userprofile}" not in text
 
 
 def test_resident_setting_helper_is_shipped_and_called():
