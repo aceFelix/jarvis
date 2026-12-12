@@ -12,11 +12,31 @@ CI 上验证环段归一化、状态映射和语音电平响应。
 from __future__ import annotations
 
 import math
+import random
 from dataclasses import dataclass
 
 from agent.resident.particles import THEME_COLORS
 
 TAU = math.tau
+
+#: 语音粒子上限；360px/30fps 下的性能红线。
+_VOICE_MAX_PARTICLES = 150
+#: 声波环上限；电平持续满值时也只保留一圈可辨识的波前。
+_VOICE_MAX_RIPPLES = 20
+
+@dataclass
+class VoiceParticle:
+    """说话/聆听时从核心抛出的粒子；坐标仍使用相对半径与角度。"""
+
+    angle: float          # 当前角度（度）
+    radius: float         # 当前相对半径
+    radial_speed: float   # 相对半径扩张速度（1/s）
+    tangential_speed: float  # 角速度（度/秒）
+    size: float           # 相对窗口尺寸的直径
+    life: float           # 剩余寿命（秒）
+    max_life: float       # 总寿命（秒），用于淡出
+    accent: bool          # 是否使用品红点缀
+
 
 @dataclass(frozen=True)
 class RingSpec:
@@ -109,6 +129,12 @@ class ReactorField:
         self.phases = [0.0 for _ in RING_SPECS]
         self.satellite_phases = [0.0 for _ in SATELLITES]
         self.core_phase = 0.0
+        self.voice_particles: list[VoiceParticle] = []
+        self.ripples: list[float] = []
+        self._particle_cd = 0.0
+        self._ripple_cd = 0.0
+        # 固定种子：同一输入序列的画面节奏稳定，便于测试与调参。
+        self._rng = random.Random(20261212)
 
     @property
     def color(self) -> tuple[int, int, int]:
@@ -139,6 +165,70 @@ class ReactorField:
         elif state == "standby":
             core_rate = 0.8
         self.core_phase = (self.core_phase + core_rate * dt) % TAU
+        self._advance_voice(dt, level, state)
+
+    def _advance_voice(self, dt: float, level: float, state: str) -> None:
+        """推进声波环与抛射粒子；thinking/standby 只做机械环，不叠语音波。"""
+        if state in {"thinking", "standby"}:
+            self.voice_particles.clear()
+            self.ripples.clear()
+            self._particle_cd = 0.0
+            self._ripple_cd = 0.0
+            return
+
+        self._particle_cd = max(0.0, self._particle_cd - dt)
+        self._ripple_cd = max(0.0, self._ripple_cd - dt)
+        if state == "speaking":
+            particle_threshold = 0.035
+            ripple_threshold = 0.070
+        else:
+            particle_threshold = 0.070
+            ripple_threshold = 0.100
+
+        if level >= particle_threshold and self._particle_cd <= 0.0:
+            count = 1 + int(level * 2)
+            for _ in range(count):
+                self._spawn_voice_particle(level, state == "speaking")
+            # 电平越高发射越密；说话时比聆听时明显更活跃。
+            base_cd = 0.062 if state == "speaking" else 0.105
+            self._particle_cd = base_cd * (1.15 - level * 0.55)
+
+        if level >= ripple_threshold and self._ripple_cd <= 0.0:
+            self.ripples.append(0.125)
+            self._ripple_cd = 0.075 * (1.15 - level * 0.50)
+
+        for index in range(len(self.ripples) - 1, -1, -1):
+            self.ripples[index] += dt * (0.24 + level * 0.40)
+            if self.ripples[index] >= 0.54:
+                self.ripples.pop(index)
+
+        for index in range(len(self.voice_particles) - 1, -1, -1):
+            particle = self.voice_particles[index]
+            particle.radius += particle.radial_speed * dt * (0.65 + level * 0.85)
+            particle.angle = (particle.angle + particle.tangential_speed * dt) % 360.0
+            particle.life -= dt
+            if particle.life <= 0.0 or particle.radius >= 0.52:
+                self.voice_particles.pop(index)
+        if len(self.voice_particles) > _VOICE_MAX_PARTICLES:
+            del self.voice_particles[: len(self.voice_particles) - _VOICE_MAX_PARTICLES]
+        if len(self.ripples) > _VOICE_MAX_RIPPLES:
+            del self.ripples[: len(self.ripples) - _VOICE_MAX_RIPPLES]
+
+    def _spawn_voice_particle(self, level: float, speaking: bool) -> None:
+        """从核心边缘生成一个外抛粒子；电平越大速度/尺寸越大。"""
+        life = self._rng.uniform(0.42, 0.95)
+        self.voice_particles.append(
+            VoiceParticle(
+                angle=self._rng.uniform(0.0, 360.0),
+                radius=self._rng.uniform(0.105, 0.135),
+                radial_speed=self._rng.uniform(0.17, 0.30) * (1.0 + level * 1.1),
+                tangential_speed=self._rng.uniform(-55.0, 55.0) * (0.6 + level),
+                size=self._rng.uniform(0.004, 0.011) * (1.0 + level * 0.7),
+                life=life,
+                max_life=life,
+                accent=speaking and self._rng.random() < 0.22,
+            )
+        )
 
     @staticmethod
     def _state_speed_factor(state: str, level: float) -> float:
@@ -162,8 +252,10 @@ class ReactorField:
         """返回第 ``index`` 层的半径倍率；thinking/standby 不做音频外扩。"""
         if state in {"thinking", "standby"}:
             return 1.0
-        amount = 0.04 if state == "listening" else 0.06
-        return 1.0 + min(1.0, max(0.0, level)) * amount
+        amount = 0.07 if state == "listening" else 0.13
+        # 小幅相间脉动：同电平下相邻环不完全同步，避免看起来像刚性放大。
+        wobble = 0.010 * math.sin(self.core_phase * 1.7 + index * 1.1)
+        return max(0.85, 1.0 + min(1.0, max(0.0, level)) * amount + wobble)
 
     def core_scale(self, level: float, state: str) -> float:
         """返回三角核心缩放倍率：呼吸 + 语音电平 + thinking 脉动。"""
@@ -173,7 +265,7 @@ class ReactorField:
             return 1.0 + 0.08 + 0.07 * math.sin(self.core_phase * 1.7)
         if state == "standby":
             return 0.92 + breathe * 0.5
-        return 1.0 + breathe + level * 0.22
+        return 1.0 + breathe + level * 0.38
 
     def satellite_angle(self, index: int) -> float:
         """返回第 ``index`` 个卫星点的当前角度（度）。"""
@@ -182,8 +274,27 @@ class ReactorField:
     def ring_alpha(self, index: int, level: float, state: str) -> int:
         """返回第 ``index`` 层的透明度，语音电平只做有限增强。"""
         spec = RING_SPECS[index]
-        boost = 0.0 if state in {"thinking", "standby"} else level * 35
+        boost = 0.0 if state in {"thinking", "standby"} else level * 85
         return min(255, int(spec.alpha + boost))
+
+    def particle_positions(
+        self,
+    ) -> list[tuple[float, float, float, float, bool]]:
+        """返回语音粒子的绘制参数。
+
+        Returns:
+            ``(角度°, 相对半径, 相对尺寸, 存活比例, 是否品红)``。
+        """
+        return [
+            (
+                particle.angle,
+                particle.radius,
+                particle.size,
+                max(0.0, min(1.0, particle.life / particle.max_life)),
+                particle.accent,
+            )
+            for particle in self.voice_particles
+        ]
 
     @property
     def scale(self) -> float:
@@ -196,5 +307,6 @@ __all__ = [
     "SATELLITES",
     "ReactorField",
     "RingSpec",
+    "VoiceParticle",
     "dash_segments",
 ]

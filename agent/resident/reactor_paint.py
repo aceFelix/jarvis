@@ -46,15 +46,58 @@ def _role_color(role: str, theme: tuple[int, int, int]) -> tuple[int, int, int]:
 
 
 def _draw_glow(painter: QPainter, cx: float, cy: float, size: float, theme: tuple[int, int, int], level: float) -> None:
-    """绘制三层低透明度径向辉光，替代 SVG 的 Gaussian blur。"""
+    """绘制五层径向辉光：用叠加渐变模拟 SVG 的强发光，不用模糊滤镜。"""
     painter.setPen(Qt.PenStyle.NoPen)
-    for scale, alpha in ((0.46, 22), (0.34, 36), (0.22, 56)):
-        radius = size * scale * (1.0 + level * 0.12)
+    for scale, alpha in ((0.62, 20), (0.50, 38), (0.38, 68), (0.27, 104), (0.18, 155)):
+        radius = size * scale * (1.0 + level * 0.20)
         gradient = QRadialGradient(QPointF(cx, cy), radius)
-        gradient.setColorAt(0.0, _color(theme, alpha + level * 60))
+        gradient.setColorAt(0.0, _color(theme, alpha + level * 100))
+        gradient.setColorAt(0.55, _color(theme, max(0, int((alpha + level * 100) * 0.32))))
         gradient.setColorAt(1.0, _color(theme, 0))
         painter.setBrush(gradient)
         painter.drawEllipse(QPointF(cx, cy), radius, radius)
+
+
+def _draw_ripples(
+    painter: QPainter,
+    field: ReactorField,
+    cx: float,
+    cy: float,
+    size: float,
+    level: float,
+) -> None:
+    """绘制从核心发出的声波环；这是说话时最容易看到的波前。"""
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    for index, radius in enumerate(field.ripples):
+        fade = max(0.0, 1.0 - (radius - 0.125) / 0.415)
+        width = max(1.2, size * 0.006 * (0.7 + fade))
+        rgb = _HIGHLIGHT if index % 2 == 0 else field.color
+        painter.setPen(QPen(_color(rgb, int(235 * fade + level * 35)), width))
+        painter.drawEllipse(QPointF(cx, cy), radius * size, radius * size)
+
+
+def _draw_voice_particles(
+    painter: QPainter,
+    field: ReactorField,
+    cx: float,
+    cy: float,
+    size: float,
+    level: float,
+) -> None:
+    """绘制从核心外抛的语音粒子；每个粒子带淡出光晕。"""
+    painter.setPen(Qt.PenStyle.NoPen)
+    for angle, radius, particle_size, life, accent in field.particle_positions():
+        radians = math.radians(angle)
+        point = QPointF(cx + math.cos(radians) * radius * size, cy + math.sin(radians) * radius * size)
+        rgb = _ACCENT if accent else field.color
+        dot = max(1.2, size * particle_size * (1.0 + level * 0.55))
+        halo = QRadialGradient(point, dot * 1.8)
+        halo.setColorAt(0.0, _color(rgb, int(75 + 115 * life)))
+        halo.setColorAt(1.0, _color(rgb, 0))
+        painter.setBrush(halo)
+        painter.drawEllipse(point, dot * 1.8, dot * 1.8)
+        painter.setBrush(_color((238, 250, 255) if not accent else (255, 205, 224), int(125 + 100 * life)))
+        painter.drawEllipse(point, dot, dot)
 
 
 def _draw_rings(
@@ -117,10 +160,11 @@ def _draw_core(
         ]
     )
 
-    glow_radius = size * 0.122 * (1.0 + level * 0.16)
+    glow_radius = size * 0.132 * (1.0 + level * 0.30)
     glow = QRadialGradient(QPointF(cx, cy), glow_radius)
-    glow.setColorAt(0.0, QColor(255, 255, 255, 235))
-    glow.setColorAt(0.35, _color(field.color, 150))
+    glow.setColorAt(0.0, QColor(255, 255, 255, 255))
+    glow.setColorAt(0.30, QColor(210, 248, 255, 215))
+    glow.setColorAt(0.62, _color(field.color, 185))
     glow.setColorAt(1.0, _color(field.color, 0))
     painter.setPen(Qt.PenStyle.NoPen)
     painter.setBrush(glow)
@@ -187,9 +231,11 @@ def paint_reactor(
     painter.save()
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     _draw_glow(painter, cx, cy, size, field.color, level)
+    _draw_ripples(painter, field, cx, cy, size, level)
     _draw_rings(painter, field, cx, cy, size, level, state)
     _draw_core(painter, field, cx, cy, size, level, state)
     _draw_satellites(painter, field, cx, cy, size, level)
+    _draw_voice_particles(painter, field, cx, cy, size, level)
     painter.restore()
 
 

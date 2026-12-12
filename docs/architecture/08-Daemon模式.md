@@ -150,9 +150,10 @@ pythonw -m agent.resident     # 生产形态：无控制台，日志只落 ~/.ja
 
 - 外刻度环、分段机械环、高亮弧、品红点缀弧按 SVG `stroke-dasharray` 转为 360° 弧段；
 - 各层独立旋转，语音电平驱动转速、半径外扩、亮度和三角核心缩放；
+- `listening` / `speaking` 追加从核心外抛的语音粒子和声波环，说话阈值更低、密度更高；
 - `thinking` 关闭音频外扩但提高转速与核心脉动，避免和聆听/播报混淆；
-- 辉光只用多层径向渐变，不使用模糊滤镜；窗口隐藏时仍停止 QTimer；
-- 绘制异常时回退到 `particles` 并写 `resident.log`，不把常驻进程带崩。
+- 辉光改为五层径向渐变 + 白心核心闪光，仍不使用模糊滤镜；窗口隐藏时仍停止 QTimer；
+- 语音粒子上限 150、声波环上限 20，绘制异常时回退到 `particles` 并写 `resident.log`。
 
 **电平总线（[`audio/level_hub.py`](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/audio/level_hub.py)）**
 

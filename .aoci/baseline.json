@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-08T13:08:44Z",
-  "updated_at": "2026-12-12T09:43:46Z",
+  "updated_at": "2026-12-12T16:49:49Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -1610,15 +1610,15 @@
     },
     "agent/resident/reactor.py": {
       "role": "index",
-      "sha256": "ab7aad31b1409d8a8508de07be8e1dd285e9261e0e828aac0e081ec71f2afe6d",
-      "size": 7868,
-      "normalized_sha256": "835b67f135fd12ffe4cab6ce7014de1cc9f72287646f827eb09d1f1d7212eb2a"
+      "sha256": "3e4d7f64da5e2a224136424b7e00f64fa59f07bc53091073ed5fa24166ecbefb",
+      "size": 12525,
+      "normalized_sha256": "3e4d7f64da5e2a224136424b7e00f64fa59f07bc53091073ed5fa24166ecbefb"
     },
     "agent/resident/reactor_paint.py": {
       "role": "index",
-      "sha256": "229de4ff43acd0ee68a94a9388a9b7f4970ebe06a01a9193a133343422f6fe8d",
-      "size": 7019,
-      "normalized_sha256": "e5724e4824df3dc359194855e7e427760cd54d18a6be8426995d6a72f1ec02f7"
+      "sha256": "e38f8351e3a898c95808533e55838a8b52158b0f1a1c85954072f4f99a558b70",
+      "size": 8797,
+      "normalized_sha256": "e38f8351e3a898c95808533e55838a8b52158b0f1a1c85954072f4f99a558b70"
     },
     "agent/resident/session.py": {
       "role": "index",
@@ -2648,9 +2648,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "91f4394583aaf3965e628910a94eef8c6d251bf130ae25b2f5f197f600ed86cf",
-      "size": 269018,
-      "normalized_sha256": "91f4394583aaf3965e628910a94eef8c6d251bf130ae25b2f5f197f600ed86cf"
+      "sha256": "5cae82c4303c136d99e42b0f8f09970c7b6ac13f8e51cd0a4c64dc7068116731",
+      "size": 268980,
+      "normalized_sha256": "5cae82c4303c136d99e42b0f8f09970c7b6ac13f8e51cd0a4c64dc7068116731"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -2787,9 +2787,9 @@
     },
     "docs/architecture/08-Daemon模式.md": {
       "role": "index",
-      "sha256": "3d1c3c038122ab09714759fe8ff069fbc95e0da993dc5b1c38866b3d424d93c0",
-      "size": 27335,
-      "normalized_sha256": "3d1c3c038122ab09714759fe8ff069fbc95e0da993dc5b1c38866b3d424d93c0"
+      "sha256": "f1c81aacf6ab14c7a203863c4dc2102b90b4ec0bc7ee1fe812ad963da0d6a156",
+      "size": 27493,
+      "normalized_sha256": "f1c81aacf6ab14c7a203863c4dc2102b90b4ec0bc7ee1fe812ad963da0d6a156"
     },
     "docs/architecture/09-记忆与压缩.md": {
       "role": "index",
@@ -2930,9 +2930,9 @@
     },
     "docs/log/CHANGELOG.md": {
       "role": "index",
-      "sha256": "9c2a7cf04f439f30c0ea5adf07e388a8814e1935bf8ad3495e79b4d4b1dc5fa1",
-      "size": 115533,
-      "normalized_sha256": "9c2a7cf04f439f30c0ea5adf07e388a8814e1935bf8ad3495e79b4d4b1dc5fa1"
+      "sha256": "4d815a55bf15b0e4eb276a6c2402d1a0a8c0c5087711be131c017f834b742576",
+      "size": 115896,
+      "normalized_sha256": "4d815a55bf15b0e4eb276a6c2402d1a0a8c0c5087711be131c017f834b742576"
     },
     "docs/log/changelog/v2.2.md": {
       "role": "index",
@@ -4708,14 +4708,14 @@
     },
     "tests/resident/test_reactor.py": {
       "role": "observe",
-      "sha256": "d20cb5a7c7a2c8bb681eba867eda9315d05d5145d950e2d17cfa317fbf1bfdb3",
-      "size": 2964,
-      "normalized_sha256": "dfa4fcbc215109a9e7d148cca385ad35a85be6c623da7b3e51671557638ce566"
+      "sha256": "fc970d9621cbc97bd15018f4af8f6fbe1129ea742aa2139d13065ee1cdeacb18",
+      "size": 4492,
+      "normalized_sha256": "fc970d9621cbc97bd15018f4af8f6fbe1129ea742aa2139d13065ee1cdeacb18"
     },
     "tests/resident/test_resident_config.py": {
       "role": "observe",
-      "sha256": "a050a412adeebc98abe9b701090bc3bf6c3f0270f21e25dd5d8abfcb88cca482",
-      "size": 3456,
+      "sha256": "be81d315375fa0a94001ed4725a1895a48ccad764e0d27093a2a7af32b7a8504",
+      "size": 3358,
       "normalized_sha256": "be81d315375fa0a94001ed4725a1895a48ccad764e0d27093a2a7af32b7a8504"
     },
     "tests/resident/test_session.py": {

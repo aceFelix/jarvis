@@ -414,7 +414,7 @@ settings.example.toml[FC5L]: F:settings.toml 全量注释模板：语音、实�
 05-工具系统.md[SG5L]: F:工具系统：Tool 协议、注册中心、权限元数据、执行渲染、核心/延迟分组与内置工具目录。 | R:code:agent/core/tool.py,code:agent/core/tool_dispatch.py,code:agent/tools/config_tool.py,code:agent/tools/extensions/maintenance.py | A:- | S:内置 76 个仅统计仓库 Tool 定义；默认注册表 50=24 核心+26 延迟，宿主额外 26；MCP/插件/harness 不计入。
 06-语音系统.md[SH6L]: F:两套语音系统与包分层：/voice 半双工、/talk 全双工、终端/托盘适配、AEC 与音频基础；两套人设均读取用户档案称呼。 | R:code:agent/voice/voice_loop.py,code:agent/talk/realtime_engine.py,code:agent/config/user_identity.py | A:- | S:/talk 固定直带工具，tools_mode=all 已移除；复杂任务走 delegate_task；托盘复用同一 voice/talk 单飞切换；称呼只在调用期读取。
 07-UI层.md[SU6L]: F:UI 层：Rich CLI、思考面板、trace、Tk 驾驶舱、terminal_picker、serve 引擎与桌面契约；主动播报前缀按用户称呼动态生成。 | R:code:agent/ui/cli.py,code:agent/ui/terminal_picker.py,code:agent/serve/engine/engine.py,code:agent/serve/hub.py | A:- | S:本仓保留 Tk 辅助驾驶舱但非主 GUI；serve 引擎在 serve/engine；catalog 字段进入才拉取；驾驶舱故障不得反噬主流程。
-08-Daemon模式.md[SG4M]: F:桌面入口与主动感知：常驻托盘、快捷方式启动器、默认工作区、托盘热键、反应炉/粒子与开机自启。 | R:code:agent/resident/launcher.py,code:agent/resident/app.py,code:agent/resident/window.py | A:- | S:JARVIS Tray 用 ctrl+alt+j；particle_style 默认 reactor；reactor 不直接嵌入 SVG；升级按 lock 停启。
+08-Daemon模式.md[SG4M]: F:桌面入口与主动感知：常驻托盘、快捷方式启动器、默认工作区、托盘热键、反应炉/粒子与开机自启。 | R:code:agent/resident/launcher.py,code:agent/resident/app.py,code:agent/resident/window.py | A:- | S:JARVIS Tray 用 ctrl+alt+j；reactor 说话有粒子/波前，粒子上限 150；升级按 lock 停启。
 09-记忆与压缩.md[SG5L]: F:记忆与压缩章节：会话压缩、画像记忆、人设卡、用户明确身份档案与 MEMORY.md 的读写链路。 | R:code:agent/core/memory/store.py,code:agent/core/memory/compactor.py,code:agent/core/memory/profile_store.py,code:agent/config/user_identity.py | A:- | S:保留优先、必要才压；用户身份独立存 user.json，高于长期记忆与画像；画像不自动改写 MEMORY.md。
 10-扩展生态.md[SE5L]: F:扩展生态：MCP、Skill、CLI-Anything harness、Plugin、LSP、Hook 与工具错误自愈。 | R:code:agent/core/extensions/mcp_client.py,code:agent/core/extensions/skills.py,code:agent/core/hooks.py,code:agent/tools/extensions/mcp_tool.py | A:- | S:MCP session 绑定 owner loop；L1 委派跨 loop 调用必须桥回 owner loop，否则会挂到超时；各扩展点加载机制不同。
 11-多Agent协作.md[SW5L]: F:多 Agent 协作：Subagent、Team、Mailbox、TaskList、Activity，以及 L0 星期五→L1 贾维斯→L2 叶子委派。 | R:code:agent/collaboration/activity.py,code:agent/serve/rpc_agents.py,code:agent/talk/delegate.py,code:agent/talk/collab_store.py | A:- | S:L1 必须是全量注册表的主 Agent 级 QueryLoop，不得用 SubagentRunner/TeammateRunner；L2 叶子且默认上限 3；语音层单飞。
@@ -572,7 +572,7 @@ memory_update.py[IC7T]: F:MemoryUpdate 工具：用户明确要求记住时，�
 recall_profile.py[ID6M]: F:画像按需检索工具（RecallProfile）：search 模式本地字面召回具体事实，list 模式按类别与权重分页列出全部有效条目，只读且延迟加载。 | R:code:agent/core/memory/profile_store.py,code:agent/core/tool.py,code:agent/core/result.py,code:agent/prompts/system.py | A:RecallProfileTool,validate_input,_list,call | S:只读且延迟加载；search 缺 query 必须拒并提示改 list；top_k 夹在 1–20、limit 1–50；休眠条目也要能检索到；画像库异常返回 is_error，不炸穿工具层。
 
 ===E:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/docs/log/===
-CHANGELOG.md[SV5L]: F:语义化版本更新日志：2.9.19 新增常驻 reactor 风格；2.9.18 修复 userprofile 与 VPN 提示。 | R:code:README.md,code:pyproject.toml,code:npm/package.json | A:- | S:版本号四处由发布契约测试把守；已发布段落带日期即冻结；reactor 默认、particles 可回退。
+CHANGELOG.md[SV5L]: F:语义化版本更新日志：Unreleased 增强 reactor 光晕/语音波；2.9.19 新增常驻 reactor 风格。 | R:code:README.md,code:pyproject.toml,code:npm/package.json | A:- | S:版本号四处由发布契约测试把守；已发布段落带日期即冻结；粒子上限 150、波前 20。
 
 ===E:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/.github/ISSUE_TEMPLATE/===
 bug_report.md[SG3T]: F:Bug 报告 Issue 模板：环境（版本/平台/Python/安装方式/终端）、复现步骤、期望与实际、脱敏日志与自查清单。 | R:code:CONTRIBUTING.md | A:- | S:日志与配置必须先脱敏再贴；模板要求声明已搜过已有 Issue，否则重复问题会淹没真实缺陷
@@ -733,8 +733,8 @@ ui.py[AU6S]: F:常驻宿主的最小 UI 适配器：实现工具与语音引擎�
 voice_host.py[RU8M]: F:语音宿主：统一管理 Jarvis voice / Friday talk 单飞、状态回调，并记录 voice_state 供粒子与排障核对。 | R:code:agent/voice/voice_loop.py,code:agent/talk/realtime_talk.py,code:agent/resident/session.py,code:agent/resident/tray.py | A:VoiceHost | S:同一时刻只允许一种语音模式；切换前先停旧模式；thinking 状态必须外抛，失败只回退不崩托盘。
 window.py[AU6M]: F:反应炉窗口：透明置顶、点击穿透；按 particle_style 在 reactor 与 particles 间切换，thinking 保留各自视觉。 | R:code:agent/resident/particles.py,code:agent/resident/reactor.py,code:agent/resident/reactor_paint.py | A:ReactorWindow,_activate_style,_paint_thinking_wave | S:透明窗口 fps 不得超过 30；隐藏即停 timer；reactor 绘制异常回退 particles；未知风格回退 particles。
 autostart.py[FU5T]: F:Windows 开机自启：写 HKCU Run 的 JarvisResident，登录后直接拉起 pythonw -m agent.resident。 | R:code:agent/resident/app.py,code:agent/resident/tray.py | A:build_command,install,uninstall,status,status_text | S:只改当前用户、不需要管理员；不生成桌面快捷方式；非 Windows 明确返回不支持。
-reactor.py[KD6M]: F:反应炉纯模型：SVG 环层参数、dash 弧段、相位、核心/卫星与语音电平响应。 | R:code:agent/resident/particles.py,code:agent/resident/reactor_paint.py | A:RingSpec,ReactorField,dash_segments,RING_SPECS,SATELLITES | S:不依赖 Qt；dash 数组按 pathLength=360 解释并循环；thinking 不做音频外扩；主题未知回退 jarvis。
-reactor_paint.py[RV6M]: F:反应炉 QPainter 绘制层：分段环、刻度、三角核心、卫星点与径向辉光。 | R:code:agent/resident/reactor.py,code:agent/resident/window.py | A:paint_reactor | S:不推进模型/不读音频；不使用模糊滤镜；只用 QPainter 弧线、多边形和渐变；不画背景与标题。
+reactor.py[KD6M]: F:反应炉纯模型：SVG 环层、dash 弧段、相位、语音粒子/声波环与电平响应。 | R:code:agent/resident/particles.py,code:agent/resident/reactor_paint.py | A:RingSpec,VoiceParticle,ReactorField,dash_segments | S:不依赖 Qt；dash 按 pathLength=360 循环；说话阈值 0.035；粒子上限 150/波前 20；thinking 清空语音波。
+reactor_paint.py[RV6M]: F:反应炉 QPainter 绘制层：分段环、声波环、外抛粒子、三角核心与五层辉光。 | R:code:agent/resident/reactor.py,code:agent/resident/window.py | A:paint_reactor | S:不推进模型/不读音频；不使用模糊滤镜；辉光/粒子用渐变；不画背景与标题。
 
 ===E:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/packaging/installer/===
 bootstrap.ps1[OV8L]: F:安装器依赖装配：自有 uv 装 Python/venv，装包阶段写 uv.log 心跳并启用 verbose，失败切清华源。 | R:code:packaging/installer/jarvis-setup.iss.in,code:packaging/installer/enable_resident.py | A:- | S:Python 归档按南京镜像→GitHub→ghproxy 两轮重试；数组内不得夹注释（PS5.1 会语法失败）；Chromium 硬超时 600s；升级复用 venv。
