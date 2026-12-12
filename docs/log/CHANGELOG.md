@@ -22,6 +22,13 @@
 
 ## [Unreleased]
 
+### 新增（常驻托盘反应炉渲染）
+
+- 新增 `reactor` 反应炉风格，参考 `assets/jarvis-reactor-header.svg` 的中心视觉；
+- `reactor` 支持分段机械环、刻度、三角核心、卫星点与语音电平驱动的转速/亮度/缩放；
+- 保留 `particles` 粒子风格，可通过 `[resident] particle_style` 切换；
+- 默认使用 `reactor`，绘制异常自动回退到 `particles`。
+
 ## [2.9.18] — 2026-12-12
 
 ### 修复（安装器 userprofile 常量与 VPN 提示）

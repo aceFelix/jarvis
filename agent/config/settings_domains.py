@@ -348,6 +348,7 @@ FLAT_DOMAINS: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
         ("enabled", "resident_enabled"),
         ("wake_on_start", "resident_wake_on_start"),
         ("particle_theme", "resident_particle_theme"),
+        ("particle_style", "resident_particle_style"),
         ("particle_size", "resident_particle_size"),
         ("particle_fps", "resident_particle_fps"),
         ("idle_hide_seconds", "resident_idle_hide_seconds"),

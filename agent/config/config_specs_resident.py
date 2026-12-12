@@ -1,4 +1,4 @@
-"""常驻托盘形态（v2.7）的可改配置项（9 项）。
+"""常驻托盘形态（v2.7）的可改配置项（10 项）。
 
 为什么单独一个模块（同 `config_specs_llm.py` 的先例）：
 `config_specs.py` 已贴近 900 行门禁，一个配置域塞不进去；本模块只有数据，
@@ -44,6 +44,12 @@ RESIDENT_SPECS: tuple[ConfigSpec, ...] = (
         "particle_theme", "resident", "particle_theme", "resident_particle_theme", "enum",
         "粒子主题", "反应炉颜色：jarvis=电光蓝 / friday=荧光绿",
         apply_mode=APPLY_RESTART, choices=("jarvis", "friday"), default="jarvis",
+    ),
+    ConfigSpec(
+        "particle_style", "resident", "particle_style",
+        "resident_particle_style", "enum",
+        "粒子风格", "reactor=SVG 风格反应炉 / particles=现有三层粒子",
+        apply_mode=APPLY_RESTART, choices=("reactor", "particles"), default="reactor",
     ),
     ConfigSpec(
         "particle_size", "resident", "particle_size", "resident_particle_size", "int",

@@ -102,6 +102,7 @@
 enabled = false            # 总开关；false 时 --resident 直接退出，零副作用
 wake_on_start = false      # 常驻即进入语音待命（显式开启，隐私考虑）
 particle_theme = "jarvis"  # jarvis=电光蓝 / friday=荧光绿（菜单切换时同步语音模式）
+particle_style = "reactor" # reactor=SVG 反应炉 / particles=现有三层粒子
 particle_size = 360        # 反应炉直径（px），上限 480
 particle_fps = 30          # 动画帧率，上限 30（性能红线）
 idle_hide_seconds = 3      # 静默多久后彻底隐藏窗口
@@ -230,6 +231,7 @@ resident = [
 | `resident_enabled` | `[resident] enabled` | `resident_enabled` | bool | confirm | restart | false |
 | `resident_wake_on_start` | `[resident] wake_on_start` | `resident_wake_on_start` | bool | confirm | restart | false |
 | `particle_theme` | `[resident] particle_theme` | `resident_particle_theme` | enum(jarvis/friday) | auto | restart | jarvis |
+| `particle_style` | `[resident] particle_style` | `resident_particle_style` | enum(reactor/particles) | auto | restart | reactor |
 | `particle_size` | `[resident] particle_size` | `resident_particle_size` | int | auto | restart | 360 |
 | `particle_fps` | `[resident] particle_fps` | `resident_particle_fps` | int | auto | restart | 30 |
 | `idle_hide_seconds` | `[resident] idle_hide_seconds` | `resident_idle_hide_seconds` | float | auto | live | 3.0 |

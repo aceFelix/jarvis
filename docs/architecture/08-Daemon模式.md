@@ -85,13 +85,14 @@ pythonw -m agent.resident     # 生产形态：无控制台，日志只落 ~/.ja
 [`cli_dispatch.py`](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/cli_dispatch.py)
 里直接转调对应模块，**不进 REPL 装配**。
 
-**配置域 `[resident]`（9 项，默认全关）**
+**配置域 `[resident]`（10 项，默认全关）**
 
 | 字段 | 默认 | 说明 |
 |---|---|---|
 | `enabled` | `false` | 总开关；关时进程直接退出，零副作用（不建锁、不建日志、不起 Qt） |
 | `wake_on_start` | `false` | 常驻即进 Jarvis voice 待命（1.5s 后自动开麦，麦克风被占时如实报错） |
 | `particle_theme` | `jarvis` | 粒子主题：`jarvis` 电光蓝 / `friday` 荧光绿（随语音模式自动切） |
+| `particle_style` | `reactor` | 粒子风格：`reactor` SVG 反应炉 / `particles` 三层粒子 |
 | `particle_size` | `360` | 反应炉直径 px，窗口 120~480 之间钳制 |
 | `particle_fps` | `30` | 帧率上限 30，10~30 之间钳制 |
 | `idle_hide_seconds` | `3.0` | 待机多少秒后隐藏并**停表** |
@@ -126,8 +127,10 @@ pythonw -m agent.resident     # 生产形态：无控制台，日志只落 ~/.ja
 | `ui.py` | `ResidentUI`：无终端宿主的鸭子类型 UI；文本落日志，`ask_user` 无弹窗时**返回空串并告警** |
 | `proactive_host.py` | 主动播报接入常驻进程：本地队列消费 `proactive_notify` → 托盘气泡 |
 | `mcp_host.py` | MCP 常驻宿主：专用循环 + 跨循环代理，保证托盘工具面不比终端少 |
-| `window.py` | 反应炉粒子窗口：透明置顶、点击穿透、状态显隐、隐藏停表、逐帧绘制 |
+| `window.py` | 反应炉粒子窗口：透明置顶、点击穿透、状态显隐、隐藏停表、逐帧绘制；按 `particle_style` 选择 `reactor` / `particles` |
 | `particles.py` | 粒子纯模型（三层环 + 核心 + 声波环 + 思考态横向电磁波），**不依赖 Qt**，可 CI 单测 |
+| `reactor.py` | 反应炉纯模型：SVG 环层参数、dash 弧段、相位、电平响应与主题；**不依赖 Qt**，可 CI 单测 |
+| `reactor_paint.py` | 反应炉 QPainter 绘制层：分段弧、刻度、三角核心、卫星点与径向辉光；不推进状态、不读音频 |
 | `shells.py` / `launcher.py` | 终端探测（纯函数）与启动器：tkinter 选择框 → 确保托盘在跑 → 在默认目录开终端执行 `jarvis` |
 | `shortcut.py` | 桌面 `.lnk` 安装/卸载/状态（`python -m agent.resident.shortcut install\|uninstall\|status`），指向 `pythonw -m agent.resident.launcher` |
 | `autostart.py` | Windows 开机自启（HKCU Run）：登录后直接拉起 `pythonw -m agent.resident`，不依赖快捷方式；可安装/卸载/查状态 |
@@ -136,10 +139,20 @@ pythonw -m agent.resident     # 生产形态：无控制台，日志只落 ~/.ja
 
 | 语音状态 | 托盘 | 粒子窗口 |
 |---|---|---|
-| `listening` / `speaking` / `dialog` / `connecting` /「启动中」 | 聆听中 / 播报中 / 对话中 / 连接中 | 居中显示并播放同心粒子环动画（主题色随模式：贾维斯蓝 / 星期五绿） |
-| `thinking` | 思考中 | 居中显示三条横向电磁波，粒子沿波峰/波谷分布并横向传播；至少保留 1.2 秒，避免推理过快时一闪而过 |
+| `listening` / `speaking` / `dialog` / `connecting` /「启动中」 | 聆听中 / 播报中 / 对话中 / 连接中 | 居中显示；`reactor` 机械环随电平加速/外扩，`particles` 播放三层同心粒子环（主题色随模式） |
+| `thinking` | 思考中 | `particles`：三条横向电磁波；`reactor`：机械环加速、关闭音频外扩、三角核心快速脉动 |
 | `standby` | 待机（喊「贾维斯」/「星期五」唤醒） | 记下时间点，超 `idle_hide_seconds` 隐藏并停表 |
 | `idle` / `exited` /「已停止」/「已结束」 | 待命 / 已结束 | 立即隐藏 |
+
+**反应炉风格（`[resident] particle_style = "reactor"`，默认）**
+
+`reactor` 参考 [`assets/jarvis-reactor-header.svg`](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/assets/jarvis-reactor-header.svg) 的中心反应堆，但不使用 SVG 的背景、网格、标题或 SMIL 动画。运行时由 `reactor.py` 提供纯模型，`reactor_paint.py` 用 QPainter 绘制：
+
+- 外刻度环、分段机械环、高亮弧、品红点缀弧按 SVG `stroke-dasharray` 转为 360° 弧段；
+- 各层独立旋转，语音电平驱动转速、半径外扩、亮度和三角核心缩放；
+- `thinking` 关闭音频外扩但提高转速与核心脉动，避免和聆听/播报混淆；
+- 辉光只用多层径向渐变，不使用模糊滤镜；窗口隐藏时仍停止 QTimer；
+- 绘制异常时回退到 `particles` 并写 `resident.log`，不把常驻进程带崩。
 
 **电平总线（[`audio/level_hub.py`](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/audio/level_hub.py)）**
 

@@ -67,8 +67,9 @@ def main(argv: list[str] | None = None) -> int:
         return _EXIT_ALREADY_RUNNING
 
     log.info(
-        "常驻进程启动 pid=%s theme=%s size=%s fps=%s",
+        "常驻进程启动 pid=%s theme=%s style=%s size=%s fps=%s",
         os.getpid(), settings.resident_particle_theme,
+        settings.resident_particle_style,
         settings.resident_particle_size, settings.resident_particle_fps,
     )
     try:

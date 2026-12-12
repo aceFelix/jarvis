@@ -33,6 +33,8 @@ class ResidentFields:
     resident_wake_on_start: bool = False
     # 粒子主题：jarvis=电光蓝 / friday=荧光绿（菜单切换时同步语音模式）
     resident_particle_theme: str = "jarvis"
+    # 粒子风格：reactor=SVG 风格反应炉 / particles=现有三层粒子
+    resident_particle_style: str = "reactor"
     # 反应炉直径（px）；上限在 ConfigSpec 里声明（480）
     resident_particle_size: int = 360
     # 动画帧率；上限 30（透明窗口走软件合成，高帧率会打满 CPU）

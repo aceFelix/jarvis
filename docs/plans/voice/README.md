@@ -1,6 +1,6 @@
 # 语音
 
-> [实施计划索引](../README.md) 的第 7 类，共 10 篇。
+> [实施计划索引](../README.md) 的第 7 类，共 11 篇。
 
 | 文档 | 内容 | 状态 |
 |---|---|---|
@@ -14,3 +14,4 @@
 | [talk-friday-jarvis-p2.md](talk-friday-jarvis-p2.md) | P2：双音色播报（可选） | 暂缓（P1 后） |
 | [talk-collab-cockpit.md](talk-collab-cockpit.md) | 星期五 × 贾维斯协作驾驶舱：橙色 HUD、标准 8 项、只读权限 | 已实现（终端，待真机验收） |
 | [talk-capability-routing.md](talk-capability-routing.md) | 能力路由与工具分层：direct / delegate / both、L1 权限/上下文对齐 | P0/P1/P2 已实现；P3 未做 |
+| [resident-reactor-renderer.md](resident-reactor-renderer.md) | 常驻反应炉渲染：SVG 中心视觉、QPainter 环层、语音电平与配置切换 | 已实施（2026-12-12，待真机验收） |

@@ -22,6 +22,7 @@ def test_defaults():
     assert s.resident_enabled is False
     assert s.resident_wake_on_start is False
     assert s.resident_particle_theme == "jarvis"
+    assert s.resident_particle_style == "reactor"
     assert s.resident_particle_size == 360
     assert s.resident_particle_fps == 30
     assert s.resident_idle_hide_seconds == 3.0
@@ -31,8 +32,8 @@ def test_defaults():
 
 
 def test_specs_registered_in_base_table():
-    """9 项全部进入 CONFIG_SPECS，且协议键唯一。"""
-    assert len(RESIDENT_SPECS) == 9
+    """10 项全部进入 CONFIG_SPECS，且协议键唯一。"""
+    assert len(RESIDENT_SPECS) == 10
     for spec in RESIDENT_SPECS:
         assert SPEC_BY_KEY[spec.key] is spec
 
@@ -48,6 +49,9 @@ def test_spec_attr_exists_and_default_matches():
 def test_enum_choices_declared():
     theme = SPEC_BY_KEY["particle_theme"]
     assert theme.choices == ("jarvis", "friday")
+    style = SPEC_BY_KEY["particle_style"]
+    assert style.choices == ("reactor", "particles")
+    assert style.default == "reactor"
     terminal = SPEC_BY_KEY["default_terminal"]
     assert terminal.choices == TERMINAL_CHOICES
     assert "auto" in terminal.choices
@@ -62,6 +66,7 @@ def test_toml_table_maps_to_fields():
                 "enabled": True,
                 "wake_on_start": True,
                 "particle_theme": "friday",
+                "particle_style": "particles",
                 "particle_size": 400,
                 "particle_fps": 24,
                 "idle_hide_seconds": 5.0,
@@ -76,6 +81,7 @@ def test_toml_table_maps_to_fields():
         "resident_enabled": True,
         "resident_wake_on_start": True,
         "resident_particle_theme": "friday",
+        "resident_particle_style": "particles",
         "resident_particle_size": 400,
         "resident_particle_fps": 24,
         "resident_idle_hide_seconds": 5.0,

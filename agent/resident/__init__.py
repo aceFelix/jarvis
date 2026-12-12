@@ -9,6 +9,7 @@
 - ``ui``：无终端宿主的 UI 鸭子类型（写日志、无法交互时如实降级）
 - ``single_instance``：常驻进程唯一性守卫（pid + 时间戳 + TTL）
 - ``logging``：``~/.jarvis/logs/resident.log`` 文件日志与轮转
+- ``particles`` / ``reactor`` / ``reactor_paint``：粒子与反应炉视觉模型/绘制
 
 后续阶段见 ``docs/plans/voice/resident-tray-voice-plan.md``：
 P2 粒子窗口（``window`` / ``particles`` / ``level``）、P3 终端启动器
@@ -24,6 +25,8 @@ __all__ = [
     "app",
     "logging",
     "proactive_host",
+    "reactor",
+    "reactor_paint",
     "session",
     "single_instance",
     "tray",

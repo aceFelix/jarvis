@@ -1,4 +1,8 @@
-"""反应炉粒子窗口：透明置顶、点击穿透、静默自隐。
+"""反应炉窗口：透明置顶、点击穿透、静默自隐。
+
+支持两种视觉：``reactor``（SVG 风格机械环 + 三角核心）与 ``particles``
+（三层粒子 + 声波环）。窗口层只负责状态、电平平滑和帧循环，具体绘制分别
+委托给 ``reactor_paint`` 和本文件的粒子绘制分支。
 
 三个硬约束（对应本仓透明窗口的 CPU 事故）：
 - 固定小窗口（`[resident] particle_size`，默认 360，上限 480），不做全屏；
@@ -29,6 +33,8 @@ from PySide6.QtWidgets import QWidget
 
 from agent.audio import level_hub
 from agent.resident.particles import ParticleField, ThinkingHold
+from agent.resident.reactor import ReactorField
+from agent.resident.reactor_paint import paint_reactor
 
 #: 需要显示窗口的状态（对话中的各阶段）
 _VISIBLE_STATES = frozenset(
@@ -72,9 +78,13 @@ class ReactorWindow(QWidget):
         fps = int(getattr(settings, "resident_particle_fps", 30) or 30)
         fps = max(10, min(30, fps))
         self.setFixedSize(size, size)
-        self._field = ParticleField(
-            size, str(getattr(settings, "resident_particle_theme", "jarvis") or "jarvis")
-        )
+        theme = str(getattr(settings, "resident_particle_theme", "jarvis") or "jarvis")
+        self._theme = theme
+        style = str(getattr(settings, "resident_particle_style", "reactor") or "reactor")
+        self._style = style if style in {"reactor", "particles"} else "particles"
+        self._field: ParticleField | None = None
+        self._reactor: ReactorField | None = None
+        self._activate_style(self._style, size, theme)
 
         self._timer = QTimer(self)
         self._timer.setInterval(max(16, int(1000 / fps)))
@@ -89,6 +99,16 @@ class ReactorWindow(QWidget):
         self._last_tick = time.monotonic()
         self.hide()
 
+    def _activate_style(self, style: str, size: int, theme: str) -> None:
+        """按配置创建活动模型；未知风格与绘制异常都回退到现有粒子模式。"""
+        self._style = style if style in {"reactor", "particles"} else "particles"
+        self._field = None
+        self._reactor = None
+        if self._style == "reactor":
+            self._reactor = ReactorField(size, theme)
+        else:
+            self._field = ParticleField(size, theme)
+
     # ---- 状态驱动（Qt 主线程，经 QueuedConnection 进入）----
 
     def set_state(self, mode: str, state: str) -> None:
@@ -99,7 +119,11 @@ class ReactorWindow(QWidget):
         theme = "friday" if mode == "friday" else "jarvis"
         if mode == "idle":
             theme = str(getattr(self._settings, "resident_particle_theme", "jarvis") or "jarvis")
-        self._field.set_theme(theme)
+        self._theme = theme
+        if self._reactor is not None:
+            self._reactor.set_theme(theme)
+        elif self._field is not None:
+            self._field.set_theme(theme)
 
         if state in _VISIBLE_STATES:
             self._idle_since = None
@@ -151,7 +175,10 @@ class ReactorWindow(QWidget):
         target = min(1.0, target * _LEVEL_GAIN)
         self._level += (target - self._level) * min(1.0, dt * _SMOOTH_RATE)
         self._display_state = self._thinking_hold.resolve(self._state, now)
-        self._field.step(dt, self._level, self._display_state)
+        if self._reactor is not None:
+            self._reactor.step(dt, self._level, self._display_state)
+        elif self._field is not None:
+            self._field.step(dt, self._level, self._display_state)
         self.update()
 
     def closeEvent(self, event) -> None:
@@ -187,6 +214,24 @@ class ReactorWindow(QWidget):
         """画光晕 + 三层粒子 + 中心核（无模糊/阴影，小面积逐帧绘制）。"""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if self._reactor is not None:
+            try:
+                paint_reactor(
+                    painter,
+                    self._reactor,
+                    self.width(),
+                    self.height(),
+                    self._level,
+                    self._display_state,
+                )
+            except Exception as exc:  # noqa: BLE001 - 绘制层必须兜底，不能让常驻窗口崩溃
+                self._log.error("reactor 绘制失败，回退 particles：%s", exc)
+                self._activate_style("particles", self.width(), self._theme)
+            else:
+                painter.end()
+                return
+        if self._field is None:
+            self._activate_style("particles", self.width(), self._theme)
         w = self.width()
         cx = w / 2.0
         cy = self.height() / 2.0
