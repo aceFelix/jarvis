@@ -43,7 +43,8 @@
 - `shortcut.ensure_icon(force=True)` 支持刷新已有缓存；
 - 常驻托盘优先加载与桌面快捷方式共用的 `~/.jarvis/jarvis.ico`，失败才回退旧 Qt 图标；
 - 主动播报记录 TTS 跳过原因、开始、失败、异常与完成统计，不再静默吞错；
-- 新增 doctor、图标刷新、托盘图标来源与 TTS 异常日志回归测试。
+- 升级安装器在已有 resident.lock 时先停旧 runtime 进程，安装完成后按原状态重新拉起托盘；
+- 新增 doctor、图标刷新、托盘图标来源、TTS 异常日志与升级重启契约测试。
 
 ## 5. 验证结果
 
@@ -61,9 +62,11 @@
 | `agent/resident/shortcut.py` | 支持强制刷新图标缓存 |
 | `agent/resident/app.py` | 托盘优先使用共享反应炉 ICO |
 | `agent/serve/hub.py` | 记录主动播报 TTS 跳过/失败/完成 |
+| `packaging/installer/jarvis-setup.iss.in` | 升级前停 runtime，安装后按原状态重启托盘 |
 | `tests/test_doctor_cli.py` | 安装列回执契约 |
 | `tests/resident/test_shortcut_icon.py` | 强制刷新与托盘图标来源契约 |
 | `tests/serve/test_hub.py` | TTS 异常日志契约 |
+| `tests/test_installer_iss_contract.py` | 升级停启托盘契约 |
 | `docs/fixlogs/resident-icon-doctor-broadcast-fix.md` | 本复盘 |
 
 ## 7. 经验总结

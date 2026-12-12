@@ -193,6 +193,15 @@ def test_tray_hotkey_shortcut_starts_resident():
     assert 'WorkingDir: "{%USERPROFILE}"' in line
 
 
+def test_upgrade_stops_and_restarts_resident():
+    """升级必须停旧托盘并在安装完成后按原状态拉起，否则新图标不会生效。"""
+    text = _template()
+    assert "ResidentWasRunning" in text
+    assert "resident.lock" in text
+    assert "KillRuntimeProcesses();" in text
+    assert "StartResident();" in text
+
+
 def test_resident_setting_helper_is_shipped_and_called():
     """勾选托盘时，安装器必须写入 resident.enabled=true。"""
     text = _template()

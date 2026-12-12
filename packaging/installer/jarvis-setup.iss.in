@@ -152,6 +152,7 @@ var
   BootstrapFailed: Boolean;
   InstallCompleted: Boolean;
   IsUpgrade: Boolean;
+  ResidentWasRunning: Boolean;
   CustomPage: TWizardPage;
   KernelPage: TWizardPage;
   KernelAuto: TNewRadioButton;
@@ -587,12 +588,39 @@ begin
   CopyFile(ExpandConstant('{tmp}\components.json'), AddBackslash(AppDir) + 'components.json', False);
 end;
 
+procedure KillRuntimeProcesses();
+var
+  Code: Integer;
+  Ps: String;
+begin
+  // 退出托盘/启动器释放 venv 文件锁；只杀可执行文件位于 Jarvis runtime 下的进程。
+  Ps := '-NoProfile -ExecutionPolicy Bypass -Command "' +
+        'Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.ExecutablePath -like ''*\Jarvis\runtime\*'' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }' +
+        '"';
+  Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), Ps, '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
+procedure StartResident();
+var
+  Code: Integer;
+begin
+  // 升级前若托盘在跑，安装完成后按原状态拉起；否则新图标/新代码不会进入旧进程。
+  Exec(RuntimeDir() + '\venv\Scripts\pythonw.exe', '-m agent.resident',
+       ExpandConstant('{userprofile}'), SW_HIDE, ewNoWait, Code);
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Args: String;
   Code: Integer;
 begin
   Result := '';
+  // 升级时先停掉旧 runtime 进程，避免旧托盘继续占用文件并继续显示旧图标。
+  // 只在已有安装且存在 resident.lock 时记录状态，安装完成后按原状态拉起。
+  ResidentWasRunning := FileExists(AddBackslash(ExpandConstant('{app}')) + 'install.json') and
+    FileExists(ExpandConstant('{userprofile}\.jarvis\resident.lock'));
+  if ResidentWasRunning then
+    KillRuntimeProcesses();
   // Interactive installs run bootstrap from the custom dependency page; silent
   // installs (/update) skip wizard pages entirely, so run it synchronously here.
   if not WizardSilent() then
@@ -752,17 +780,7 @@ begin
   Exec(ExpandConstant('{cmd}'), Cmd, '', SW_HIDE, ewNoWait, Code);
 end;
 
-procedure KillRuntimeProcesses();
-var
-  Code: Integer;
-  Ps: String;
-begin
-  // 退出托盘/启动器释放 venv 文件锁；只杀可执行文件位于 Jarvis runtime 下的进程。
-  Ps := '-NoProfile -ExecutionPolicy Bypass -Command "' +
-        'Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.ExecutablePath -like ''*\Jarvis\runtime\*'' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }' +
-        '"';
-  Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), Ps, '', SW_HIDE, ewWaitUntilTerminated, Code);
-end;
+
 
 procedure ScheduleCleanup(Dir: String);
 var
@@ -870,6 +888,8 @@ begin
   if CurStep = ssPostInstall then
   begin
     RefreshIconCache();
+    if ResidentWasRunning then
+      StartResident();
   end;
   if CurStep = ssDone then
     InstallCompleted := True;
