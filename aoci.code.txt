@@ -735,11 +735,11 @@ window.py[AU6M]: F:反应炉粒子窗口：透明置顶、点击穿透；聆听/
 autostart.py[FU5T]: F:Windows 开机自启：写 HKCU Run 的 JarvisResident，登录后直接拉起 pythonw -m agent.resident。 | R:code:agent/resident/app.py,code:agent/resident/tray.py | A:build_command,install,uninstall,status,status_text | S:只改当前用户、不需要管理员；不生成桌面快捷方式；非 Windows 明确返回不支持。
 
 ===E:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/packaging/installer/===
-bootstrap.ps1[OV8L]: F:安装器依赖装配：自有 uv 装 Python/venv，装包阶段写 uv.log 心跳并启用 verbose，失败切清华源。 | R:code:packaging/installer/jarvis-setup.iss.in,code:packaging/installer/enable_resident.py | A:- | S:缓存写入 install.json；装包时每 3 秒写 cache/venv 大小，避免长下载看似卡死；Chromium 硬超时 600s；升级复用 venv。
+bootstrap.ps1[OV8L]: F:安装器依赖装配：自有 uv 装 Python/venv，装包阶段写 uv.log 心跳并启用 verbose，失败切清华源。 | R:code:packaging/installer/jarvis-setup.iss.in,code:packaging/installer/enable_resident.py | A:- | S:缓存写入 install.json；Python 归档按南京镜像→GitHub→ghproxy 两轮重试；Chromium 硬超时 600s；升级复用 venv。
 components.json[FC5T]: F:安装器组件与开关清单：各 task/extra/体积/中英文名，含 9 个可选能力与桌面图标开关。 | R:code:packaging/build_installer.ps1,code:packaging/installer/jarvis-setup.iss.in | A:- | S:新增组件必须给 extra 与双语文案；浏览器任务提示下一步选内核；桌面图标需说明 Windows 自动排列。
 enable_resident.py[FV5M]: F:安装器辅助：启用 [resident]，并创建/刷新开始菜单 JARVIS Tray 快捷方式与 Ctrl+Alt+J 热键。 | R:code:packaging/installer/bootstrap.ps1,code:packaging/installer/jarvis-setup.iss.in | A:enable_resident,create_tray_shortcut,main | S:幂等；只改 enabled；JARVIS_HOME 可覆盖；快捷方式创建失败不阻断安装；--no-shortcut 供测试跳过。
 fetch_uv.ps1[OV5T]: F:构建期下载 uv.exe 到 installer/.vendor，供安装器内置使用。 | R:code:packaging/build_installer.ps1 | A:- | S:校验失败必须中止构建；产物不入仓；版本固定。
-jarvis-setup.iss.in[OV8L]: F:Inno 安装器模板：双语向导、组件/内核选择、依赖页日志、PATH/图标/卸载与 JARVIS Tray 热键。 | R:code:packaging/installer/bootstrap.ps1,code:packaging/installer/components.json | A:- | S:静默模式依赖由 PrepareToInstall 跑；升级前停 runtime，安装后按 resident.lock 重启托盘；JARVIS Tray 用 ctrl+alt+j。
+jarvis-setup.iss.in[OV8L]: F:Inno 安装器模板：双语向导、组件/内核选择、依赖页日志、PATH/图标/卸载与 JARVIS Tray 热键。 | R:code:packaging/installer/bootstrap.ps1,code:packaging/installer/components.json | A:- | S:失败安装若有 install.json 不清理已有目录；静默依赖由 PrepareToInstall 跑；升级按 resident.lock 重启托盘。
 
 ===E:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/packaging/installer/languages/===
 ChineseSimplified.isl[LL5L]: F:安装器简体中文语言包：向导标题、任务说明、按钮、错误提示等 Inno 消息的中文翻译。 | R:code:packaging/installer/jarvis-setup.iss.in | A:- | S:必须 UTF-8 BOM；语言名与 English 对应；自定义 Txt 文案不依赖此文件但仍需同义。
