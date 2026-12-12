@@ -153,6 +153,7 @@ var
   InstallCompleted: Boolean;
   IsUpgrade: Boolean;
   ResidentWasRunning: Boolean;
+  BootstrapPayloadError: String;
   CustomPage: TWizardPage;
   KernelPage: TWizardPage;
   KernelAuto: TNewRadioButton;
@@ -575,17 +576,29 @@ procedure ExtractBootstrapPayload();
 var
   AppDir: String;
 begin
+  BootstrapPayloadError := '';
   AppDir := ExpandConstant('{app}');
+  // 自定义依赖页早于 [Files] 执行；首次安装/上次失败清理后 {app} 可能尚不存在。
+  // 不先建目录会让 CopyFile 静默失败，随后启动不存在的脚本，界面永久停在“正在启动…”。
+  if not ForceDirectories(AppDir) then
+  begin
+    BootstrapPayloadError := 'Cannot create install directory: ' + AppDir;
+    Exit;
+  end;
   ExtractTemporaryFile('uv.exe');
   ExtractTemporaryFile('bootstrap.ps1');
   ExtractTemporaryFile('enable_resident.py');
   ExtractTemporaryFile('components.json');
   // Run from the install dir instead of %TEMP%: security software is much
   // more likely to block an unsigned exe that executes out of a temp path.
-  CopyFile(ExpandConstant('{tmp}\uv.exe'), AddBackslash(AppDir) + 'uv.exe', False);
-  CopyFile(ExpandConstant('{tmp}\bootstrap.ps1'), AddBackslash(AppDir) + 'bootstrap.ps1', False);
-  CopyFile(ExpandConstant('{tmp}\enable_resident.py'), AddBackslash(AppDir) + 'enable_resident.py', False);
-  CopyFile(ExpandConstant('{tmp}\components.json'), AddBackslash(AppDir) + 'components.json', False);
+  if not CopyFile(ExpandConstant('{tmp}\uv.exe'), AddBackslash(AppDir) + 'uv.exe', False) then
+    BootstrapPayloadError := 'Cannot copy uv.exe to install directory'
+  else if not CopyFile(ExpandConstant('{tmp}\bootstrap.ps1'), AddBackslash(AppDir) + 'bootstrap.ps1', False) then
+    BootstrapPayloadError := 'Cannot copy bootstrap.ps1 to install directory'
+  else if not CopyFile(ExpandConstant('{tmp}\enable_resident.py'), AddBackslash(AppDir) + 'enable_resident.py', False) then
+    BootstrapPayloadError := 'Cannot copy enable_resident.py to install directory'
+  else if not CopyFile(ExpandConstant('{tmp}\components.json'), AddBackslash(AppDir) + 'components.json', False) then
+    BootstrapPayloadError := 'Cannot copy components.json to install directory';
 end;
 
 procedure KillRuntimeProcesses();
@@ -632,6 +645,11 @@ begin
     Result := 'Failed to extract installer payload: ' + GetExceptionMessage;
     Exit;
   end;
+  if BootstrapPayloadError <> '' then
+  begin
+    Result := BootstrapPayloadError;
+    Exit;
+  end;
   WriteBootstrapArgs(Args);
   Log('Silent bootstrap: ' + Args);
   if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), Args, '', SW_HIDE, ewWaitUntilTerminated, Code) then
@@ -658,6 +676,12 @@ begin
     ExtractBootstrapPayload();
   except
     MsgBox(Txt('Failed to extract installer payload: ', '安装包解压失败：') + GetExceptionMessage, mbError, MB_OK);
+    WizardForm.Close;
+    Exit;
+  end;
+  if BootstrapPayloadError <> '' then
+  begin
+    MsgBox(Txt('Failed to extract installer payload: ', '安装包解压失败：') + BootstrapPayloadError, mbError, MB_OK);
     WizardForm.Close;
     Exit;
   end;

@@ -79,6 +79,15 @@ def test_deinitialize_setup_expands_app_inside_try():
     assert "try" in body and "except" in body
 
 
+def test_bootstrap_payload_creates_missing_appdir():
+    """依赖页早于 [Files] 执行；目录不存在时必须创建并检查复制结果，不能空转卡死。"""
+    body = _procedure_body(_template(), "procedure ExtractBootstrapPayload();")
+    assert "ForceDirectories(AppDir)" in body
+    assert "Cannot create install directory" in body
+    assert "Cannot copy bootstrap.ps1" in body
+    assert "Cannot copy uv.exe" in body
+
+
 def test_failed_upgrade_does_not_delete_existing_install():
     """失败/取消的升级不得清理已有安装，否则旧安装器会把 runtime 一起删掉。"""
     body = _procedure_body(_template(), "procedure DeinitializeSetup();")
