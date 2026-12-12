@@ -183,10 +183,17 @@ def _draw_icon():
     return img.resize((size, size), Image.LANCZOS)
 
 
-def ensure_icon() -> Path | None:
-    """确保图标文件存在，缺失则用 PIL 生成；PIL 缺失返回 None。"""
+def ensure_icon(force: bool = False) -> Path | None:
+    """确保图标文件存在；``force=True`` 时重绘并覆盖旧缓存。
+
+    托盘与桌面快捷方式必须共用同一份反应炉图标：只判断文件存在会让旧版本
+    生成的图标永久留在 ``~/.jarvis/jarvis.ico``，升级后托盘仍显示旧图。
+
+    @param force: True 表示忽略已有文件并重新生成
+    @return 图标路径；PIL 缺失或生成失败时返回 None
+    """
     ico = icon_path()
-    if ico.is_file():
+    if ico.is_file() and not force:
         return ico
     try:
         img = _draw_icon()

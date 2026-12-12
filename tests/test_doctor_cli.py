@@ -37,6 +37,17 @@ def test_package_checks_cover_current_architecture():
     assert all(extras != "realtime_ui" for _feature, _pkg, extras in doctor._PKG_CHECKS)
 
 
+def test_installed_rows_explain_empty_install_column(monkeypatch):
+    """全部已安装时最后一列也必须给出回执，不能留空像漏了命令。"""
+    monkeypatch.setattr(doctor, "_is_pkg_available", lambda _name: True)
+    monkeypatch.setattr(doctor, "_pkg_applicable", lambda _name: True)
+
+    rows = doctor._build_pkg_rows()
+
+    assert rows
+    assert all(install_cmd == "无需安装" for _feature, _pkg, _status, install_cmd in rows)
+
+
 def test_platform_specific_packages_are_not_counted_elsewhere(monkeypatch):
     monkeypatch.setattr(doctor.platform, "system", lambda: "Linux")
 

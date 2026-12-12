@@ -134,7 +134,8 @@ def _build_pkg_rows() -> list[tuple[str, str, str, str]]:
         ok = _is_pkg_available(pkg)
         if ok:
             status = "[green]✓ 已安装[/green]"
-            install_cmd = ""
+            # 已安装也给出明确回执，避免表格最后一列看起来像漏了命令。
+            install_cmd = "无需安装"
         else:
             status = "[red]✗ 未安装[/red]"
             # 核心依赖缺失属于异常情况，提示重装主包

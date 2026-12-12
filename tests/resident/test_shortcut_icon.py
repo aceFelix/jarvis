@@ -26,3 +26,32 @@ def test_draw_icon_contains_cyan_and_magenta_accents():
 
     assert any(blue > red and blue > green for red, green, blue in colors)
     assert any(red > green and red > blue for red, green, blue in colors)
+
+
+def test_force_refreshes_existing_icon(monkeypatch, tmp_path):
+    icon = tmp_path / ".jarvis" / "jarvis.ico"
+    icon.parent.mkdir(parents=True)
+    icon.write_bytes(b"old-icon")
+    monkeypatch.setattr(shortcut.Path, "home", classmethod(lambda _cls: tmp_path))
+
+    result = shortcut.ensure_icon(force=True)
+
+    assert result == icon
+    assert icon.read_bytes() != b"old-icon"
+
+
+def test_tray_icon_prefers_shared_ico(monkeypatch, tmp_path):
+    from agent.resident import app
+
+    icon_file = tmp_path / "jarvis.ico"
+    icon_file.write_bytes(b"icon")
+
+    class _FakeQIcon:
+        def __init__(self, path):
+            self.path = path
+
+    monkeypatch.setattr(shortcut, "ensure_icon", lambda force=False: icon_file)
+
+    icon = app._make_icon(_FakeQIcon, None, None, None, None, None, "jarvis")
+
+    assert icon.path == str(icon_file)

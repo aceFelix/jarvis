@@ -230,7 +230,24 @@ def _say(message: str) -> None:
 
 def _make_icon(QIcon: Any, QPixmap: Any, QPainter: Any, QPen: Any,
                QColor: Any, Qt: Any, theme: str) -> Any:
-    """画托盘图标：双层圆环 + 核心，颜色随主题（蓝/绿）。"""
+    """返回托盘图标：优先使用与桌面快捷方式共用的反应炉 ICO。
+
+    旧实现在这里直接画双层圆环，导致用户重设计图标后托盘仍显示旧图；
+    ``ensure_icon(force=True)`` 每次常驻启动都刷新缓存，图标缺失或 PIL
+    不可用时才退回旧的 Qt 绘制，避免托盘因图标增强失败而无法启动。
+    """
+    icon_file = None
+    try:
+        from agent.resident.shortcut import ensure_icon
+
+        icon_file = ensure_icon(force=True)
+    except (ImportError, OSError, ValueError):
+        # 图标增强失败不能拦住托盘，下面回退到旧 Qt 绘制。
+        icon_file = None
+    if icon_file is not None:
+        return QIcon(str(icon_file))
+
+    # 兼容兜底：PIL/图标文件不可用时仍保留旧的双层圆环。
     r, g, b = _THEME_COLORS.get(theme, _THEME_COLORS["jarvis"])
     pm = QPixmap(64, 64)
     pm.fill(Qt.GlobalColor.transparent)

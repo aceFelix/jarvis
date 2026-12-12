@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+import logging
 import queue
 import sys
 import threading
@@ -449,6 +450,24 @@ class TestTtsBroadcast:
             assert inst.text.endswith("尾。")
         finally:
             h.stop()
+
+    def test_tts_failure_is_logged(self, monkeypatch, caplog):
+        """TTS 失败不能继续静默吞掉，必须留下可诊断日志。"""
+        class _BrokenTTS:
+            def __init__(self, **_kwargs):
+                pass
+
+            def speak(self, _text):
+                raise RuntimeError("boom")
+
+        monkeypatch.setattr(tts_mod, "CosyVoiceTTS", lambda **kwargs: _BrokenTTS(**kwargs))
+        hub = ProactiveHub(_StubSettings(proactive_tts_enabled=True), queue.Queue())
+        try:
+            with caplog.at_level(logging.ERROR, logger="jarvis.serve.hub"):
+                hub._speak_worker("briefing", "简报")
+        finally:
+            hub.stop()
+        assert any("主动播报 TTS 异常" in record.message for record in caplog.records)
 
     def test_voice_dep_missing_silent(self, fake_tts, monkeypatch):
         """语音依赖缺失（ImportError）→ 事件照投、朗读静默降级不抛异常。"""

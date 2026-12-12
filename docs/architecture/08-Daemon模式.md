@@ -19,6 +19,8 @@
 > ✅ **终端接线（2026-10-14）**：新增 [`core/daemon/cli_reminder.py`](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/core/daemon/cli_reminder.py) 的 `CliReminderHost`，`main.py` 装配 REPL（含 `/voice` 语音）时启动 Scheduler 后台线程并挂载 schedule 四件套，到期经 `RichCLI.notify_reminder()` 在终端上屏 `⏰` 提醒。只接**对话内定时提醒**，不接简报/截止日期/TTS，详见 [`docs/fixlogs/agent-runtime/agent-loop-stall-fix.md`](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/docs/fixlogs/agent-runtime/agent-loop-stall-fix.md)。
 >
 > ✅ **常驻形态回归（2026-12-02，v2.7）**：本仓库重新提供本地 GUI，但不是三栏工作台，而是**终端本体常驻托盘**（[`agent/resident/`](file:///e:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/resident/)）：托盘图标 + 两项语音模式 + 屏幕居中的半透明反应炉粒子层 + 终端启动器与桌面快捷方式。它与 jarvis-desktop **并行且互不依赖**——托盘进程自己持有 QueryLoop 与语音会话，不启 `--serve`、不连 WebSocket。完整形态见本文 §2.1。
+>
+> ✅ **图标与播报可观测性（2026-12-12）**：托盘与桌面快捷方式共用 `~/.jarvis/jarvis.ico`，常驻启动会强制刷新旧缓存；主动播报记录 TTS 的跳过原因、开始、失败与完成统计，避免异常静默。
 
 ## 一、现存核心文件
 

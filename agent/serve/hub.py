@@ -708,13 +708,17 @@ class ProactiveHub:
     def _spawn_tts(self, kind: str, text: str) -> None:
         """开关/忙时判定通过后，起独立守护线程朗读（不阻塞 Scheduler 线程）。"""
         if not getattr(self._settings, "proactive_tts_enabled", False):
+            logger.info("主动播报跳过 TTS：proactive_tts_enabled=false kind=%s", kind)
             return
         if self._busy_probe is not None:
             try:
                 if self._busy_probe():
+                    logger.info("主动播报跳过 TTS：语音会话忙 kind=%s", kind)
                     return
             except Exception:
+                logger.exception("主动播报 TTS 忙探针异常，按忙处理 kind=%s", kind)
                 return
+        logger.info("主动播报 TTS 开始 kind=%s chars=%d", kind, len(text or ""))
         thread = threading.Thread(
             target=self._speak_worker,
             args=(kind, text),
@@ -737,7 +741,8 @@ class ProactiveHub:
             from agent.voice.tts import CosyVoiceTTS
             from agent.voice.tts_text import clean_for_tts
             from agent.voice.voice_config import _voice_api_key
-        except ImportError:
+        except ImportError as exc:
+            logger.warning("主动播报 TTS 跳过：语音依赖缺失 kind=%s error=%s", kind, exc)
             return
         try:
             cleaned = clean_for_tts(text or "").strip()
@@ -769,11 +774,21 @@ class ProactiveHub:
             with self._tts_lock:
                 self._current_tts = tts
                 try:
-                    tts.speak(speak_text)
+                    result = tts.speak(speak_text) or {}
                 finally:
                     self._current_tts = None
+            error = result.get("error") if isinstance(result, dict) else None
+            if error:
+                logger.warning("主动播报 TTS 失败 kind=%s error=%s", kind, error)
+            else:
+                logger.info(
+                    "主动播报 TTS 完成 kind=%s chunks=%s seconds=%s",
+                    kind,
+                    result.get("data_chunks", 0) if isinstance(result, dict) else 0,
+                    result.get("total_seconds", 0) if isinstance(result, dict) else 0,
+                )
         except Exception:
-            pass
+            logger.exception("主动播报 TTS 异常 kind=%s", kind)
 
     # ---- 简报补播 ----
 

@@ -199,6 +199,7 @@ jarvis --doctor
 | ⚙️ 配置状态 | `settings.toml` / `models.toml` / 当前厂商与模型摘要 / API Key / `permissions.yaml` / 用户身份 / MCP 配置 / 常驻开关 |
 
 > 包检查用 `importlib.util.find_spec` 探测，不实际 import，避免触发未安装包的副作用日志。
+> 已安装的包在“安装命令”列显示 `无需安装`；只有缺失项才显示可复制的安装命令。
 >
 > `LLM SDK` 不是厂商清单：DashScope、DeepSeek、MiniMax 等 OpenAI 兼容接口共用 `openai`；
 > `dashscope` 包只用于语音 TTS/STT。`--doctor` 会在输出顶部明确说明这一点。
