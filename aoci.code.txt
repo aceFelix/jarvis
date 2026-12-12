@@ -8,9 +8,9 @@ AGENTS.md[SG6S]: F:Repository agent instructions：AOCI 托管认知块的全文
 LICENSE[SZ4M]: F:Apache License 2.0 granting free use, modification and commercial distribution with attribution to aceFelix, plus an express patent grant | R:- | A:- | S:-
 MANIFEST.in[FV4T]: F:Setuptools manifest listing the files shipped in the source distribution: LICENSE, README and package config templates | R:- | A:include agent/configs/*.toml | S:Root configs/ stays private; only the agent/configs templates are packaged as package-data
 README.md[SG7M]: F:英文项目首页：痛点、能力、平台矩阵、安装器下载、卸载指南入口与文档地图；中文镜像为 README.zh-CN.md。 | R:code:README.zh-CN.md,code:docs/guide/uninstall.md,code:docs/architecture/00-索引.md,code:docs/architecture/21-语音Agent协作与委派.md | A:- | S:中英两版必须同步事实与章节；安装器下载提示 VPN 可能拖慢 PyPI；内置工具只计仓库定义，排除 MCP/插件/harness。
-USER_GUIDE.md[SU5L]: F:终端用户指南：安装、/me、/workdir、--update、常驻托盘 Ctrl+Alt+J、语音、模型、多 Agent 与卸载。 | R:code:README.md,code:docs/guide/commands.md,code:docs/architecture/08-Daemon模式.md | A:- | S:开始菜单 JARVIS Tray 由 Shell 注册 Ctrl+Alt+J；安装/升级自动刷新该快捷方式；托盘退出后热键可重启；已运行时单实例退出。
-pyproject.toml[FV5S]: F:jarvis-agent 清单：依赖、extras、console、package-data、pytest 与 PyPI 元数据，2.9.21。 | R:code:npm/package.json,code:agent/__init__.py,code:packaging/jarvis-serve.spec | A:- | S:version 与 npm、__version__、uv.lock 一致；内置工具 76 且排除外部扩展；vision 必须带 paddlepaddle。
-uv.lock[FV4L]: F:uv 生成的锁文件：钉住 jarvis-agent 已解析依赖版本与哈希，自身 editable 包当前为 2.9.21。 | R:code:pyproject.toml | A:- | S:依赖变更后重新生成；自身版本须同步发布契约；不要手改无关依赖解析。
+USER_GUIDE.md[SU5L]: F:终端用户指南：安装、/me、/workdir、--update、常驻托盘 Ctrl+Shift+J、语音、模型、多 Agent 与卸载。 | R:code:README.md,code:docs/guide/commands.md,code:docs/architecture/08-Daemon模式.md | A:- | S:开始菜单 JARVIS Tray 由 Shell 注册 Ctrl+Shift+J；安装/升级自动刷新；托盘退出后热键可重启；已运行时单实例退出。
+pyproject.toml[FV5S]: F:jarvis-agent 清单：依赖、extras、console、package-data、pytest 与 PyPI 元数据，2.9.22。 | R:code:npm/package.json,code:agent/__init__.py,code:packaging/jarvis-serve.spec | A:- | S:version 与 npm、__version__、uv.lock 一致；内置工具 76 且排除外部扩展；vision 必须带 paddlepaddle。
+uv.lock[FV4L]: F:uv 生成的锁文件：钉住 jarvis-agent 已解析依赖版本与哈希，自身 editable 包当前为 2.9.22。 | R:code:pyproject.toml | A:- | S:依赖变更后重新生成；自身版本须同步发布契约；不要手改无关依赖解析。
 CODE_OF_CONDUCT.md[SG2T]: F:贡献者行为准则：承诺、期望行为、不可接受行为、适用范围与执行方式，改编自 Contributor Covenant 2.1。 | R:- | A:- | S:违规投诉走私下渠道处理，不在公开区讨论细节
 CONTRIBUTING.md[SG6M]: F:贡献指南：可贡献类型、开发环境、测试与 CI 门禁、代码约定、提交规范、Fork/PR 流程、双远程说明与维护者发布流程。 | R:code:README.md,code:SECURITY.md,code:CODE_OF_CONDUCT.md | A:- | S:版本号四处同步、配置项五处同步、新命令三处登记；tag 触发发布后不可重发，必须在打 tag 前跑完测试与构建
 SECURITY.md[SG6T]: F:安全策略：支持版本、漏洞私密上报（优先 GitHub Security Advisories）、报告内容清单与既有防线概览。 | R:code:CONTRIBUTING.md | A:- | S:禁止公开贴漏洞细节与真实密钥；修复发布前不公开；仅最新版本接收安全修复
@@ -23,7 +23,7 @@ publish.yml[OV7M]: F:Release workflow for v* tags: tests, build wheel/sdist, bui
 upload-gitcode.yml[OV7S]: F:可复用/手动工作流：把 GitHub Release 的安装器与 .sha256 通过 GitCode 签名 upload_url 镜像到 GitCode Release。 | R:code:.github/workflows/publish.yml | A:jobs.upload | S:GITCODE_TOKEN 未配置时全部步骤跳过而 job 仍绿；create/upload_url 有 120s 超时与重试，PUT 600s；手动触发必须填 tag。
 
 ===E:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/agent/===
-__init__.py[CG4T]: F:agent 包的标记模块，导出版本号字符串。 | R:- | A:__version__ | S:版本须与 pyproject、npm、uv.lock 四处一致，由 test_release_contract.py 把关；当前 2.9.21。
+__init__.py[CG4T]: F:agent 包的标记模块，导出版本号字符串。 | R:- | A:__version__ | S:版本须与 pyproject、npm、uv.lock 四处一致，由 test_release_contract.py 把关；当前 2.9.22。
 bootstrap.py[AG6S]: F:装配工厂：从 Settings 按 provider_sdk 查 PROVIDER_SDK_REGISTRY 构建 provider、checker、recovery、context，并装配副作用账本单例，供 main、daemon、query_loop、model_manager 共用。 | R:code:agent/llm/provider_sdk_registry.py,code:agent/llm/model_capability.py,code:agent/core/actions/__init__.py | A:_build_provider,_build_context,_model_type_for,init_actions,_build_checker,init_extension_switches | S:只在 TYPE_CHECKING 下导入 ToolRecoveryExecutor 供注解，运行时仍延迟导入（error_recovery 反过来依赖本模块）；新增厂商只往 PROVIDER_SDK_REGISTRY 加；model_type 默认 unknown。
 doctor.py[XO5L]: F:jarvis --doctor 当前架构体检：核心运行时、LLM SDK、能力包、系统工具与配置摘要。 | R:code:agent/main.py,code:agent/cli_args.py | A:run_doctor,_PKG_CHECKS,_model_summary,_resident_status | S:用 find_spec 不实际 import；移除 webview/WebView2；平台依赖跳过；已安装行显示无需安装；模型摘要不输出 key。
 main.py[AG9L]: F:REPL 主循环与装配：载配置、装配 provider/registry/checker/loop，每轮文本统一 advance_session 落盘；banner 与落盘用 provider.vendor（厂商）；CLI 入口与参数已拆到 cli_dispatch/cli_args。 | R:code:agent/bootstrap.py,code:agent/core/query_loop.py,code:agent/prompts/system.py,code:agent/session_manager.py,code:agent/llm/hotswap.py,code:agent/cli_dispatch.py | A:repl | S:launch_dir 首启传入，onboarding 重载必须保留；follow_launch_cwd 只在无显式 CLI workdir 时生效；退出前收后台线程；终端必须注册 LLM 热重建回调。
@@ -414,7 +414,7 @@ settings.example.toml[FC5L]: F:settings.toml 全量注释模板：语音、实�
 05-工具系统.md[SG5L]: F:工具系统：Tool 协议、注册中心、权限元数据、执行渲染、核心/延迟分组与内置工具目录。 | R:code:agent/core/tool.py,code:agent/core/tool_dispatch.py,code:agent/tools/config_tool.py,code:agent/tools/extensions/maintenance.py | A:- | S:内置 76 个仅统计仓库 Tool 定义；默认注册表 50=24 核心+26 延迟，宿主额外 26；MCP/插件/harness 不计入。
 06-语音系统.md[SH6L]: F:两套语音系统与包分层：/voice 半双工、/talk 全双工、终端/托盘适配、AEC 与音频基础；两套人设均读取用户档案称呼。 | R:code:agent/voice/voice_loop.py,code:agent/talk/realtime_engine.py,code:agent/config/user_identity.py | A:- | S:/talk 固定直带工具，tools_mode=all 已移除；复杂任务走 delegate_task；托盘复用同一 voice/talk 单飞切换；称呼只在调用期读取。
 07-UI层.md[SU6L]: F:UI 层：Rich CLI、思考面板、trace、Tk 驾驶舱、terminal_picker、serve 引擎与桌面契约；主动播报前缀按用户称呼动态生成。 | R:code:agent/ui/cli.py,code:agent/ui/terminal_picker.py,code:agent/serve/engine/engine.py,code:agent/serve/hub.py | A:- | S:本仓保留 Tk 辅助驾驶舱但非主 GUI；serve 引擎在 serve/engine；catalog 字段进入才拉取；驾驶舱故障不得反噬主流程。
-08-Daemon模式.md[SG4M]: F:桌面入口与主动感知：常驻托盘、快捷方式启动器、默认工作区、托盘热键、反应炉/粒子与开机自启。 | R:code:agent/resident/launcher.py,code:agent/resident/app.py,code:agent/resident/window.py | A:- | S:JARVIS Tray 用 ctrl+alt+j；reactor 说话有粒子/波前，粒子上限 150；升级按 lock 停启。
+08-Daemon模式.md[SG4M]: F:桌面入口与主动感知：常驻托盘、快捷方式启动器、默认工作区、托盘热键、反应炉/粒子与开机自启。 | R:code:agent/resident/launcher.py,code:agent/resident/app.py,code:agent/resident/window.py | A:- | S:JARVIS Tray 用 ctrl+shift+j；reactor 说话有粒子/波前，粒子上限 150；升级按 lock 停启。
 09-记忆与压缩.md[SG5L]: F:记忆与压缩章节：会话压缩、画像记忆、人设卡、用户明确身份档案与 MEMORY.md 的读写链路。 | R:code:agent/core/memory/store.py,code:agent/core/memory/compactor.py,code:agent/core/memory/profile_store.py,code:agent/config/user_identity.py | A:- | S:保留优先、必要才压；用户身份独立存 user.json，高于长期记忆与画像；画像不自动改写 MEMORY.md。
 10-扩展生态.md[SE5L]: F:扩展生态：MCP、Skill、CLI-Anything harness、Plugin、LSP、Hook 与工具错误自愈。 | R:code:agent/core/extensions/mcp_client.py,code:agent/core/extensions/skills.py,code:agent/core/hooks.py,code:agent/tools/extensions/mcp_tool.py | A:- | S:MCP session 绑定 owner loop；L1 委派跨 loop 调用必须桥回 owner loop，否则会挂到超时；各扩展点加载机制不同。
 11-多Agent协作.md[SW5L]: F:多 Agent 协作：Subagent、Team、Mailbox、TaskList、Activity，以及 L0 星期五→L1 贾维斯→L2 叶子委派。 | R:code:agent/collaboration/activity.py,code:agent/serve/rpc_agents.py,code:agent/talk/delegate.py,code:agent/talk/collab_store.py | A:- | S:L1 必须是全量注册表的主 Agent 级 QueryLoop，不得用 SubagentRunner/TeammateRunner；L2 叶子且默认上限 3；语音层单飞。
@@ -442,7 +442,7 @@ resident-testing.md[TQ6S]: F:常驻形态测试指南：单实例、粒子模型
 ===E:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/npm/===
 README.md[SV4S]: F:npm @acefelix/jarvis 包页面：产品说明、安装、Python 依赖与工具能力；简报示例改为用户设置的称呼。 | R:code:npm/package.json,code:README.md,code:npm/install.js | A:- | S:内置工具 76 不含 MCP/插件/harness；npm 安装器必须绑定已校验 Python 绝对路径。
 install.js[XV4M]: F:postinstall: detects Python, installs jarvis-agent via uv/pip with extras; binds validated interpreter path so a broken PATH shim cannot hijack uv. | R:- | A:- | S:uv 用已校验解释器绝对路径安装，防 PATH shim 抢先；失败回退 pip；require.main 守卫便于单测。
-package.json[FV4T]: F:@acefelix/jarvis npm 清单：2.9.21、bin、postinstall、测试与发布白名单。 | R:code:pyproject.toml,code:agent/__init__.py,code:npm/install.js | A:- | S:npm 版本与 pyproject 一致；测试不进发布包；安装器用已校验 Python 绝对路径。
+package.json[FV4T]: F:@acefelix/jarvis npm 清单：2.9.22、bin、postinstall、测试与发布白名单。 | R:code:pyproject.toml,code:agent/__init__.py,code:npm/install.js | A:- | S:npm 版本与 pyproject 一致；测试不进发布包；安装器用已校验 Python 绝对路径。
 run.js[XV4S]: F:Launcher script: locates the installed jarvis entry point and forwards the command-line arguments to it. | R:- | A:- | S:A wrapper launcher must resolve the real entry point and pass arguments through unchanged.
 
 ===E:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/packaging/===
@@ -572,7 +572,7 @@ memory_update.py[IC7T]: F:MemoryUpdate 工具：用户明确要求记住时，�
 recall_profile.py[ID6M]: F:画像按需检索工具（RecallProfile）：search 模式本地字面召回具体事实，list 模式按类别与权重分页列出全部有效条目，只读且延迟加载。 | R:code:agent/core/memory/profile_store.py,code:agent/core/tool.py,code:agent/core/result.py,code:agent/prompts/system.py | A:RecallProfileTool,validate_input,_list,call | S:只读且延迟加载；search 缺 query 必须拒并提示改 list；top_k 夹在 1–20、limit 1–50；休眠条目也要能检索到；画像库异常返回 is_error，不炸穿工具层。
 
 ===E:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/docs/log/===
-CHANGELOG.md[SV5L]: F:语义化版本更新日志：2.9.21 恢复发布测试并修订 2.9.20；2.9.20 增强 reactor 光晕/语音波。 | R:code:README.md,code:pyproject.toml,code:npm/package.json | A:- | S:版本号四处由发布契约测试把守；已发布段落带日期即冻结；粒子上限 150、波前 20。
+CHANGELOG.md[SV5L]: F:语义化版本更新日志：2.9.22 修复托盘热键冲突；2.9.21 恢复发布测试。 | R:code:README.md,code:pyproject.toml,code:npm/package.json | A:- | S:版本号四处由发布契约测试把守；已发布段落带日期即冻结；托盘热键为 Ctrl+Shift+J。
 
 ===E:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/.github/ISSUE_TEMPLATE/===
 bug_report.md[SG3T]: F:Bug 报告 Issue 模板：环境（版本/平台/Python/安装方式/终端）、复现步骤、期望与实际、脱敏日志与自查清单。 | R:code:CONTRIBUTING.md | A:- | S:日志与配置必须先脱敏再贴；模板要求声明已搜过已有 Issue，否则重复问题会淹没真实缺陷
@@ -739,9 +739,9 @@ reactor_paint.py[RV6M]: F:反应炉 QPainter 绘制层：分段环、声波环�
 ===E:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/packaging/installer/===
 bootstrap.ps1[OV8L]: F:安装器依赖装配：自有 uv 装 Python/venv，装包阶段写 uv.log 心跳并启用 verbose，失败切清华源。 | R:code:packaging/installer/jarvis-setup.iss.in,code:packaging/installer/enable_resident.py | A:- | S:Python 归档按南京镜像→GitHub→ghproxy 两轮重试；数组内不得夹注释（PS5.1 会语法失败）；Chromium 硬超时 600s；升级复用 venv。
 components.json[FC5T]: F:安装器组件与开关清单：各 task/extra/体积/中英文名，含 9 个可选能力与桌面图标开关。 | R:code:packaging/build_installer.ps1,code:packaging/installer/jarvis-setup.iss.in | A:- | S:新增组件必须给 extra 与双语文案；浏览器任务提示下一步选内核；桌面图标需说明 Windows 自动排列。
-enable_resident.py[FV5M]: F:安装器辅助：启用 [resident]，并创建/刷新开始菜单 JARVIS Tray 快捷方式与 Ctrl+Alt+J 热键。 | R:code:packaging/installer/bootstrap.ps1,code:packaging/installer/jarvis-setup.iss.in | A:enable_resident,create_tray_shortcut,main | S:幂等；只改 enabled；JARVIS_HOME 可覆盖；快捷方式创建失败不阻断安装；--no-shortcut 供测试跳过。
+enable_resident.py[FV5M]: F:安装器辅助：启用 [resident]，并创建/刷新开始菜单 JARVIS Tray 快捷方式与 Ctrl+Shift+J 热键。 | R:code:packaging/installer/bootstrap.ps1,code:packaging/installer/jarvis-setup.iss.in | A:enable_resident,create_tray_shortcut,main | S:幂等；只改 enabled；JARVIS_HOME 可覆盖；快捷方式创建失败不阻断安装；--no-shortcut 供测试跳过。
 fetch_uv.ps1[OV5T]: F:构建期下载 uv.exe 到 installer/.vendor，供安装器内置使用。 | R:code:packaging/build_installer.ps1 | A:- | S:校验失败必须中止构建；产物不入仓；版本固定。
-jarvis-setup.iss.in[OV8L]: F:Inno 安装器模板：双语向导、组件/内核选择、依赖页日志、PATH/图标/卸载与 JARVIS Tray 热键。 | R:code:packaging/installer/bootstrap.ps1,code:packaging/installer/components.json | A:- | S:用户目录必须用 {%USERPROFILE%}，不得用不存在的 {userprofile}；依赖页先 ForceDirectories；失败升级若有 install.json 不清理。
+jarvis-setup.iss.in[OV8L]: F:Inno 安装器模板：双语向导、组件/内核选择、依赖页日志、PATH/图标/卸载与 JARVIS Tray 热键。 | R:code:packaging/installer/bootstrap.ps1,code:packaging/installer/components.json | A:- | S:用户目录用 {%USERPROFILE}；JARVIS Tray 热键 ctrl+shift+j；依赖页先 ForceDirectories；失败升级不清理已有安装。
 
 ===E:/2.MyProjects/MyAgentChat/J.A.R.V.I.S/jarvis/packaging/installer/languages/===
 ChineseSimplified.isl[LL5L]: F:安装器简体中文语言包：向导标题、任务说明、按钮、错误提示等 Inno 消息的中文翻译。 | R:code:packaging/installer/jarvis-setup.iss.in | A:- | S:必须 UTF-8 BOM；语言名与 English 对应；自定义 Txt 文案不依赖此文件但仍需同义。
