@@ -1,6 +1,6 @@
 # Neon Reactor 终端主题与 `/theme` 设计方案
 
-> 状态：**已实施（2026-12-13，待亲测）**　作者：aceFelix　日期：2026-12-13
+> 状态：**已验收并合并（2026-12-13，随 2.9.24 发布）**　作者：aceFelix　日期：2026-12-13
 >
 > 上位目录：[实施计划索引](../README.md)；视觉来源：
 > [反应炉 SVG](../../../assets/jarvis-reactor-header.svg)、
@@ -28,7 +28,7 @@ P0–P3 已落地：共享 `agent/reactor_spec.py`、`boot_canvas` / `boot_react
 最终视觉调优后定向回归 **458 passed**（ui/theme/config/reactor）。
 最终行数：boot_animation 389 / boot_canvas 360 / boot_reactor 278 / settings 894 /
 config_specs 878 / cli 863，均低于 900 行门禁。
-待用户亲测后再提交/推送；未验收前不把本文状态改为“已验收”。
+**验收记录（2026-12-13）**：用户实机确认效果后合并 GitHub PR #20；随 `2.9.24` 发布。
 
 ## 2. 目标与非目标
 
