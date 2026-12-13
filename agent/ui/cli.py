@@ -19,6 +19,7 @@ from agent.core.context import UIProtocol
 from agent.ui.cockpit import VisualOptions, normalize_mode, visual_enabled
 from agent.ui.cockpit_window import CockpitWindow
 from agent.ui.thinking_panel import ThinkingPanel
+from agent.ui.themes import DEFAULT_THEME, get_theme, to_prompt_toolkit_style, to_rich_theme
 
 try:
     from rich.console import Console, ConsoleDimensions
@@ -162,14 +163,17 @@ class RichCLI(UIProtocol):
         *,
         verbose: bool = False,
         boot_animation: bool = True,
+        theme: str = DEFAULT_THEME,
         visual_cockpit: str = "window",
         visual_options: VisualOptions | None = None,
     ) -> None:
         self.verbose = verbose
         self._boot_animation = boot_animation
+        self._theme_name = get_theme(theme).name
+        self._pt_style = None
         if _HAS_RICH:
             # 用封顶宽度的 Console：最大化启动后缩窗不会把已输出的宽行折行重排（作者：aceFelix）
-            self._console = _CappedConsole()
+            self._console = _CappedConsole(theme=to_rich_theme(get_theme(self._theme_name)))
             # 让命令输出层复用同一个 Console：否则 markdown_renderer 每次
             # new 一个默认 Console，封顶与终端能力判断全部失效（2026-11-19 实修）。
             # @author aceFelix
@@ -183,7 +187,10 @@ class RichCLI(UIProtocol):
         # 这里只持有控制器。下方 _thinking_* / _live_handles 属性代理保持
         # 既有调用方（单测、voice/repl_adapter）的直接访问方式不变。
         # @author aceFelix
-        self._thinking = ThinkingPanel(lambda: self._console)
+        self._thinking = ThinkingPanel(
+            lambda: self._console,
+            theme_provider=lambda: self._theme_name,
+        )
         # 任务驾驶舱（C1b/C3-lite）：主 HUD + 多任务浮窗，全部由
         # [visualization] 配置控制；懒创建——没有任务事件时零开销、不弹窗。
         # @author aceFelix
@@ -198,18 +205,37 @@ class RichCLI(UIProtocol):
         self._voice_tts_feed: Any = None  # TTS feed 回调
         if _HAS_PT:
             try:
-                kw: dict = dict(
-                    completer=_SlashCompleter(),
-                    history=InMemoryHistory(),
-                    complete_while_typing=True,    # 输入 / 时自动弹出菜单
-                    multiline=False,
-                    key_bindings=_make_pt_bindings(),
-                )
-                if _PT_STYLE is not None:
-                    kw["style"] = _PT_STYLE
-                self._pt_session = PromptSession(**kw)
+                self._pt_history = InMemoryHistory()
+                self._pt_session = self._new_pt_session()
             except Exception:
                 self._pt_session = None
+
+    def _new_pt_session(self) -> Any:
+        """按当前主题新建 prompt_toolkit 会话，复用历史与补全器。"""
+        kw: dict = dict(
+            completer=_SlashCompleter(),
+            history=getattr(self, "_pt_history", None) or InMemoryHistory(),
+            complete_while_typing=True,
+            multiline=False,
+            key_bindings=_make_pt_bindings(),
+        )
+        self._pt_style = to_prompt_toolkit_style(get_theme(self._theme_name)) or _PT_STYLE
+        if self._pt_style is not None:
+            kw["style"] = self._pt_style
+        return PromptSession(**kw)
+
+    def set_theme(self, name: str) -> None:
+        """立即切换当前 CLI 主题；启动动画在下次启动时使用新主题。"""
+        theme = get_theme(name)
+        self._theme_name = theme.name
+        if self._console is not None:
+            self._console.push_theme(to_rich_theme(theme))
+        if _HAS_PT:
+            try:
+                self._pt_session = self._new_pt_session()
+            except Exception:
+                self._pt_session = None
+
 
     # ---- UIProtocol 实现 ----
 
@@ -794,19 +820,22 @@ class RichCLI(UIProtocol):
             try:
                 from agent.ui.boot_animation import play_boot_animation
 
-                if play_boot_animation(self._console, vendor, model, workdir):
+                if play_boot_animation(self._console, vendor, model, workdir,
+                                       theme=self._theme_name):
                     return
             except Exception:
                 pass  # 动画失败 → 回退到简单 Panel
         # 回退：简单 Panel
+        theme = get_theme(self._theme_name)
         self._console.print(
             Panel(
-                f"[bold]jarvis[/bold] v0.1\n"
-                f"vendor: [cyan]{vendor}[/cyan]  model: [cyan]{model}[/cyan]\n"
-                f"workdir:  [cyan]{workdir}[/cyan]\n"
-                f"输入 [magenta]/help[/magenta] 查看命令，[magenta]/voice[/magenta] 语音对话，"
-                f"[magenta]/talk[/magenta] 实时聊天，[magenta]/exit[/magenta] 退出",
-                border_style="green",
+                f"[bold]{theme.text}jarvis[/bold] v0.1\n"
+                f"vendor: [{theme.primary}]{vendor}[/]  model: [{theme.primary}]{model}[/]\n"
+                f"workdir:  [{theme.primary_soft}]{workdir}[/]\n"
+                f"输入 [{theme.accent}]/help[/] 查看命令，[{theme.accent}]/theme[/] 切换主题，"
+                f"[{theme.accent}]/voice[/] 语音对话，[{theme.accent}]/talk[/] 实时聊天，"
+                f"[{theme.accent}]/exit[/] 退出",
+                border_style=theme.primary,
                 expand=False,
             )
         )

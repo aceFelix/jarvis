@@ -33,12 +33,13 @@ from agent.config.settings_domains import apply_domain_tables
 # [resident] 域字段独立成 dataclass 基类：settings.py 已到 900 行门禁，
 # 新域不允许继续往里堆；继承后 Settings 对外仍是扁平属性。@author aceFelix
 from agent.config.settings_resident import ResidentFields
+from agent.config.settings_theme import ThemeFields
 from agent.config.workspace import prefer_launch_workdir, resolve_workdir
 from agent.permissions.modes import PermissionMode, parse_mode
 
 
 @dataclass
-class Settings(ResidentFields):
+class Settings(ResidentFields, ThemeFields):
     """应用配置。
 
     CLI 参数会覆盖这些字段（在 main.py 里合并）。

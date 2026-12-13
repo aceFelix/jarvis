@@ -22,6 +22,13 @@
 
 ## [Unreleased]
 
+### 新增（终端主题 / Neon Reactor）
+
+- 新增 `/theme`：查看、切换、预览终端主题；写入 `[ui] theme` 并支持 `/undo`；
+- 新增 `neon` 主题：复用 `assets/jarvis-reactor-header.svg` 的九层环、dash、卫星与倒三角核心，电光青主色 + 品红稀有强调；
+- 启动动画拆为 `boot_canvas` / `boot_reactor` / `boot_animation`，托盘与终端共用 `agent/reactor_spec.py`；
+- 默认 `jarvis` 主题视觉保持不变，启动动画下次启动生效。
+
 ## [2.9.23] — 2026-12-13
 
 ### 发布验证（桌面启动器更新链路）

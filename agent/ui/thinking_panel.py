@@ -56,15 +56,18 @@ class ThinkingPanel:
     #: （模型思考块开头几乎总是前导换行 → 空面板刷屏）。
     _MAX_LINES = 12
 
-    def __init__(self, console_provider: Callable[[], Any]) -> None:
+    def __init__(self, console_provider: Callable[[], Any],
+                 theme_provider: Callable[[], str] | None = None) -> None:
         """初始化面板控制器。
 
         Args:
             console_provider: 返回当前 Rich ``Console`` 的取用函数。
                 ``RichCLI._console`` 会被测试/运行期替换，因此不能在建
                 实例时捕获，必须每次动态读取。
+            theme_provider: 返回当前主题名；None 时使用 jarvis。
         """
         self._console_provider = console_provider
+        self._theme_provider = theme_provider or (lambda: "jarvis")
         self.buf = ""
         self.started = False
         self.live: Any = None
@@ -147,11 +150,14 @@ class ThinkingPanel:
         if len(display) > 1200:
             # 行数少但单行超长的兜底，防止一行巨长文本撑爆面板
             display = display[:800] + "\n... [思考继续] ...\n" + display[-250:]
+        from agent.ui.themes import get_theme
+
+        theme = get_theme(self._theme_provider())
         return Panel(
-            Text(display, style="dim #6a7a8a"),
+            Text(display, style=theme.dim),
             title="💭 思考过程",
             title_align="left",
-            border_style="dim #3a4a5a",
+            border_style=theme.structure,
             expand=False,
             padding=(0, 1),
         )

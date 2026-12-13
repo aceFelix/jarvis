@@ -200,6 +200,7 @@ window_follow_move = "minimal"  # minimal 只在最小化/屏外时挪；side �
 | 命令 | 说明 |
 |------|------|
 | `/help` | 查看所有命令 |
+| `/theme` | 查看/切换终端主题（`jarvis` / `neon`）；`/theme preview neon` 预览，`/theme reset` 恢复默认 |
 | `/model <前缀>` | 切换模型（如 `/model qwen3.6`） |
 | `/models` | 交互式模型管理（↑↓选择，按厂商分组；空格打开管理菜单可改配置/删除） |
 | `/mode yolo` | 全自动模式（不再逐次确认） |

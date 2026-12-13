@@ -211,6 +211,7 @@ FIELD_DOCS: dict[str, str] = {
     "stt_model": "语音识别模型；填错会在建连阶段直接报错",
     "voice_vendor": "语音厂商（阶段一仅 dashscope）；STT/TTS 的细分覆盖键为后续预留",
     "boot_animation": "启动时的方舟反应炉动画；终端太窄或非 TTY 时自动跳过",
+    "ui_theme": "终端主题：jarvis=现有电光蓝 / neon=SVG 同源九层反应炉；/theme 当前会话即时切换，启动动画下次启动生效",
     "visual_cockpit": "任务驾驶舱：独立 HUD 窗口在首次任务时弹出，任务结束保留结果不关闭；window 打开、off 关闭（[ui] 为历史别名，[visualization] task_cockpit 优先）",
     # 多任务浮窗（C3-lite，2026-11-08）@author aceFelix
     "visual_enabled": "可视化总开关：false 时关闭主 HUD 与所有浮窗卡",

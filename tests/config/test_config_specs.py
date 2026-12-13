@@ -52,6 +52,7 @@ from agent.config.config_specs import (
     validate_value,
 )
 from agent.config.settings import Settings
+from agent.config.config_specs_ui import UI_THEME_APPLY
 
 
 def test_enum_specs_declare_choices():
@@ -221,6 +222,7 @@ def test_spec_shape_is_complete(spec):
     assert spec.apply_mode in {
         APPLY_LIVE, APPLY_POLICY, APPLY_PERCEPT, APPLY_RESCHEDULE, APPLY_RESTART,
         APPLY_LLM,   # provider/QueryLoop 是装配快照，换模型必须重建
+        UI_THEME_APPLY,  # 当前终端即时换色；启动动画下次启动
     }
     assert spec.section and spec.field
 
