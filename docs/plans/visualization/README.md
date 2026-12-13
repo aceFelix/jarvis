@@ -1,6 +1,6 @@
 # 可视化与驾驶舱
 
-> [实施计划索引](../README.md) 的第 2 类，共 8 篇。
+> [实施计划索引](../README.md) 的第 2 类，共 9 篇。
 
 | 文档 | 内容 | 状态 |
 |---|---|---|
@@ -12,3 +12,4 @@
 | [agent-cards.md](agent-cards.md) | C3-lite.2 子代理 / 队友任务卡（多任务浮窗扩展） | 已实现（2026-11-08，待实机验收） |
 | [image-window.md](image-window.md) | 图片驾驶舱 P0：终端里真的能看见图 | 已定稿，P0 开发中（2026-11-11） |
 | [workbench-gui.md](workbench-gui.md) | 三栏 GUI 工作台（前代方案） | 已退役（2026-10-14） |
+| [neon-reactor-theme.md](neon-reactor-theme.md) | Neon Reactor 终端主题、`/theme` 与 SVG 同源启动反应炉 | 已实施（2026-12-13，待亲测） |

@@ -103,6 +103,7 @@ async def repl(settings: Settings) -> int:
     ui = RichCLI(
         verbose=settings.verbose,
         boot_animation=settings.boot_animation,
+        theme=getattr(settings, "ui_theme", "jarvis"),
         visual_options=VisualOptions.from_settings(settings),
     )
     # 工作目录回退提示：从系统目录/盘根/主目录根启动时已改到默认工作区。

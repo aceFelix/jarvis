@@ -14,13 +14,13 @@
 | # | 分类 | 篇数 | 目录 |
 |---|---|---:|---|
 | 1 | 画像记忆 / 长期记忆 | 5 | [profile-memory/](profile-memory/README.md) |
-| 2 | 可视化与驾驶舱 | 8 | [visualization/](visualization/README.md) |
+| 2 | 可视化与驾驶舱 | 9 | [visualization/](visualization/README.md) |
 | 3 | 桌面壳与主动播报 | 2 | [desktop/](desktop/README.md) |
 | 4 | 操作可见性 | 2 | [visibility/](visibility/README.md) |
 | 5 | 配置与能力自检 | 3 | [config/](config/README.md) |
 | 6 | 文件操作 | 1 | [fileops/](fileops/README.md) |
 | 7 | 语音 | 10 | [voice/](voice/README.md) |
-| | **合计** | **31** | |
+| | **合计** | **32** | |
 
 ---
 

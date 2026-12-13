@@ -77,6 +77,7 @@ from agent.commands.handlers.system_commands import (
     handle_disk,
     handle_health,
 )
+from agent.commands.handlers.theme_commands import handle_theme
 from agent.commands.handlers.tool_commands import (
     handle_mcp,
     handle_server,
@@ -199,6 +200,7 @@ COMMAND_HANDLERS: dict[str, CommandHandler] = {
     "/me": handle_me,
     "/workdir": handle_workdir,
     "/config": handle_config_show,
+    "/theme": handle_theme,
     "/update": handle_update,
     # W1 运行时层命令（阶段 8）：无人值守 + 授权租约 @author aceFelix
     "/away": handle_away,
@@ -253,6 +255,7 @@ PREFIX_HANDLERS: list[tuple[str, CommandHandler]] = [
     ("/think ", handle_think),
     ("/config ", handle_config_show),
     ("/config", handle_config_show),
+    ("/theme ", handle_theme),
     # /init 的子流程：精确表只认裸 /init，所以带参数时必须在这里兜住。
     # 漏了这行的后果（2026-10 实测）：`/init voice` 匹配不到任何 handler，
     # 被当成普通对话发给模型——用户看到的是“敲了命令什么都没发生”。

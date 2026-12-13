@@ -560,8 +560,10 @@ from agent.config.config_specs_llm import LLM_SPECS  # noqa: E402
 # 常驻托盘形态（v2.7）的 9 项同理独立成模块（2026-12-02），合并顺序不影响
 # 查找：协议键全局唯一，SPEC_BY_KEY 后建立。
 from agent.config.config_specs_resident import RESIDENT_SPECS  # noqa: E402
+# 终端主题（2026-12-13）：独立模块，避免主表越过 900 行门禁。
+from agent.config.config_specs_ui import UI_SPECS  # noqa: E402
 
-CONFIG_SPECS: tuple[ConfigSpec, ...] = _BASE_SPECS + LLM_SPECS + RESIDENT_SPECS
+CONFIG_SPECS: tuple[ConfigSpec, ...] = _BASE_SPECS + LLM_SPECS + RESIDENT_SPECS + UI_SPECS
 
 SPEC_BY_KEY: dict[str, ConfigSpec] = {s.key: s for s in CONFIG_SPECS}
 
@@ -577,6 +579,20 @@ SPEC_BY_KEY: dict[str, ConfigSpec] = {s.key: s for s in CONFIG_SPECS}
 #: 为什么不把 hub 直接塞进工具：CLI 场景没有 hub，而"没有宿主"本身要如实回执
 #: （"已保存，重启后生效"），而不是假装生效。P1 由 serve 的 hub 注册两条。
 _APPLY_HOOKS: dict[str, list[Callable[[], tuple[bool, str]]]] = {}
+
+
+def unregister_apply_hook(mode: str, fn: Callable[[], tuple[bool, str]]) -> None:
+    """注销一次性生效回调（/theme 等命令在 finally 中调用）。"""
+    hooks = _APPLY_HOOKS.get(mode)
+    if not hooks:
+        return
+    try:
+        hooks.remove(fn)
+    except ValueError:
+        pass
+    if not hooks:
+        _APPLY_HOOKS.pop(mode, None)
+
 
 
 def register_apply_hook(mode: str, fn: Callable[[], tuple[bool, str]]) -> None:

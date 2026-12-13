@@ -79,6 +79,8 @@ FLAT_DOMAINS: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
     )),
     ("ui", (
         ("boot_animation", "boot_animation"),
+        # 终端主题（2026-12-13）：jarvis / neon @author aceFelix
+        ("theme", "ui_theme"),
         # 终端任务驾驶舱（C1，2026-11-08）@author aceFelix
         ("visual_cockpit", "visual_cockpit"),
         # 操作可见性（2026-11）：终端操作轨迹 + 窗口跟随 @author aceFelix
