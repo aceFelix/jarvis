@@ -80,6 +80,10 @@ class ProactiveHost:
         """hub 内部的 DeadlineTracker（registry_hook 注册截止日期工具用）。"""
         return self._hub.deadline_tracker
 
+    def attach_tool_registry(self, registry: Any) -> None:
+        """把引擎工具表转挂给 hub，供定时 run_tool 执行前复验。"""
+        self._hub.attach_tool_registry(registry)
+
     def stop(self) -> None:
         """停止消费线程与 hub（幂等；退出路径必须调用）。"""
         self._stop.set()

@@ -8,8 +8,10 @@
 本模块把 Scheduler 生命周期搬进 REPL 进程，让三条装配路径能力对齐。
 
 设计要点:
-- **只接 schedule（提醒）一族**：deadline 工具的到期触发依赖 ProactiveEngine
+- **只接 schedule（定时任务）一族**：deadline 工具的到期触发依赖 ProactiveEngine
   的每日检查，本宿主不起引擎，注册它只会制造「能添加、不会提醒」的假能力。
+- **按 action 分派**：提醒走 notify 播报，定时邮件走 ``execute_send_email``；
+  未知动作记失败并提示，不把邮件当提醒念出来。
 - **播报走注入的 notify 回调**：回调运行在 Scheduler 后台线程，实现方必须
   线程安全且不抛异常；宿主再兜一层 try/except，保证 UI 故障不会让调度线程
   停止响应后续任务。
@@ -27,6 +29,12 @@ from __future__ import annotations
 
 from typing import Callable
 
+from agent.core.daemon.job_actions import (
+    ACTION_REMIND,
+    ACTION_RUN_TOOL,
+    ACTION_SEND_EMAIL,
+)
+from agent.core.daemon.job_worker import ScheduledJobWorker
 from agent.core.daemon.scheduler import ScheduleTask, Scheduler
 
 
@@ -55,6 +63,8 @@ class CliReminderHost:
         self._notify = notify
         self._settings = settings
         self._scheduler: Scheduler | None = None
+        self._job_worker: ScheduledJobWorker | None = None
+        self._registry: object | None = None
         self._auto_clean_on = False
 
     @property
@@ -71,12 +81,18 @@ class CliReminderHost:
         if self._scheduler is None:
             self._scheduler = Scheduler(on_fire=self._on_fire)
             self._scheduler.start()
+            self._job_worker = ScheduledJobWorker(
+                self._scheduler, self._settings,
+                registry_provider=lambda: self._registry,
+                emit=self._emit_job_result,
+            )
             self._setup_auto_clean()
         return self._scheduler
 
     def register_tools(self, registry) -> int:
-        """把 ScheduleReminder / ListSchedule / CancelSchedule /
-        AcknowledgeReminder 挂到注册表（延迟加载工具，经 ToolSearch 取用）。
+        """把 ScheduleReminder / ScheduleJob / UpdateSchedule / ListSchedule /
+        CancelSchedule / AcknowledgeReminder 挂到注册表（延迟加载工具，经
+        ToolSearch 取用）。
 
         必须先 start()：工具构造函数需要可用的 Scheduler 实例。
 
@@ -86,6 +102,8 @@ class CliReminderHost:
             return 0
         from agent.tools.extensions.schedule_tool import register_schedule_tools
 
+        # run_tool 任务在创建/执行时都要查同一份工具表，先记下来。
+        self._registry = registry
         return register_schedule_tools(registry, self._scheduler)
 
     def stop(self) -> None:
@@ -93,12 +111,14 @@ class CliReminderHost:
         if self._scheduler is not None:
             self._scheduler.stop()
             self._scheduler = None
+        self._job_worker = None
+        self._registry = None
 
     def _on_fire(self, task: ScheduleTask) -> None:
-        """Scheduler 后台线程的到期回调：格式化文本后交 notify 播报。
+        """Scheduler 后台线程的到期回调：按 action 分派。
 
-        重复任务（daily/weekly）由 Scheduler 自行重排下一次，本回调只管播报。
-        播报异常一律吞掉——不能让一次 UI 失败终止整个调度循环。
+        重复任务（daily/weekly）由 Scheduler 自行重排下一次，本回调只负责
+        本次动作。播报异常一律吞掉——不能让一次 UI 失败终止整个调度循环。
 
         自动清理任务走另一个分支：它不播报，且必须**立即返回**（真正的清理
         在别的线程里跑）。Scheduler 的文档明确要求回调快返回，这里若直接
@@ -114,7 +134,33 @@ class CliReminderHost:
             )
             return
 
-        text = f"提醒：{task.content}"
+        action = str(getattr(task, "action", ACTION_REMIND) or ACTION_REMIND)
+        if action in (ACTION_SEND_EMAIL, ACTION_RUN_TOOL):
+            if self._job_worker is not None:
+                self._job_worker.start(task)
+            else:
+                self._scheduler.note_result(
+                    task.id, ok=False, message="调度器未启动，无法执行定时动作",
+                )
+                self._safe_notify(f"定时任务执行失败：{task.content}（调度器未启动）")
+            return
+        if action != ACTION_REMIND:
+            message = f"未知定时动作：{action}"
+            if self._scheduler is not None:
+                self._scheduler.note_result(task.id, ok=False, message=message)
+            self._safe_notify(f"定时任务执行失败：{task.content}（{message}）")
+            return
+
+        self._safe_notify(f"提醒：{task.content}")
+        if self._scheduler is not None:
+            self._scheduler.note_result(task.id, ok=True)
+
+    def _emit_job_result(self, *, text: str, **_kwargs) -> None:
+        """ScheduledJobWorker 的通知出口：终端只关心已经拼好的文本。"""
+        self._safe_notify(text)
+
+    def _safe_notify(self, text: str) -> None:
+        """调用注入的 notify，吞掉 UI 异常（后台线程保护）。"""
         try:
             self._notify(text)
         except Exception:

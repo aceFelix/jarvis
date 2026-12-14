@@ -25,7 +25,7 @@ def ensure_dir(path: Path) -> None:
 
 
 @contextlib.contextmanager
-def file_lock(lock_path: Path, max_retries: int = 30):
+def file_lock(lock_path: Path, max_retries: int = 30, stale_after: float = 0.0):
     """跨平台文件锁上下文管理器。
 
     使用临时 lock 文件 + 轮询实现 Windows 兼容锁：O_CREAT | O_EXCL 原子创建
@@ -35,6 +35,8 @@ def file_lock(lock_path: Path, max_retries: int = 30):
     Args:
         lock_path: 锁文件路径（父目录会自动创建）。
         max_retries: 获取锁的最大重试次数。
+        stale_after: 锁文件超过多少秒视为陈旧并强制清理；0 表示不清理。
+            给“持锁进程崩溃后锁文件残留”兜底；调用方的临界区应远短于该值。
 
     Yields:
         None；退出上下文时释放锁（锁文件已被其他方删除也不报错）。
@@ -54,6 +56,14 @@ def file_lock(lock_path: Path, max_retries: int = 30):
             os.close(fd)
             break  # 获取锁成功
         except FileExistsError:
+            # 持锁进程崩溃会留下锁文件；按 mtime 清理陈旧锁，避免永久卡死。
+            if stale_after > 0:
+                try:
+                    if time.time() - lock_path.stat().st_mtime > stale_after:
+                        lock_path.unlink(missing_ok=True)
+                        continue
+                except OSError:
+                    pass
             if attempt >= max_retries:
                 raise TimeoutError(
                     f"无法在 {max_retries} 次重试内获取文件锁: {lock_path}"

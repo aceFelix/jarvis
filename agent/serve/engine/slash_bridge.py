@@ -66,6 +66,7 @@ ALLOWED_COMMANDS: frozenset[str] = frozenset({
     "/workdir",   # 只读写配置，无终端交互
     "/plugin",    # 插件管理（search/info/install 等均非交互）
     "/plugins",
+    "/schedule",  # 定时任务查看/暂停/恢复/取消/改期（无终端交互）
 })
 
 
@@ -268,6 +269,7 @@ def _build_command_context(engine: Any, ui: SlashCaptureUI) -> CommandContext:
         session_name=engine._session_name,
         title_generated=engine._title_generated,
         system_prompt=getattr(loop, "_system", "") or "",
+        scheduler=getattr(engine, "_scheduler", None),
     )
 
 

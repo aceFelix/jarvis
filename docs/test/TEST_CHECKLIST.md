@@ -492,7 +492,7 @@
 | 编号 | 测试目的 | 测试步骤 | 通过标准 |
 |------|---------|---------|---------|
 | T-SP-001 | 未注册时不注入提醒段 | 临时构造不含 `ScheduleReminder` 的 registry 调 `build_system_prompt` | system prompt 不含「# 日程提醒」，模型不会追着不存在的工具空转 |
-| T-SP-002 | 已注册时注入提醒段 | 桌面壳 / serve / **终端 REPL** 启动后问"我有什么提醒" | 含「# 日程提醒」，ScheduleReminder/ListSchedule/CancelSchedule/AcknowledgeReminder 可用 |
+| T-SP-002 | 已注册时注入提醒段 | 桌面壳 / serve / **终端 REPL** 启动后问"我有什么提醒" | 含「# 日程提醒」，ScheduleReminder/ScheduleJob/UpdateSchedule/ListSchedule/CancelSchedule/AcknowledgeReminder 可用 |
 | T-SP-003 | ToolSearch 未命中兜底 | 调 ToolSearch 搜不存在的工具 | 返回含"该能力可能未注册…不要继续反复搜索"兜底提示 |
 | T-SP-004 | 自动化回归 | `pytest tests/core/test_system_prompt.py tests/test_core_tools.py -q` | 全绿（含 TestScheduleSectionConditional、test_no_match_hints_against_retry） |
 
@@ -507,8 +507,27 @@
 | T-SP-005 | 终端安排提醒 | `jarvis` 里说"明天中午12点提醒我有一场面试" | 一次 `ScheduleReminder` 调用即完成，不反复 ToolSearch、不用 schtasks/VBS 手搓定时任务 |
 | T-SP-006 | 到点在终端播报 | 设一个 1 分钟后的提醒，等待触发（此时可正在输入下一句） | 终端出现 `⏰` 提醒行，且输入提示符重绘到提醒下方，不顶乱正在输入的行 |
 | T-SP-007 | 长思考流中 Ctrl+C | 触发一段长时间思考后按 Ctrl+C | 一轮内即停止（不必等本轮流结束），已输出内容换行收尾，残缺的 tool_use 不写入历史 |
-| T-SP-008 | 提醒仅进程存活期 | 设提醒后退出 jarvis，再重启 | 未到期任务重启后仍会按时触发；错过超 1 小时的一次性任务不轰炸（直接标 fired） |
+| T-SP-008 | 提醒仅进程存活期 | 设提醒后退出 jarvis，再重启 | 未到期任务重启后仍会按时触发；错过超 1 小时的一次性任务不轰炸（标记 skipped 并写原因） |
 | T-SP-009 | 自动化回归 | `pytest tests/test_cli_reminder.py tests/test_agent_loop_guard.py -q` | 全绿（宿主注册/幂等/UI 异常吞掉 + 流式事件级中断守卫） |
+
+### 17.8 通用定时执行（ScheduledJob，2026-12-13）
+| 编号 | 测试目的 | 测试步骤 | 通过标准 |
+|------|---------|---------|---------|
+| T-SJ-001 | 定时邮件 | 对话里说"明天9点把这封邮件发给 me@x.com" | 一次 `ScheduleJob(action=send_email)` 创建成功，`ListSchedule` 可见「邮件」与任务 ID；到点实际发信 |
+| T-SJ-002 | 立即 vs 定时 | 用户说"现在发" | 权限确认后立即发送，不进入 30 秒待发窗口；定时发送由 ScheduledJob 承载 |
+| T-SJ-003 | 改期/暂停/恢复 | 创建任务后说"改到10点"“先暂停”“恢复” | `UpdateSchedule` 用同一任务 ID 完成改期/暂停/恢复，列表状态同步 |
+| T-SJ-004 | 错过策略 | 设一个已过期的定时邮件，重启进程 | 邮件不补发（skipped 且写原因）；提醒在 1 小时内才补触发 |
+| T-SJ-005 | 跨进程单次执行 | CLI 与桌面同时在线，各设一个 1 分钟后的任务 | 同一任务只执行一次，不重复播报/发信 |
+| T-SJ-006 | 执行中断恢复 | 任务执行中强杀进程，再启动 | 任务落 `failed` 并写「执行中断」，不显示 fired，也不自动重发邮件 |
+| T-SJ-007 | 自动化回归 | `pytest tests/daemon/test_scheduler.py tests/daemon/test_run_tool_action.py tests/daemon/test_run_agent_action.py tests/daemon/test_job_worker.py tests/tools/test_schedule_tool.py tests/commands/test_schedule_command.py tests/test_cli_reminder.py -q` | 全绿 |
+| T-SJ-008 | 定时只读工具 | 对话里说"明天9点查一下天气" | 创建 `ScheduleJob(action=run_tool, tool_name=WebSearch)`；到点执行并通知结果；不朗读长报告 |
+| T-SJ-009 | run_tool 安全边界 | 尝试用 Bash/FileWrite/带 token 参数创建定时工具 | 创建时拒绝；执行前权限失效则记 failed 并通知，不静默执行 |
+| T-SJ-010 | `/schedule` 直接管理 | 终端敲 `/schedule`、`/schedule pause <id前缀>`、`/schedule reschedule <id前缀> <时间>`、`/schedule cancel <id前缀>` | 不经模型直接列出/暂停/恢复/改期/立即执行/取消；前缀歧义有提示 |
+| T-SJ-011 | 定时 Agent 目标 | `tasks_enabled=true` 时说"明天9点帮我整理昨天的邮件并列出待办" | 创建 `ScheduleJob(action=run_agent)`；到点写入任务脊柱并返回目标 id；驱动器后台推进 |
+| T-SJ-012 | run_tool 完整结果 | 设一个返回长文本的定时只读工具，到点后看通知与 `/schedule result <id>` | 通知只含预览并附文件路径；`/schedule result <id>` 能读完整落盘结果 |
+
+> **notify 错过策略、时区/DST、审计导出暂缓（2026-12-14）**：当前 catchup/run_once/skip
+> 已覆盖主要场景；详见 `docs/plans/butler/scheduled-jobs.md` §20。
 
 ---
 

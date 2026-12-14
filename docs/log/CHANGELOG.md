@@ -22,6 +22,20 @@
 
 ## [Unreleased]
 
+### 新增（通用定时执行）
+
+- `ScheduledJob` 统一提醒与定时邮件：动作白名单（remind/send_email）、
+  `ScheduleJob` / `UpdateSchedule` 工具、改期/暂停/恢复/立即执行；
+- 新增 `run_tool` 定时只读工具：WebSearch/FileRead/Grep 等白名单、创建/执行
+  两次校验、无 UI 的权限 ASK fail-closed；Hub 与 CLI 共用 `ScheduledJobWorker`；
+- 新增 `run_agent`：到点只写 TaskSpine 目标，由任务脊柱后台推进（需 tasks_enabled）；
+- 新增 `/schedule` 命令：查看/暂停/恢复/改期/立即执行/取消定时任务与查看工具完整结果；
+- `run_tool` 长结果落盘 `~/.jarvis/scheduled_results/<id>.txt`；定时邮件固定 `skip`；
+- 调度器跨进程领取 + 原子落盘 + 执行中断恢复；定时邮件固定 `skip`，
+  重复邮件支持 daily/weekly；
+- CLI 与桌面按 action 分派，未知动作记录失败并提示；
+- 方案与验收标准见 `docs/plans/butler/scheduled-jobs.md`。
+
 ## [2.9.24] — 2026-12-13
 
 ### 新增（终端主题 / Neon Reactor）

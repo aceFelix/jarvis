@@ -99,14 +99,18 @@ class SendEmailTool(Tool):
         return False
 
     def is_irreversible(self, args: dict[str, Any]) -> bool:
-        """邮件交给 SMTP 服务器就收不回来，进 W3.2 延时窗口。本仓第一个声明位。
+        """明确发送的邮件不再进入默认 30 秒待发窗口。
 
-        判定口径是"事实能不能收回"而不是"代码里有没有对应删除接口"：多数邮箱
-        厂商的"撤回已发邮件"对已投递到对方服务器的信无效，所以不给假的补偿计划。
-        需要更长冷静期可在 ``[actions].undo_window_s`` 上调，不必改代码。
+        用户的发送意图已经由 check_permissions 的 ASK 确认；再挂一道延时
+        等于把同一个决定问两遍。定时发送由 ScheduleJob(action="send_email")
+        承载，不靠这个窗口。
+
+        真正需要“发送后短暂反悔”的场景，应在创建定时任务时显式选择延迟，
+        而不是所有邮件默认延迟。
         @author aceFelix
+        @updated 2026-12-13  # 立即发送与定时发送分离
         """
-        return True
+        return False
 
     def check_permissions(self, args: dict[str, Any], ctx: ToolContext) -> PermissionResult:
         """发送邮件默认需要用户确认。"""
