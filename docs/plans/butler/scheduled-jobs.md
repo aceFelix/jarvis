@@ -1,6 +1,6 @@
 # 通用定时执行层（ScheduledJob）升级方案
 
-> 状态：**P0/P1/P2-a（run_tool）已完成（2026-12-14）／P2-b（run_agent、/schedule、结果落盘）已完成（2026-12-14）；notify/时区与 jarvis-desktop 面板暂缓（§19/§20）**　作者：aceFelix
+> 状态：**已验收并合并（2026-12-14，随 2.9.25 发布）** — P0/P1/P2-a（run_tool）／P2-b（run_agent、/schedule、结果落盘）已完成；notify/时区与 jarvis-desktop 面板暂缓（§19/§20）　作者：aceFelix
 >
 > 上位方案：[管家形态升级计划](../../roadmap/butler/PLAN-butler-autonomy-upgrade.md)；
 > 相关实现：`agent/core/daemon/scheduler.py`、`agent/core/daemon/job_actions.py`、
