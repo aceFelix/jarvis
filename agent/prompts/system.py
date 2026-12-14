@@ -128,10 +128,10 @@ def _cli_anything_section(registry: ToolRegistry) -> str:
 def _schedule_section(registry: ToolRegistry) -> str:
     """日程提醒段（按需注入）。
 
-    只有当前环境实际注册了提醒工具时才返回该段：serve/桌面宿主经
-    registry_hook 挂载 ScheduleReminder/ListSchedule/CancelSchedule，
-    终端 CLI 不注册。若不加判断地注入，终端下的模型会以为能用提醒功能，
-    却怎么 ToolSearch 都搜不到工具，进而反复空转甚至绕道自造实现。
+    只有当前环境实际注册了提醒工具时才返回该段：serve/桌面宿主与 CLI 经
+    registry_hook 挂载 ScheduleReminder/ScheduleJob/UpdateSchedule 等；未注册
+    （如纯单元环境）时不注入，避免模型以为能用却怎么 ToolSearch 都搜不到，
+    进而反复空转甚至绕道自造实现。
 
     @author aceFelix
     """

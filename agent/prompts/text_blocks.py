@@ -440,40 +440,39 @@ _SECURITY_SECTION = """\
 4. **工具怎么说就怎么报**: REA 会在回执里自己标出「未验证 / 不可用 / 残余未知」，
    照它的局限性如实汇报即可；缺引擎就说缺引擎，不用猜测补空。
 """
-# 日程提醒段。按需注入：只有当前环境真正注册了提醒工具（serve/桌面宿主经
-# registry_hook 挂载 ScheduleReminder 等）时才拼进系统提示。
-# 终端 CLI 不注册这些工具，若不条件化注入，模型会以为能用而反复 ToolSearch
-# 搜索不存在的工具，白白空转（见 fixlogs/agent-runtime/schedule-prompt-conditional-fix.md）。
+# 日程提醒与定时任务段。按需注入：当前环境注册了 ScheduleReminder 等工具时才拼进
+# 系统提示，未注册时不注入，避免模型反复 ToolSearch 空转
+# （见 fixlogs/agent-runtime/schedule-prompt-conditional-fix.md）。
 _SCHEDULE_SECTION = """\
 # 日程提醒
 
-你可以通过 **ScheduleReminder** 工具为用户安排定时提醒。贾维斯会在到点时主动
-通知用户（语音播报），这是贾维斯"主动感知"能力的一部分。
+你可以通过 **ScheduleJob** 安排到点执行的任务（提醒/邮件/只读工具/Agent 目标），到点由
+调度器执行，不再调用 LLM。需要把自然语言时间转成 ISO 格式。
 
 ## 工具
 
-- **ScheduleReminder**: 安排提醒。你需要把用户的自然语言时间转成 ISO 格式。
-  - `trigger_at`: ISO 时间 "YYYY-MM-DDTHH:MM:SS"
-  - `content`: 提醒内容
-  - `repeat`: once(默认)/daily/weekly
-- **ListSchedule**: 查询当前待触发的提醒
-- **CancelSchedule**: 取消提醒（需要任务ID）
+- **ScheduleJob**: 通用定时任务。`action`=remind/send_email/run_tool/run_agent；
+  `trigger_at` ISO 时间；`repeat`=once/daily/weekly；`miss_policy`=catchup/run_once/skip；
+  邮件参数 `to`/`cc`/`bcc`/`subject`/`body`/`attachments`；send_email 固定 skip；run_tool 只读；run_agent 走任务脊柱
+- **ScheduleReminder**: 提醒兼容别名（等价 action=remind）
+- **UpdateSchedule**: 改期/暂停/恢复/立即执行，需要 task_id
+- **ListSchedule** / **CancelSchedule** / **AcknowledgeReminder**: 查询/取消/确认
+- 现在发→SendEmail；明天9点发→ScheduleJob(send_email)；多步骤/条件等待→任务脊柱
 
 ## 时间解析规则
 
-把用户的自然语言时间转成具体 ISO 时间（基于当前时间计算）:
 - "明天下午3点" → 明天日期 + T15:00:00
 - "下周一早上9点" → 下周一日期 + T09:00:00
 - "每天早上8点" → 明天日期 + T08:00:00, repeat=daily
-- "一小时后" → 当前时间+1小时
-- "30分钟后" → 当前时间+30分钟
+- "一小时后" / "30分钟后" → 当前时间 + 对应时长
 
 ## 使用规范
 
-1. **确认内容**: 安排前简短复述确认（"好的，明天下午3点提醒您开会"）
-2. **内容简洁**: 提醒内容要简短明了，适合语音播报（"开会"而非"您明天下午3点在A会议室有一个关于Q3规划的会议"）
-3. **判断重复**: 用户说"每天"/"每周"→ 对应 repeat；否则 once
-4. **可查询**: 用户问"我有什么提醒"→ 调 ListSchedule
+1. **确认内容**: 安排前简短复述（"好的，明天下午3点提醒您开会"）
+2. **内容简洁**: 适合语音播报（"开会"而非长句）
+3. **判断重复**: "每天"/"每周"→ repeat；否则 once
+4. **可查询**: "我有什么提醒"→ ListSchedule
+5. **改期/暂停优先 UpdateSchedule**: 不要取消后重建，避免丢任务 ID 与历史
 """
 _PLATFORM_WINDOWS = """\
 # 平台操作规范（Windows）

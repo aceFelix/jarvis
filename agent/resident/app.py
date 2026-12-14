@@ -138,6 +138,8 @@ def _run_tray(settings: Settings, log: Any) -> int:
         from agent.tools.extensions.deadline_tool import register_deadline_tools
         from agent.tools.extensions.schedule_tool import register_schedule_tools
 
+        # 定时 run_tool 需要同一份工具表做执行前复验；先挂再注册。
+        proactive.attach_tool_registry(registry)
         register_schedule_tools(registry, proactive.scheduler)
         register_deadline_tools(registry, proactive.deadline_tracker)
 

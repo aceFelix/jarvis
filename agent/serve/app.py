@@ -75,10 +75,14 @@ async def _serve_main(settings: Settings) -> None:
         from agent.tools.extensions.deadline_tool import register_deadline_tools
         from agent.tools.extensions.schedule_tool import register_schedule_tools
 
+        # 定时 run_tool 需要同一份工具表做执行前复验；先挂再注册。
+        hub.attach_tool_registry(registry)
         register_schedule_tools(registry, hub.scheduler)
         register_deadline_tools(registry, hub.deadline_tracker)
 
     engine = ChatEngine(settings, event_queue, command_queue, registry_hook=_register_proactive_tools)
+    # 桌面斜杠 /schedule 需要同一份 Scheduler；engine 不强依赖 hub，用后挂句柄。
+    engine._scheduler = hub.scheduler
     # 主动播报 TTS「忙时跳过」探针：引擎处于对话轮次 / 语音会话时，hub 只推
     # proactive_notify 事件、不做 TTS 朗读（复刻老 daemon「对话中不打断」语义）
     hub.set_busy_probe(lambda: engine.is_busy)

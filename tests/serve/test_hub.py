@@ -28,6 +28,7 @@ from datetime import datetime, timedelta
 import pytest
 
 import agent.serve.hub as hub_mod
+import agent.core.daemon.job_worker as job_worker_mod
 from agent.serve import protocol
 from agent.serve.hub import ProactiveHub
 from agent.voice import tts as tts_mod
@@ -199,6 +200,80 @@ class TestFireRouting:
         assert calls == ["__proactive_briefing__"]
         # 引擎任务不走提醒事件通道（handle_task_fire 已被桩替换，队列为空）
         assert _drain(eq) == []
+
+    def test_scheduled_email_routes_to_worker(self, hub, monkeypatch):
+        """定时邮件走工作线程执行 SMTP，并把结果作为 scheduled_job 事件回推。"""
+        h, eq = hub
+        sent: list[dict] = []
+        monkeypatch.setattr(
+            job_worker_mod, "execute_send_email",
+            lambda settings, payload: sent.append(payload) or "✓ 邮件已发送",
+        )
+        task = h.scheduler.add_task(
+            content="周报",
+            trigger_at=datetime.now() - timedelta(seconds=1),
+            action="send_email",
+            payload={"subject": "s", "body": "b"},
+        )
+
+        h.scheduler._fire_task(task)
+        deadline = time.time() + 3.0
+        events: list[dict] = []
+        while time.time() < deadline and not events:
+            events = _drain(eq)
+            if not events:
+                time.sleep(0.02)
+
+        assert sent and sent[0]["subject"] == "s"
+        assert task.status == "fired"
+        assert events[0]["payload"]["kind"] == "scheduled_job"
+        assert "已执行" in events[0]["payload"]["text"]
+
+    def test_scheduled_run_tool_routes_to_worker(self, hub, monkeypatch):
+        """run_tool 走工作线程，结果只上屏/通知、不朗读。"""
+        h, eq = hub
+        h.attach_tool_registry(object())
+        calls: list[dict] = []
+        monkeypatch.setattr(
+            job_worker_mod, "execute_run_tool",
+            lambda settings, registry, payload: calls.append(payload) or "搜索结果：晴",
+        )
+        task = h.scheduler.add_task(
+            content="查天气",
+            trigger_at=datetime.now() - timedelta(seconds=1),
+            action="run_tool",
+            payload={"tool_name": "WebSearch", "tool_args": {"query": "天气"}},
+        )
+
+        h.scheduler._fire_task(task)
+        deadline = time.time() + 3.0
+        events: list[dict] = []
+        while time.time() < deadline and not events:
+            events = _drain(eq)
+            if not events:
+                time.sleep(0.02)
+
+        assert calls and calls[0]["tool_name"] == "WebSearch"
+        assert task.status == "fired"
+        assert events[0]["payload"]["kind"] == "scheduled_job"
+        assert "搜索结果" in events[0]["payload"]["text"]
+        assert events[0]["payload"]["silent"] is True
+
+    def test_unknown_action_marks_failed_and_emits(self, hub):
+        """加载到的未知动作不能静默：落 failed 并推 scheduled_job 失败事件。"""
+        h, eq = hub
+        task = h.scheduler.add_task(
+            content="怪任务",
+            trigger_at=datetime.now() + timedelta(hours=1),
+        )
+        task.action = "explode"  # 模拟旧文件/坏数据里的未知动作
+
+        h.scheduler._fire_task(task)
+
+        assert task.status == "failed"
+        events = _drain(eq)
+        assert events[0]["payload"]["kind"] == "scheduled_job"
+        assert "执行失败" in events[0]["payload"]["text"]
 
 
 # ---- 通知路由 ----

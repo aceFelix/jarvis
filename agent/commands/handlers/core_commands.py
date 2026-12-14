@@ -51,6 +51,7 @@ def _print_help(ui: RichCLI) -> None:
         "  /doctor      系统诊断（环境/配置/日志/迁移状态）\n"
         "  /update      检查并升级 jarvis 到最新版本（重启生效）\n"
         "  /theme       查看/切换终端主题（jarvis / neon；preview 只预览）\n"
+        "  /schedule    查看/暂停/恢复/改期/取消定时任务（list|pause|resume|reschedule|run|cancel|result）\n"
         "  /config show 查看当前生效的完整配置（含 MCP 状态）\n"
         "  /me          查看/修改用户资料（姓名、性别、称呼）\n"
         "  /workdir     查看/设置桌面快捷方式的默认工作区\n"

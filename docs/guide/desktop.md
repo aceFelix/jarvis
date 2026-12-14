@@ -89,7 +89,21 @@ jarvis --quick                # REPL 快速启动
 `proactive_tts_enabled` 可关，桌面壳设置面板亦可运行时开关——经 `settings.get/set` 写回 settings.toml）。
 因 serve 随桌面壳启停，**播报仅在 `--serve` / 桌面壳运行期间生效**（错过依赖
 `schedule.json` 补偿 + 简报补播窗口，默认 2 小时、`briefing_catchup_window_min` 可配）。
-详见 [docs/plans/desktop/proactive-desktop.md](../plans/desktop/proactive-desktop.md)。能力清单：
+详见 [docs/plans/desktop/proactive-desktop.md](../plans/desktop/proactive-desktop.md)。
+
+> 🗓️ **通用定时执行（2026-12-13）**：提醒与定时邮件统一为 `ScheduledJob`
+> （`~/.jarvis/schedule.json`），动作走白名单（`remind` / `send_email` / `run_tool` / `run_agent`），
+> 支持改期/暂停/恢复/立即执行；到点不再调用 LLM。定时邮件固定 `miss_policy=skip`
+> （晚发通常比不发更糟），`send_email` 也支持每天/每周重复。CLI 与桌面同时在线时
+> 通过文件锁领取任务，同一任务只执行一次；执行中断的任务会落 `failed`，不假装成功。
+> 2026-12-14 起 `run_tool` 支持到点执行只读工具（WebSearch/FileRead/Grep 等白名单），
+> 执行前会重新校验只读/权限，无 UI 的 ASK 直接失败并通知；工具结果只上屏/通知，不朗读；
+> 超过 1200 字的结果落盘并可用 `/schedule result <id>` 查看。`run_agent` 到点只把目标
+> 写入任务脊柱（需 `[tasks] enabled=true`），由驱动器后台推进。`/schedule` 可直接查看、
+> 暂停、恢复、改期、立即执行、取消任务；**notify 与时区/DST 暂缓**（§20）。
+> **jarvis-desktop 的「定时任务」面板暂缓（2026-12-14 决定）**，当前通过对话/CLI 命令管理任务，
+> 后续接入方案见 [scheduled-jobs.md](../plans/butler/scheduled-jobs.md)（§19 暂缓项与接入计划）。
+能力清单：
 
 > 🧾 **阶段 10（W3）任务脊柱也走这条通道**：后台目标推进一步后，播报经同一个
 > 打扰闸门裁决，命中后以 `proactive_notify` 的 `kind=task`（标题「任务脊柱」）投递。

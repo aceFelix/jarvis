@@ -67,6 +67,7 @@ from agent.commands.handlers.session_commands import (
     handle_sessions,
 )
 from agent.commands.handlers.repair_commands import handle_repair  # 能力自我修复闸门 @author aceFelix
+from agent.commands.handlers.schedule_commands import handle_schedule
 from agent.commands.handlers.skill_commands import (
     handle_dispatch_skill,
     handle_skills,
@@ -143,6 +144,8 @@ class CommandContext:
     # /load 加载会话后填充：{session_name, dialog_count, title_generated}，
     # REPL 主循环消费后恢复轮数计数与标题状态（避免重新生成标题/重置轮数）
     last_load_info: dict | None = None
+    # /schedule 用的调度器句柄（CLI 宿主与 serve 宿主各注入自己的实例）
+    scheduler: Any | None = None
 
 
 # 精确匹配命令表
@@ -173,6 +176,7 @@ COMMAND_HANDLERS: dict[str, CommandHandler] = {
     "/plugins": handle_plugins,
     "/agents": handle_agents,
     "/tasks": handle_tasks,
+    "/schedule": handle_schedule,
     "/mcp": handle_mcp,
     "/tools": handle_tools,
     "/plan": handle_plan,
@@ -267,6 +271,7 @@ PREFIX_HANDLERS: list[tuple[str, CommandHandler]] = [
     ("/undo ", handle_undo),   # /undo list|cancel|<id>|--task <id> @author aceFelix
     ("/prefs ", handle_prefs),  # /prefs forget <id>|clear @author aceFelix
     ("/tasks ", handle_tasks),  # /tasks add|show|pause|resume|cancel|advance|delete @author aceFelix
+    ("/schedule ", handle_schedule),  # /schedule list|pause|resume|reschedule|run|cancel|result
     # 系统维护层：带参数的全部走前缀（精确表不认带参形态）@author aceFelix
     ("/disk ", handle_disk),
     ("/clean ", handle_clean),

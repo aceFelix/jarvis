@@ -20,6 +20,7 @@ from datetime import datetime, timedelta
 import pytest
 
 from agent.core.daemon.cli_reminder import CliReminderHost
+from agent.core.daemon.scheduler import ScheduleTask
 from agent.core.tool import ToolRegistry
 
 
@@ -37,18 +38,18 @@ def test_register_tools_before_start_returns_zero():
     assert "ScheduleReminder" not in reg
 
 
-def test_register_tools_mounts_four_deferred_tools():
-    """挂载 ScheduleReminder / ListSchedule / CancelSchedule /
-    AcknowledgeReminder 四个工具，且都标为延迟加载（经 ToolSearch 取用）。"""
+def test_register_tools_mounts_six_deferred_tools():
+    """挂载 ScheduleReminder / ScheduleJob / UpdateSchedule / ListSchedule /
+    CancelSchedule / AcknowledgeReminder 六个工具，且都标为延迟加载。"""
     host = CliReminderHost(notify=lambda t: None)
     host._scheduler = _StubScheduler()  # 注入替身，绕开真实持久化
     reg = ToolRegistry()
 
     count = host.register_tools(reg)
 
-    assert count == 4
-    for name in ("ScheduleReminder", "ListSchedule", "CancelSchedule",
-                 "AcknowledgeReminder"):
+    assert count == 6
+    for name in ("ScheduleReminder", "ScheduleJob", "UpdateSchedule",
+                 "ListSchedule", "CancelSchedule", "AcknowledgeReminder"):
         assert name in reg
         assert reg.get(name).deferred is True
 
@@ -59,7 +60,7 @@ def test_register_tools_is_idempotent():
     host._scheduler = _StubScheduler()
     reg = ToolRegistry()
 
-    assert host.register_tools(reg) == 4
+    assert host.register_tools(reg) == 6
     assert host.register_tools(reg) == 0
 
 
@@ -85,6 +86,47 @@ def test_on_fire_formats_text_and_swallows_ui_error():
 
     host_broken = CliReminderHost(notify=_boom)
     host_broken._on_fire(_T())  # 不抛即通过
+
+
+def test_on_fire_dispatches_scheduled_email():
+    """定时邮件在 CLI 里交给工作执行器，而不是被当作提醒念出来。"""
+    got: list[str] = []
+    started: list[ScheduleTask] = []
+
+    class _Worker:
+        def start(self, task):
+            started.append(task)
+
+    host = CliReminderHost(notify=got.append)
+    host._job_worker = _Worker()
+    task = ScheduleTask(
+        id="email1", content="周报", action="send_email",
+        payload={"subject": "s", "body": "b"},
+    )
+
+    host._on_fire(task)
+
+    assert started == [task]
+    assert got == [], "邮件不能走提醒播报"
+
+
+def test_on_fire_marks_unknown_action_failed():
+    """未知动作不能静默：记 failed 并给用户一句明确回执。"""
+    got: list[str] = []
+    results: list[tuple[str, bool, str]] = []
+
+    class _Sched:
+        def note_result(self, task_id, *, ok, message=""):
+            results.append((task_id, ok, message))
+
+    host = CliReminderHost(notify=got.append)
+    host._scheduler = _Sched()
+    task = ScheduleTask(id="bad1", content="怪任务", action="explode")
+
+    host._on_fire(task)
+
+    assert results and results[0][0] == "bad1" and results[0][1] is False
+    assert any("执行失败" in text for text in got)
 
 
 def test_stop_is_safe_without_start():

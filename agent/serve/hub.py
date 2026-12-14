@@ -38,6 +38,16 @@ from typing import Any, Callable
 
 from agent.config.settings import Settings
 from agent.core.daemon.deadline import DeadlineTracker
+from agent.core.daemon.job_actions import (
+    ACTION_REMIND,
+    ACTION_RUN_TOOL,
+    ACTION_SEND_EMAIL,
+)
+from agent.core.daemon.job_worker import (
+    SCHEDULED_JOB_KIND,
+    SCHEDULED_JOB_TITLE,
+    ScheduledJobWorker,
+)
 from agent.core.daemon.proactive_wiring import build_proactive_engine
 from agent.core.daemon.scheduler import Scheduler, ScheduleTask
 from agent.core.policy import get_budget  # W1 打扰预算（阶段 8）@author aceFelix
@@ -175,6 +185,13 @@ class ProactiveHub:
         self._current_tts: Any = None
         self._scheduler = Scheduler(on_fire=self._on_fire)
         self._deadline_tracker = DeadlineTracker()
+        # 定时邮件 / run_tool 的工作线程执行器；registry 由 registry_hook 后挂
+        self._tool_registry: Any = None
+        self._job_worker = ScheduledJobWorker(
+            self._scheduler, self._settings,
+            registry_provider=lambda: self._tool_registry,
+            emit=self._emit,
+        )
         # 装配（含日历源与系统监控实例）：细节在 proactive_wiring，那段是纯
         # 「配置 → 实例」，搬出去是为了 hub 别继续往 800 行上挤。
         self._engine = build_proactive_engine(
@@ -196,6 +213,16 @@ class ProactiveHub:
         self._task_driver: Any = None
 
     # ---- 对外只读访问（registry_hook 注册提醒/截止日期工具用） ----
+
+    def attach_tool_registry(self, registry: Any) -> None:
+        """把引擎工具表挂到 hub，供定时 run_tool 执行前复验。
+
+        registry 在 serve 启动预热/首会话装配时才产生，因此用后挂而不是
+        构造函数参数；未挂载时 run_tool 任务会明确失败，不会静默跳过。
+
+        @author aceFelix
+        """
+        self._tool_registry = registry
 
     @property
     def scheduler(self) -> Scheduler:
@@ -309,11 +336,25 @@ class ProactiveHub:
         """定时任务到期回调（Scheduler 后台线程触发）。
 
         ProactiveEngine 注册的任务转引擎自处理（生成简报/检查截止日期）；
-        用户提醒走 `_deliver_reminder`（过同一个 W1 闸门，2026-10-22 前这里是
-        直接 `_emit`，静默时段与日额度对提醒全部无效）。
+        其余任务按 action 分派：remind 走原有播报，send_email / run_tool
+        交工作线程执行，未知 action 记录失败并通知。
         """
         if self._engine.is_proactive_task(task):
             self._engine.handle_task_fire(task)
+            self._scheduler.note_result(task.id, ok=True)
+            return
+        if task.action in (ACTION_SEND_EMAIL, ACTION_RUN_TOOL):
+            self._job_worker.start(task)
+            return
+        if task.action not in ("", ACTION_REMIND):
+            message = f"未知定时动作：{task.action}"
+            self._scheduler.note_result(task.id, ok=False, message=message)
+            self._emit(
+                kind=SCHEDULED_JOB_KIND,
+                title=SCHEDULED_JOB_TITLE,
+                text=f"⏰ {task.content} 执行失败：{message}",
+                task_id=task.id,
+            )
             return
         self._deliver_reminder(task)
 
@@ -347,12 +388,14 @@ class ProactiveHub:
             silent_delivery=bool(channels),
         )
         if not action.should_emit:
+            self._scheduler.note_result(task.id, ok=True)
             return
         if action.speak:
             self._emit(
                 kind=REMINDER_NOTIFY_KIND, title=REMINDER_NOTIFY_TITLE,
                 text=action.text, task_id=task.id,
             )
+            self._scheduler.note_result(task.id, ok=True)
             return
         # 降级投递：气泡与系统通知照投（不占日额度、不朗读），邮件另发
         if QUIET_CHANNEL_SCREEN in channels:
@@ -362,6 +405,7 @@ class ProactiveHub:
             )
         if QUIET_CHANNEL_EMAIL in channels:
             self._send_quiet_email(task)
+        self._scheduler.note_result(task.id, ok=True)
 
     def _reminder_channels(self) -> set[str]:
         """读静默降级通道（只认已实现的，未实现的警告一次并忽略）。

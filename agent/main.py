@@ -470,6 +470,7 @@ async def repl(settings: Settings) -> int:
         title_generated=_title_generated,
         system_prompt=system_prompt,
         should_exit=False,
+        scheduler=reminder_host.scheduler,
     )
 
     while True:
