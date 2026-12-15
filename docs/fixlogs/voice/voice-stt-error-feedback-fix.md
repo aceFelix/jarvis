@@ -85,7 +85,7 @@ voice: 🛌 10 秒没有听到你说话，进入待机（说唤醒词继续）
 - 全量回归：`5958 passed, 3 skipped, 1 deselected`（排除既有环境问题的 test_update 用例）；
   `ruff --select F821 agent/` 与文档死链检查通过；
 - 实机复核：修复前直连可复现 `Access denied`；修复后复测服务端已返回
-  `session.updated`（账号侧恢复），需用户在托盘里实际说话再确认一次。
+  `session.updated`（账号侧恢复），用户确认后随 2.9.26 发布。
 
 ## 经验总结
 
