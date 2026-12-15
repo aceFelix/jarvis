@@ -10,7 +10,7 @@
 
 | # | 分类 | 篇数 | 目录 |
 |---|---|---:|---|
-| 1 | 语音系统 | 29 | [voice/](voice/README.md) |
+| 1 | 语音系统 | 30 | [voice/](voice/README.md) |
 | 2 | 模型与 Provider | 17 | [llm/](llm/README.md) |
 | 3 | Agent 运行时与工具调用 | 15 | [agent-runtime/](agent-runtime/README.md) |
 | 4 | 权限 · 撤销 · 任务脊柱 · 多 Agent | 10 | [w1-w3/](w1-w3/README.md) |

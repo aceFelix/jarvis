@@ -1,6 +1,6 @@
 # 语音系统
 
-> [修复与复盘日志索引](../README.md) 的第 1 类，共 29 篇。
+> [修复与复盘日志索引](../README.md) 的第 1 类，共 30 篇。
 > 新增一篇时在本表补一行；文件名与路径保持 `<主题>-<简短描述>-fix.md`。
 
 | 文件 | 主题 |
@@ -25,6 +25,7 @@
 | [voice-missing-deps-degrade-fix.md](voice-missing-deps-degrade-fix.md) | 缺依赖时 `/voice` 无限刷屏 |
 | [voice-mode-fix.md](voice-mode-fix.md) | Voice Mode 三段式修复（听 / 想 / 说） |
 | [voice-session-title-fix.md](voice-session-title-fix.md) | `/voice` 会话只有时间戳、不生成标题 |
+| [voice-stt-error-feedback-fix.md](voice-stt-error-feedback-fix.md) | 账号/鉴权错误被吞成「没听清」并反复开关麦克风 |
 | [voice-stop-unresponsive-fix.md](voice-stop-unresponsive-fix.md) | 桌面壳语音控制按钮无响应 |
 | [voice-turn-done-fix.md](voice-turn-done-fix.md) | 语音轮缺收尾信号，气泡停不下来 |
 | [voice-wake-word-homophone-fix.md](voice-wake-word-homophone-fix.md) | 唤醒词配置化 + 拼音同音容错 |

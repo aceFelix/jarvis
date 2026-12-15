@@ -29,6 +29,7 @@ from agent.voice.stt.common import (
     _import_pyaudio,
     _is_stopped,
 )
+from agent.voice.voice_errors import extract_service_error, friendly_stt_error
 
 # QwenASR 服务端 VAD 能量阈值（0.0~1.0）。
 # 0.0 最灵敏——背景噪音 / 扬声器回声尾音都会被判定为"开始说话"，
@@ -115,6 +116,14 @@ class _QwenASRCallback:
             return
         self._event_count += 1
         evt_type = message.get("type", "")
+        # DashScope 网关错误可能没有 type，只有 message（2026-12-15）：
+        # 如 {"message": "Access denied, ..."}；标准 error 事件也走这里统一翻译。
+        if not evt_type or evt_type == "error":
+            err = extract_service_error(message)
+            if err:
+                self._error = friendly_stt_error(err)
+                self._finished.set()
+                return
 
         if evt_type == "session.created":
             # 会话已创建（connect 后）
@@ -140,14 +149,15 @@ class _QwenASRCallback:
         elif evt_type == "session.finished":
             # 会话结束（end_session 后服务端完成）
             self._finished.set()
-        elif evt_type == "error":
-            # 错误事件
-            err = message.get("error", {})
-            self._error = err.get("message", "未知识别错误") if isinstance(err, dict) else "识别错误"
-            self._finished.set()
 
     def on_close(self, close_status_code, close_msg) -> None:
         """WebSocket 连接关闭。"""
+        self._finished.set()
+
+    def fail(self, message: str) -> None:
+        """记录本地/连接错误（不覆盖服务端更具体的错误）并结束等待。"""
+        if not self._error:
+            self._error = friendly_stt_error(message)
         self._finished.set()
 
     # ---- 外部读取 ----
@@ -371,7 +381,8 @@ class QwenASR:
 
                 try:
                     frame = stream.read(_FRAMES_PER_BUFFER, exception_on_overflow=False)
-                except Exception:
+                except Exception as e:
+                    callback.fail(f"麦克风读取失败：{type(e).__name__}: {e}")
                     break
 
                 # 聆听电平：反应炉粒子随说话声波动（托盘读 level_hub；只写一个 float）
@@ -389,7 +400,8 @@ class QwenASR:
                 try:
                     audio_b64 = base64.b64encode(frame).decode("ascii")
                     conv.append_audio(audio_b64)
-                except Exception:
+                except Exception as e:
+                    callback.fail(f"语音服务连接已断开：{type(e).__name__}: {e}")
                     break
 
                 if on_partial and callback.partial_text:

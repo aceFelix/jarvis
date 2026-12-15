@@ -22,6 +22,14 @@
 
 ## [Unreleased]
 
+### 修复（语音错误反馈）
+
+- STT 识别错误不再被吞成「没听清」：兼容 DashScope 无 `type` 的网关错误
+  （`Access denied, ...`），连接/录音异常如实上报，并给出中文原因与原始信息；
+- 账号/鉴权/额度类永久错误会退出语音模式并提示，不再每 3 秒反复开关麦克风；
+- 新增 `agent/voice/voice_errors.py` 与回归测试，复盘见
+  `docs/fixlogs/voice/voice-stt-error-feedback-fix.md`。
+
 ## [2.9.25] — 2026-12-14
 
 ### 新增（通用定时执行）

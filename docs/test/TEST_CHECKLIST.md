@@ -307,6 +307,7 @@
 | T-384 | 打断后不留悬空输出流 | /voice 下让 jarvis 长回答，中途按空格打断，再让它回答一轮 | 新一**不会**夹着上一轮被断的语音；单测 `test_tts_stream_lifecycle.py::TestBargeInReleasesStream`（stop 后流必须已关、两轮输出流不并存） |
 | T-385 | 长回答末尾不被掐断 | 让 jarvis 调一个慢工具（如联网搜索）再说长段结论，听完整个回复 | 最后一句完整说完，不会“说一半就断”；单测 `test_tts_playback_drain.py::test_long_gap_does_not_underestimate`（停 6 秒后 remaining 仍 > 0.9s） |
 | T-386 | 语音不可用时不让用户瞎猜 | 把 `DASHSCOPE_API_KEY` 改成无效值后进 /voice 说一句话 | 文字照常上屏，同时明确提示「⚠ TTS 连接建立失败，本轮只显示文字…」；不再静默无声（单测 `TestSilentDropDegrades`） |
+| T-434 | 语音账号/鉴权错误如实提示并停止重试 | 用被禁用/欠费/无效的 DashScope Key 进 /voice 或托盘 Jarvis voice 说一句话 | 不再显示「没听清」反复开关麦克风；明确提示「语音服务拒绝访问：…账号状态异常…原始信息」，并退出语音模式；单测 `test_stt_qwen_session.py::TestGatewayErrorAndConnectionLoss`、`test_voice_stt_error_feedback.py` |
 
 ### 13.2 TTS 引擎
 | 编号 | 测试目的 | 测试步骤 | 通过标准 |

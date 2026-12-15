@@ -68,6 +68,7 @@ class _FakeConversation:
     append_events: list[dict] = []
     emit_error: dict | None = None
     emit_session_finished = True
+    raise_on_append: Exception | None = None
     instances: list["_FakeConversation"] = []
 
     def __init__(self, *, model, callback, url, api_key) -> None:
@@ -96,6 +97,8 @@ class _FakeConversation:
             self._emit({"type": "session.updated", "session": {"id": "sess_fake"}})
 
     def append_audio(self, audio_b64: str) -> None:
+        if self.raise_on_append is not None:
+            raise self.raise_on_append
         if self.consumed_append_script:
             return
         self.consumed_append_script = True
@@ -132,9 +135,11 @@ class _FakePyAudioModule:
     """pyaudio 模块替身。"""
 
     paInt16 = 8
+    open_count = 0
 
     class PyAudio:  # noqa: N801 - 模拟 pyaudio 的工厂函数命名
         def open(self, **kwargs):  # noqa: ANN003, ANN201
+            _FakePyAudioModule.open_count += 1
             return _FakeStream(kwargs.get("frames_per_buffer", 3200))
 
 
@@ -154,6 +159,8 @@ def _fake_sdk(monkeypatch):
     _FakeConversation.append_events = []
     _FakeConversation.emit_error = None
     _FakeConversation.emit_session_finished = True
+    _FakeConversation.raise_on_append = None
+    _FakePyAudioModule.open_count = 0
 
     monkeypatch.setattr(
         qwen_mod,
@@ -251,6 +258,35 @@ class TestServerSilenceIsReported:
 
         assert result["text"] == ""
         assert "Access denied" in (result.get("error") or "")
+
+
+class TestGatewayErrorAndConnectionLoss:
+    """网关错误无 type / 连接被服务端关闭都必须如实上报（2026-12-15）。"""
+
+    def test_typeless_access_denied_reported_without_opening_mic(self, _fake_sdk) -> None:
+        """DashScope 网关错误只有 message 没有 type：翻译后上报，且不打开麦克风。"""
+        _fake_sdk.emit_error = {
+            "message": "Access denied, please make sure your account is in good standing."
+        }
+
+        result = _make_stt().listen(max_seconds=2.0)
+
+        err = result.get("error") or ""
+        assert result["text"] == ""
+        assert "拒绝访问" in err, f"未翻译账号状态错误: {err!r}"
+        assert "Access denied" in err, "原始错误信息必须保留"
+        assert _FakePyAudioModule.open_count == 0, "错误在建连阶段已确定，不应再打开麦克风"
+
+    def test_append_audio_exception_is_surfaced(self, _fake_sdk) -> None:
+        """服务端关闭连接导致 append_audio 抛异常时不能再静默当作「没听清」。"""
+        _fake_sdk.raise_on_append = RuntimeError("Connection is already closed.")
+
+        result = _make_stt().listen(max_seconds=2.0)
+
+        err = result.get("error") or ""
+        assert result["text"] == ""
+        assert "语音服务连接已断开" in err, f"未说明连接断开: {err!r}"
+        assert "Connection is already closed" in err, "原始异常信息必须保留"
 
 
 class TestCallbackEventCounter:

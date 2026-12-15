@@ -39,6 +39,11 @@ Jarvis 提供两套独立的语音系统：
   待机只接受**短句（≤12 字）且唤醒词在前 8 字内**；服务端没有检测到任何 VAD 语音事件的结果直接丢弃
   （对话阶段同样丢弃，避免“没出声却出现「你说: 贾维斯」”）。
   复盘见 [voice-false-wake-fix.md](../fixlogs/voice/voice-false-wake-fix.md)。
+- **错误如实提示（2026-12-15）**：STT 建连/配置/传输失败不再吞成「没听清」；
+  DashScope 无 `type` 的网关错误（如 `Access denied, ... good standing`）会翻译成
+  中文原因并保留原始信息；账号/鉴权/额度类永久错误会直接退出语音模式，
+  不再每 3 秒反复开关麦克风。复盘见
+  [voice-stt-error-feedback-fix.md](../fixlogs/voice/voice-stt-error-feedback-fix.md)。
 - **轮次收尾**：每轮（回复完成 / 被打断 / 待机退下 / 中途出错）voice_loop 都补发一次
   `on_turn_done()`，serve 适配器映射为文本轮同一 `assistant_done`，桌面壳据此定稿气泡并
   清忙碌态（修复「语音已回复却仍在思考、停不下来」）；终端适配器未覆盖该方法，行为不变

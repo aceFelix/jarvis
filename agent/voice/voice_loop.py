@@ -9,13 +9,8 @@ RichCLI 的直接依赖，一切对外输出经 ``voice_events.VoiceSessionEvent
 
     用户说话 → STT 识别 → LLM 流式回复 → 回复流式送 TTS → 边生成边播
 
-第四刀新增:
-- **打断（barge-in）**: TTS 播报期间检测到打断信号（interrupt_event 置位，
-  来源可为键盘空格 / 麦克风能量 / 桌面壳按钮）立即 tts.stop() + abort_event，
-  切回聆听。无需等它说完才能纠正/追问。
-- **TTS 文本清洗**: LLM 回复常带 markdown，直接喂 TTS 会读出符号噪声。
-  清洗逻辑见 tts_text 模块。
-- **错误恢复**: STT/TTS 单轮失败不退出语音模式，自动继续下一轮。
+第四刀新增: 打断（barge-in，见 voice_barge）、TTS 文本清洗（tts_text）、
+单轮 STT/TTS 失败自动继续；账号/鉴权等永久错误则退出语音模式（voice_errors）。
 
 设计要点:
 - **流式低延迟**: LLM 每吐一个 TextDelta → TTS 清洗 → tts.feed，同时经
@@ -77,6 +72,7 @@ from agent.voice.voice_events import (
     STATE_THINKING,
     VoiceSessionEvents,
 )
+from agent.voice import voice_errors as ve
 
 # 打断轮询粒度（秒）：interrupt_event 置位后最多 50ms 内响应
 _INTERRUPT_POLL_SEC = 0.05
@@ -341,6 +337,9 @@ async def _voice_loop_round(
         # 继续 return True 只会无限刷屏。上抛致命错误让 voice_loop 干净退出。
         if "未安装" in err or "No module named" in err:
             raise _VoiceDependencyError(err)
+        # 账号/鉴权/额度等永久错误：重试只会反复开关麦克风，直接退出语音模式
+        if ve.is_permanent_stt_error(err):
+            raise ve.VoiceServiceUnavailableError(ve.friendly_stt_error(err))
         # 连续失败也算“没人说话”：10 秒内一直报错时直接待机，避免无限刷屏
         if _silence_expired(state, idle_seconds):
             events.on_info(f"🛌 {idle_seconds:g} 秒没有听到你说话，进入待机（说唤醒词继续）")
@@ -576,6 +575,9 @@ async def _standby_round(settings: Settings, stt: Any) -> str:
         raise
     # 停止标志不在这里抛：调用方按 stop_event 区分「退出」与「打断继续待机」
     if result.get("error"):
+        err = str(result["error"])
+        if ve.is_permanent_stt_error(err):
+            raise ve.VoiceServiceUnavailableError(ve.friendly_stt_error(err))
         # 待机时偶发错误不刷屏，静默继续
         return ""
     # 服务端没有给出任何 VAD 事件却返回了文本 = 极可能是 ASR 幻觉/环境噪音，
@@ -846,6 +848,8 @@ async def voice_loop(
                     silence_state["last_speech"] = time.time()
                     in_dialog = True
                 # 不含唤醒词则静默继续待机（不打印识别内容，避免刷屏）
+    except ve.VoiceServiceUnavailableError as e:
+        events.on_error(f"{e}（已退出语音模式）")
     except _VoiceDependencyError as e:
         # 依赖缺失等永久性错误：干净退出语音模式并给出安装指引（不当作「退下」
         # 进待机，待机里同样会因缺依赖反复失败）
