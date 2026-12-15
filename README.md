@@ -36,6 +36,10 @@
 
 > North star: give everyone a computer butler that truly knows you, proactively takes care of things, and is always at your service. Not a chat box, not a voice assistant — it gets things done before you even ask.
 
+> **Development pace notice (2026-12-15)**
+>
+> JARVIS is re-examining its capabilities and upgrading toward its true JARVIS form. Because the current form has run into some bottlenecks, regular version releases may pause for a short while while work focuses on consolidating the core and redesigning proactive capabilities. Critical fixes will still be shipped, and we will announce when the normal release cadence resumes.
+
 ---
 
 ## Why JARVIS?
